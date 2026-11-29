@@ -2,7 +2,8 @@ export const AMENITIES_BY_SERVICE_TYPE: Record<string, string[]> = {
   sauna: [
     "Towels provided",
     "Robe provided",
-    "Changing room",
+    "Slippers",
+    "Changing area",
     "Parking",
     "Outdoor shower",
     "Shower access",
@@ -10,10 +11,11 @@ export const AMENITIES_BY_SERVICE_TYPE: Record<string, string[]> = {
     "Outdoor deck",
     "Covered shelter",
     "Bluetooth audio",
+    "Eucalyptus water",
+    "Bucket & ladle",
     "Fire pit",
     "String lights",
     "Lounge seating",
-    "Aromatherapy (eucalyptus)",
   ],
   cold_plunge: [
     "Towels provided",
@@ -147,11 +149,18 @@ export type AmenityGroup = { label: string; items: string[] }
  */
 const AMENITY_GROUPS_BY_SERVICE_TYPE: Record<string, AmenityGroup[]> = {
   sauna: [
-    { label: "The basics", items: ["Towels provided", "Robe provided", "Changing room", "Parking"] },
+    { label: "The basics", items: ["Towels provided", "Robe provided", "Slippers", "Changing area", "Parking"] },
     { label: "Cooling off", items: ["Outdoor shower", "Shower access", "Cold shower", "Outdoor deck", "Covered shelter"] },
     {
       label: "Extras",
-      items: ["Bluetooth audio", "Fire pit", "String lights", "Lounge seating", "Aromatherapy (eucalyptus)"],
+      items: [
+        "Bluetooth audio",
+        "Eucalyptus water",
+        "Bucket & ladle",
+        "Fire pit",
+        "String lights",
+        "Lounge seating",
+      ],
     },
   ],
 }

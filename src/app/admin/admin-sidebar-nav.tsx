@@ -17,6 +17,7 @@ import {
   Rocket,
   Settings,
   Shield,
+  ShieldAlert,
   Sparkles,
   UserRound,
   Users,
@@ -59,6 +60,7 @@ const SECTIONS: NavSection[] = [
     items: [
       { href: "/admin/inbox", label: "Inbox hub", icon: Inbox },
       { href: "/admin/reports", label: "Reports", icon: Flag },
+      { href: "/admin/trust", label: "Trust & safety", icon: ShieldAlert },
     ],
   },
   {

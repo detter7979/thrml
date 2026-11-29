@@ -1364,7 +1364,7 @@ export function ListingDetailClient({
               {photos.map((photo, index) => (
                 <div key={`${photo.url}-${index}`} className="w-full shrink-0 snap-start">
                   {index === 0 && heroMotionProps ? (
-                    <motion.div {...heroMotionProps} className="aspect-[16/9] w-full overflow-hidden">
+                    <motion.div {...heroMotionProps} className="aspect-[4/3] w-full overflow-hidden">
                       <img
                         src={sizedPhoto(photo.url, LISTING_MOBILE_HERO_WIDTH)}
                         alt={`${title} — photo ${index + 1}`}
@@ -1373,7 +1373,7 @@ export function ListingDetailClient({
                       />
                     </motion.div>
                   ) : (
-                    <div className="aspect-[16/9] w-full overflow-hidden">
+                    <div className="aspect-[4/3] w-full overflow-hidden">
                       <img
                         src={sizedPhoto(photo.url, LISTING_MOBILE_HERO_WIDTH)}
                         alt={`${title} — photo ${index + 1}`}
@@ -1430,7 +1430,7 @@ export function ListingDetailClient({
                   <motion.div
                     key={`${photo.url}-${index}`}
                     {...heroMotionProps}
-                    className="aspect-[16/9] overflow-hidden rounded-xl"
+                    className="aspect-[4/3] overflow-hidden rounded-xl"
                   >
                     <img
                       src={sizedPhoto(photo.url, 960)}
@@ -1440,7 +1440,7 @@ export function ListingDetailClient({
                     />
                   </motion.div>
                 ) : (
-                  <div key={`${photo.url}-${index}`} className="aspect-[16/9] overflow-hidden rounded-xl">
+                  <div key={`${photo.url}-${index}`} className="aspect-[4/3] overflow-hidden rounded-xl">
                     <img
                       src={sizedPhoto(photo.url, 960)}
                       loading="lazy"
@@ -1452,7 +1452,7 @@ export function ListingDetailClient({
               )}
             </div>
           ) : (
-            <div className="relative grid aspect-[16/9] grid-cols-[3fr_2fr] gap-2 overflow-hidden rounded-2xl">
+            <div className="relative grid aspect-[2/1] grid-cols-[3fr_2fr] gap-2 overflow-hidden rounded-2xl">
               {heroMotionProps ? (
               <motion.div {...heroMotionProps} className="relative min-h-0 overflow-hidden">
               <img
@@ -1514,7 +1514,7 @@ export function ListingDetailClient({
               <div className="h-full overflow-y-auto bg-[#FCFAF7] px-4 py-4 sm:px-6">
                 <div className="mx-auto flex max-w-3xl flex-col gap-3">
                   {photos.map((photo, index) => (
-                    <div key={`${photo.url}-${index}`} className="aspect-[16/9] overflow-hidden rounded-xl bg-[#F3E8DE]">
+                    <div key={`${photo.url}-${index}`} className="aspect-[4/3] overflow-hidden rounded-xl bg-[#F3E8DE]">
                       <img
                         src={sizedPhoto(photo.url, 1200)}
                         loading="lazy"

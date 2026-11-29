@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation"
 import { motion, useReducedMotion } from "framer-motion"
 import {
   Apple,
+  Bath,
   Armchair,
   ArrowDownToLine,
   Bed,
@@ -19,13 +20,16 @@ import {
   ClipboardList,
   Coffee,
   DoorOpen,
+  Droplet,
   Droplets,
   EarOff,
   Eye,
   Flower2,
   Flame,
+  Footprints,
   Glasses,
   KeyRound,
+  Layers,
   Leaf,
   Lightbulb,
   Lock,
@@ -33,6 +37,9 @@ import {
   Settings,
   Shield,
   Shirt,
+  ShowerHead,
+  Snowflake,
+  Sofa,
   Sparkles,
   Sun,
   Thermometer,
@@ -280,16 +287,16 @@ function buildServiceDurationLabel(params: {
 function amenityIcon(amenity: string) {
   const iconMap: Record<string, typeof CalendarDays> = {
     // Towels & Linens
-    "Towels provided": Shirt,
+    "Towels provided": Layers,
     "Robe provided": Shirt,
 
     // Water & Temperature
-    "Cold shower": Droplets,
+    "Cold shower": Snowflake,
     "Cold outdoor shower": Droplets,
     "Warm shower post-plunge": Thermometer,
     "Shower (pre & post)": Droplets,
-    "Shower access": Droplets,
-    "Outdoor shower": Droplets,
+    "Shower access": Bath,
+    "Outdoor shower": ShowerHead,
     "Cold plunge": Waves,
     "Cold plunge included": Waves,
     "Sauna included": Flame,
@@ -298,6 +305,10 @@ function amenityIcon(amenity: string) {
     // Access & Entry
     "Steps/ladder access": ArrowDownToLine,
     "Changing room": DoorOpen,
+    "Changing area": DoorOpen,
+    Slippers: Footprints,
+    "Eucalyptus water": Leaf,
+    "Bucket & ladle": Droplet,
     "Private room": Lock,
     "Access code provided": KeyRound,
 
@@ -345,7 +356,7 @@ function amenityIcon(amenity: string) {
     "Birch whisk (vihta)": Leaf,
     "Eucalyptus steam": Wind,
     "Aromatherapy (eucalyptus)": Flower2,
-    "Lounge seating": Armchair,
+    "Lounge seating": Sofa,
     "Full body mat": Bed,
     "Recliner/bed provided": Bed,
     "Zero gravity chairs": Armchair,

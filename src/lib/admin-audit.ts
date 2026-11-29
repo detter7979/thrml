@@ -5,6 +5,7 @@ export type AdminAuditAction =
   | "toggle_admin"
   | "toggle_ban"
   | "payout_hold"
+  | "trust_review"
   | "grant_credit"
   | "listing_delete"
   | "listing_status"

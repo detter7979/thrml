@@ -47,6 +47,7 @@ export async function sendPostSessionEmails(
         listingTitle: listing.title ?? "your session",
       }),
       sendHostPayoutNotice({
+        bookingId: booking.id,
         hostId: booking.host_id,
         hostEmail: host.email,
         hostFirstName: host.full_name,

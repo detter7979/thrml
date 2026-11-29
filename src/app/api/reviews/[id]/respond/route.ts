@@ -4,6 +4,7 @@ import { z } from "zod"
 import { sanitizeText } from "@/lib/sanitize"
 import { createAdminClient } from "@/lib/supabase/admin"
 import { createClient } from "@/lib/supabase/server"
+import { restrictedResponseIfBanned } from "@/lib/account-restrictions"
 
 type Params = { id: string }
 
@@ -20,6 +21,8 @@ export async function POST(req: NextRequest, { params }: { params: Promise<Param
   } = await supabase.auth.getUser()
 
   if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 })
+  const restricted = await restrictedResponseIfBanned(user.id)
+  if (restricted) return restricted
 
   const parsed = respondSchema.safeParse(await req.json().catch(() => null))
   if (!parsed.success) return NextResponse.json({ error: "Invalid payload" }, { status: 400 })

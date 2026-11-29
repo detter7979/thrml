@@ -5,6 +5,7 @@ import { normalizeApprovalStatus } from "@/lib/host/listing-approval"
 import { assertHostInsuranceAttested } from "@/lib/host/insurance-attestation"
 import { assertPublishableListingCopy } from "@/lib/listings/host-claim-policy"
 import { createClient } from "@/lib/supabase/server"
+import { restrictedResponseIfBanned } from "@/lib/account-restrictions"
 
 export async function PATCH(
   _: Request,
@@ -16,6 +17,8 @@ export async function PATCH(
     data: { user },
   } = await supabase.auth.getUser()
   if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 })
+  const restricted = await restrictedResponseIfBanned(user.id)
+  if (restricted) return restricted
 
   const { data: listing, error: listingError } = await supabase
     .from("listings")
@@ -42,6 +45,21 @@ export async function PATCH(
           approval === "pending"
             ? "This listing is waiting for approval. We'll email you as soon as it's live."
             : "This listing wasn't approved for the current round. Reply to our email if you have questions.",
+      },
+      { status: 409 }
+    )
+  }
+
+  const { data: hostProfile } = await supabase
+    .from("profiles")
+    .select("id_verified")
+    .eq("id", user.id)
+    .maybeSingle()
+  if (hostProfile?.id_verified !== true) {
+    return NextResponse.json(
+      {
+        error: "Verify your ID before your listing can go live. You can do it in Dashboard → Account in about two minutes.",
+        code: "id_verification_required",
       },
       { status: 409 }
     )

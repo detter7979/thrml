@@ -6,6 +6,7 @@ import { applyMemoryRateLimit, requestIp } from "@/lib/security"
 import { sanitizeText } from "@/lib/sanitize"
 import { createAdminClient } from "@/lib/supabase/admin"
 import { createClient } from "@/lib/supabase/server"
+import { restrictedResponseIfBanned } from "@/lib/account-restrictions"
 
 const guestReviewSchema = z.object({
   bookingId: z.string().uuid(),
@@ -31,6 +32,8 @@ export async function POST(req: NextRequest) {
   } = await supabase.auth.getUser()
 
   if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 })
+  const restricted = await restrictedResponseIfBanned(user.id)
+  if (restricted) return restricted
 
   const parsed = guestReviewSchema.safeParse(await req.json())
   if (!parsed.success) {

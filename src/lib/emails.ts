@@ -420,12 +420,12 @@ export async function sendHostPayoutSentEmail(args: {
 
   return sendThrmlLayoutEmail({
     to: args.hostEmail,
-    subject: `Session complete — payout processing for ${args.listingTitle}`,
+    subject: `Session complete — payout scheduled for ${args.listingTitle}`,
     userId: args.hostId ?? null,
     push: true,
     preferenceKey: "payout_sent",
     layout: {
-      preview: `Payout processing — ${args.listingTitle}`,
+      preview: `Payout scheduled — ${args.listingTitle}`,
       kicker: "Session complete",
       title: `Your session with ${args.guestFullName ?? "a guest"} is complete.`,
       summary: [
@@ -434,8 +434,8 @@ export async function sendHostPayoutSentEmail(args: {
         { label: "Payout", value: formatUsd(args.hostPayout) },
       ],
       paragraphs: [
-        `Your payout of ${formatUsd(args.hostPayout)} is being processed by Stripe and should arrive within 2 business days.`,
-        "Check your payout status at any time in your Stripe Express dashboard.",
+        `Your payout of ${formatUsd(args.hostPayout)} is released to Stripe about 24 hours after the session ends, as long as no issue has been reported. Stripe then sends it to your bank, usually within 2 business days.`,
+        "If a guest reports a problem, we hold the payout while we look into it and let you know. You can check payout status any time in your Stripe Express dashboard.",
       ],
       cta: { label: "View payout status", href: `${APP_URL}/dashboard/payouts` },
     },

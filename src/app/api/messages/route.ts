@@ -7,6 +7,7 @@ import { rateLimit } from "@/lib/rate-limit"
 import { sanitizeText } from "@/lib/sanitize"
 import { sendPushToUser } from "@/lib/push/send"
 import { createAdminClient } from "@/lib/supabase/admin"
+import { restrictedResponseIfBanned } from "@/lib/account-restrictions"
 
 const messageSchema = z.object({
   conversationId: z.string().uuid(),
@@ -56,6 +57,8 @@ export async function POST(req: NextRequest) {
   if (authError || !session || !supabase) {
     return authError ?? NextResponse.json({ error: "Unauthorized" }, { status: 401 })
   }
+  const restricted = await restrictedResponseIfBanned(session.user.id)
+  if (restricted) return restricted
   const admin = createAdminClient()
 
   const parsed = messageSchema.safeParse(await req.json().catch(() => null))

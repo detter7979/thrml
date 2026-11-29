@@ -49,6 +49,8 @@ export default async function AdminUsersPage() {
       is_host: intent === "host" || intent === "both" || listingCount > 0,
       is_admin: Boolean(profile.is_admin),
       is_banned: Boolean(profile.is_banned),
+      ban_reason: typeof profile.ban_reason === "string" ? profile.ban_reason : null,
+      banned_at: typeof profile.banned_at === "string" ? profile.banned_at : null,
     }
   })
 

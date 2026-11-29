@@ -2,6 +2,7 @@ import { NextResponse } from "next/server"
 
 import { createAdminClient } from "@/lib/supabase/admin"
 import { createClient } from "@/lib/supabase/server"
+import { restrictedResponseIfBanned } from "@/lib/account-restrictions"
 
 export async function POST(
   _: Request,
@@ -13,6 +14,8 @@ export async function POST(
     data: { user },
   } = await supabase.auth.getUser()
   if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 })
+  const restricted = await restrictedResponseIfBanned(user.id)
+  if (restricted) return restricted
 
   // Read the host's own listing (incl. private fields) server-side, scoped by host_id.
   const admin = createAdminClient()

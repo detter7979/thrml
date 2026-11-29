@@ -19,6 +19,7 @@ import { createAdminClient } from "@/lib/supabase/admin"
 import { createClient } from "@/lib/supabase/server"
 import { UTM_COOKIE, parseUtmCookie, utmBookingColumns } from "@/lib/attribution/utm-cookie"
 import { LISTING_PUBLIC_COLUMNS } from "@/lib/listings/private-fields"
+import { restrictedResponseIfBanned } from "@/lib/account-restrictions"
 
 const checkoutSchema = z.object({
   listingId: z.string().trim().min(1),
@@ -247,6 +248,8 @@ export async function POST(req: NextRequest) {
       console.log("[stripe/checkout] Unauthorized: missing user")
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 })
     }
+    const restricted = await restrictedResponseIfBanned(user.id)
+    if (restricted) return restricted
 
     const body = await req.json()
     const parsed = checkoutSchema.safeParse(body)
@@ -328,7 +331,7 @@ export async function POST(req: NextRequest) {
     const { data: hostProfile } = await admin
       .from("profiles")
       .select(
-        "stripe_account_id, stripe_payouts_enabled, stripe_charges_enabled, stripe_onboarding_complete, founding_host, founding_fee_expires_at"
+        "stripe_account_id, stripe_payouts_enabled, stripe_charges_enabled, stripe_onboarding_complete, founding_host, founding_fee_expires_at, id_verified, is_banned"
       )
       .eq("id", listing.host_id)
       .single()
@@ -343,6 +346,14 @@ export async function POST(req: NextRequest) {
     })
     const isMockHost = host?.stripe_account_id?.startsWith("acct_mock_")
     console.log("[stripe/checkout] Mock host check result", { isMockHost })
+
+    if (!isMockHost && (host?.is_banned === true || host?.id_verified !== true)) {
+      console.log("[stripe/checkout] Blocking: host not verified or restricted", { hostId: listing.host_id })
+      return NextResponse.json(
+        { error: "This space isn't taking bookings right now. Please choose another time or space." },
+        { status: 409 }
+      )
+    }
 
     if (!isMockHost && (!host?.stripe_account_id || !host?.stripe_payouts_enabled)) {
       console.log("[stripe/checkout] Blocking: host payouts not configured", {
@@ -701,11 +712,10 @@ export async function POST(req: NextRequest) {
                 resumed_after_retrieve_failure: "true",
               },
             }
+            // Host share is transferred after the session by /api/cron/release-payouts.
             if (!isMockHost && host?.stripe_account_id && !resumeSelfBooking) {
-              resumeParams.transfer_data = {
-                destination: host.stripe_account_id,
-                amount: hostPayoutCents,
-              }
+              resumeParams.transfer_group = `booking_${existingBooking.id as string}`
+              resumeParams.metadata = { ...resumeParams.metadata, host_payout_cents: String(hostPayoutCents) }
             }
             try {
               const replacementIntent = await stripe.paymentIntents.create(resumeParams)
@@ -786,10 +796,14 @@ export async function POST(req: NextRequest) {
       },
     }
 
+    // Separate charges and transfers: the guest pays thrml now, and the host's share is
+    // transferred 24h after the session by /api/cron/release-payouts, unless a support ticket
+    // or incident is open. Refunds before then come out of money thrml still holds.
     if (!isMockHost && host?.stripe_account_id && !isSelfBooking) {
-      paymentIntentParams.transfer_data = {
-        destination: host.stripe_account_id,
-        amount: Math.round(fees.hostPayout * 100),
+      paymentIntentParams.transfer_group = `booking_${booking.id}`
+      paymentIntentParams.metadata = {
+        ...paymentIntentParams.metadata,
+        host_payout_cents: String(Math.round(fees.hostPayout * 100)),
       }
     }
 

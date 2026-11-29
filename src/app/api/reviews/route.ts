@@ -8,6 +8,7 @@ import { shouldMarkBookingCompleted } from "@/lib/booking-session"
 import { normalizeSubRatings, sanitizeReviewPhotoUrls } from "@/lib/reviews"
 import { createAdminClient } from "@/lib/supabase/admin"
 import { createClient } from "@/lib/supabase/server"
+import { restrictedResponseIfBanned } from "@/lib/account-restrictions"
 
 const reviewSchema = z.object({
   bookingId: z.string().uuid(),
@@ -38,6 +39,8 @@ export async function POST(req: NextRequest) {
   } = await supabase.auth.getUser()
 
   if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 })
+  const restricted = await restrictedResponseIfBanned(user.id)
+  if (restricted) return restricted
 
   const parsed = reviewSchema.safeParse(await req.json())
   if (!parsed.success) {

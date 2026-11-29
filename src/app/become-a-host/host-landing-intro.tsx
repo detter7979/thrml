@@ -116,9 +116,14 @@ function buildFaqs(input: {
         "You decide. Welcome guests in person, or set up self check-in with a lockbox, keypad or smart lock. Guests receive access instructions before their session and agree to your house rules when they book.",
     },
     {
+      question: "Do I need to verify my ID?",
+      answer:
+        "Yes. Every host verifies a government-issued ID through Stripe, our payments partner, before their listing goes live. It takes about two minutes, and thrml only receives the result, not your ID images. It helps guests know who they're booking with.",
+    },
+    {
       question: "How and when do I get paid?",
       answer:
-        "Payments are processed securely through Stripe. You connect your bank account through Stripe, and your earnings are paid out to it on Stripe's payout schedule. thrml never sees or stores your bank details.",
+        "Payments are processed securely through Stripe. You connect your bank account through Stripe, and we release your earnings about 24 hours after each session (held if a guest reports a problem), then Stripe pays them out to your bank. thrml never sees or stores your bank details.",
     },
     {
       question: "Am I in control of my schedule?",
@@ -132,7 +137,7 @@ function buildFaqs(input: {
     {
       question: "What if a guest damages my sauna or property?",
       answer:
-        "Guests are responsible for damage they cause during a booking. Contact us through Support as soon as possible and document the damage with photos — we'll review the report and, where it's documented, can charge the guest's payment method on file under our Terms. thrml doesn't provide property damage coverage, so keep appropriate insurance in place.",
+        "Guests are responsible for damage they cause during a booking. Contact us through Support as soon as possible and document the damage with photos. We'll review the report, follow up with the guest, and can restrict guests who break the rules. thrml doesn't currently provide property damage coverage or collect deposits, so keep appropriate insurance in place.",
     },
     {
       question: "When will I get bookings?",

@@ -205,7 +205,7 @@ async function sendStripeConnectReminder(args: {
       ? "Don't leave payouts on the table — connect Stripe"
       : "One step left before you can get paid",
     layout: {
-      preview: "Connect Stripe so payouts land the moment a booking completes",
+      preview: "Connect Stripe so you can get paid after each session",
       kicker: "Payouts",
       title: second ? "Your listing is live. Your payouts aren't." : "Set up payouts before your first booking.",
       greeting: `Hi ${firstName(args.profile.full_name)},`,

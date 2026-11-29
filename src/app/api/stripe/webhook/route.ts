@@ -796,6 +796,15 @@ export async function POST(req: NextRequest) {
         })
         .eq("id", profileId)
 
+      // Approved listings that were waiting on ID verification go live now.
+      await supabase
+        .from("listings")
+        .update({ is_active: true, deactivated_at: null, deactivated_reason: null })
+        .eq("host_id", profileId)
+        .eq("approval_status", "approved")
+        .eq("deactivated_reason", "awaiting_id_verification")
+        .eq("is_deleted", false)
+
       if (!existingLog?.id) {
         await supabase.from("verification_sessions").insert({
           profile_id: profileId,

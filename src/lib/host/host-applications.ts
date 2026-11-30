@@ -114,3 +114,29 @@ export const OWNS_SAUNA_LABEL: Record<OwnsSauna, string> = {
   planning: "Planning to get one",
   exploring: "Just exploring",
 }
+
+/**
+ * Switch an account to the host dashboard (ui_intent host, or both if they've used thrml as a
+ * guest). Used when someone applies to host while signed in and when an admin accepts them.
+ * Finds the account by user id, or by the application email if they applied signed out.
+ */
+export async function markHostIntent(
+  admin: import("@supabase/supabase-js").SupabaseClient,
+  args: { userId: string | null; email: string | null }
+): Promise<string | null> {
+  let userId = args.userId
+  if (!userId && args.email) {
+    const { data } = await admin.rpc("find_user_id_by_email", { p_email: args.email.toLowerCase() })
+    userId = typeof data === "string" ? data : null
+  }
+  if (!userId) return null
+
+  const { data: profile } = await admin.from("profiles").select("ui_intent").eq("id", userId).maybeSingle()
+  const current = (profile?.ui_intent as string | null) ?? null
+  if (current === "host" || current === "both") return userId
+  await admin
+    .from("profiles")
+    .update({ ui_intent: current === "guest" ? "both" : "host" })
+    .eq("id", userId)
+  return userId
+}

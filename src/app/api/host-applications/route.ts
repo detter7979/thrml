@@ -4,6 +4,7 @@ import { sendAdminNewApplicationEmail, sendHostApplicationReceivedEmail } from "
 import {
   applicationRow,
   hostApplicationSchema,
+  markHostIntent,
   type ApplicationStatus,
 } from "@/lib/host/host-applications"
 import { rateLimit } from "@/lib/rate-limit"
@@ -56,6 +57,9 @@ export async function POST(req: NextRequest) {
     console.error("[host-applications] upsert failed", writeError.message)
     return NextResponse.json({ error: "Couldn't save your application. Please try again." }, { status: 500 })
   }
+
+  // A signed-in applicant is a host prospect: show them the host dashboard from now on.
+  if (userId) await markHostIntent(admin, { userId, email: input.email })
 
   // Emails after the response; failures are logged, not shown to the applicant.
   after(async () => {

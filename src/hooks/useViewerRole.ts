@@ -19,9 +19,19 @@ export function notifyHostStatusChanged() {
  * HOST_STATUS_CHANGED_EVENT fires, so the menu and home page update right after someone becomes
  * a host instead of only after a full reload.
  */
+export type Viewer = {
+  role: ViewerRole
+  /** Hosts only: agreement, a live listing, ID and payouts (or payouts in Stripe review) are all done. */
+  hostSetupDone: boolean
+}
+
 export function useViewerRole(): ViewerRole {
+  return useViewer().role
+}
+
+export function useViewer(): Viewer {
   const pathname = usePathname()
-  const [role, setRole] = useState<ViewerRole>("loading")
+  const [viewer, setViewer] = useState<Viewer>({ role: "loading", hostSetupDone: false })
 
   const load = useCallback(async () => {
     const supabase = createClient()
@@ -29,20 +39,34 @@ export function useViewerRole(): ViewerRole {
       data: { user },
     } = await supabase.auth.getUser()
     if (!user) {
-      setRole("anon")
+      setViewer({ role: "anon", hostSetupDone: false })
       return
     }
-    const [{ data: profile }, { count }] = await Promise.all([
-      supabase.from("profiles").select("ui_intent, is_host").eq("id", user.id).maybeSingle(),
-      supabase.from("listings").select("id", { count: "exact", head: true }).eq("host_id", user.id).eq("is_deleted", false),
+    const [{ data: profileRow }, { data: listingRows }] = await Promise.all([
+      supabase
+        .from("profiles")
+        .select("ui_intent, is_host, host_terms_accepted, id_verified, stripe_payouts_enabled, stripe_onboarding_complete")
+        .eq("id", user.id)
+        .maybeSingle(),
+      supabase.from("listings").select("is_active").eq("host_id", user.id).eq("is_deleted", false),
     ])
-    const intent = (profile as { ui_intent?: string | null } | null)?.ui_intent ?? null
-    const isHost =
-      intent === "host" ||
-      intent === "both" ||
-      (profile as { is_host?: boolean | null } | null)?.is_host === true ||
-      (count ?? 0) > 0
-    setRole(isHost ? "host" : "guest")
+    const profile = profileRow as {
+      ui_intent?: string | null
+      is_host?: boolean | null
+      host_terms_accepted?: boolean | null
+      id_verified?: boolean | null
+      stripe_payouts_enabled?: boolean | null
+      stripe_onboarding_complete?: boolean | null
+    } | null
+    const listings = (listingRows ?? []) as Array<{ is_active?: boolean | null }>
+    const intent = profile?.ui_intent ?? null
+    const isHost = intent === "host" || intent === "both" || profile?.is_host === true || listings.length > 0
+    const hostSetupDone =
+      isHost &&
+      listings.some((l) => l.is_active === true) &&
+      profile?.id_verified === true &&
+      (profile?.stripe_payouts_enabled === true || profile?.stripe_onboarding_complete === true)
+    setViewer({ role: isHost ? "host" : "guest", hostSetupDone })
   }, [])
 
   useEffect(() => {
@@ -60,5 +84,5 @@ export function useViewerRole(): ViewerRole {
     }
   }, [load])
 
-  return role
+  return viewer
 }

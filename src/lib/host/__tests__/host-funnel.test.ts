@@ -175,3 +175,23 @@ describe("hostProgressUpdatePeriod", () => {
     expect(hostProgressUpdatePeriod(new Date("2026-12-01T15:00:00Z"))).toBe("2026-12-01")
   })
 })
+
+describe("hostSetupSteps payouts in review", () => {
+  it("shows Stripe review as waiting, not as a step to finish", () => {
+    const { steps, completed } = hostSetupSteps({
+      hostTermsAccepted: true,
+      hasLiveListing: true,
+      draftPercent: null,
+      idVerified: true,
+      payoutsEnabled: false,
+      payoutsStarted: true,
+      payoutsInReview: true,
+      listingState: "live",
+    })
+    const payouts = steps.find((s) => s.id === "payouts")!
+    expect(payouts.label).toBe("Payouts in review")
+    expect(payouts.waiting).toBe(true)
+    expect(payouts.done).toBe(false)
+    expect(completed).toBe(3)
+  })
+})

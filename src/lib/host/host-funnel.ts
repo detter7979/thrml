@@ -119,6 +119,8 @@ export type HostSetupStep = {
   done: boolean
   href: string
   cta: string
+  /** Waiting on someone else (e.g. Stripe's review): show a status instead of a button. */
+  waiting?: boolean
 }
 
 /** The host setup checklist shown on the dashboard. Order is the order we want hosts to go. */
@@ -133,6 +135,8 @@ export function hostSetupSteps(input: {
   payoutsEnabled: boolean
   /** A Stripe account exists but payouts aren't enabled yet (onboarding started, not finished). */
   payoutsStarted?: boolean
+  /** Details submitted to Stripe; Stripe hasn't enabled payouts yet. */
+  payoutsInReview?: boolean
   /** Defaults from hasLiveListing when omitted. */
   listingState?: HostListingState
 }): { steps: HostSetupStep[]; completed: number; total: number } {
@@ -180,14 +184,22 @@ export function hostSetupSteps(input: {
     },
     {
       id: "payouts",
-      label: !input.payoutsEnabled && input.payoutsStarted ? "Finish payout setup" : "Connect payouts",
-      detail:
-        !input.payoutsEnabled && input.payoutsStarted
+      label: input.payoutsEnabled
+        ? "Connect payouts"
+        : input.payoutsInReview
+          ? "Payouts in review"
+          : input.payoutsStarted
+            ? "Finish payout setup"
+            : "Connect payouts",
+      detail: input.payoutsInReview
+        ? "You've sent your details to Stripe. Stripe usually finishes its check within a day or two. Guests can book once it does, and this ticks off on its own."
+        : input.payoutsStarted
           ? "You started Stripe setup but it isn't finished. Stripe may still need your bank or tax details."
           : "Get paid out to your bank through Stripe.",
       done: input.payoutsEnabled,
       href: "/dashboard/account#payout-settings",
-      cta: !input.payoutsEnabled && input.payoutsStarted ? "Finish" : "Connect",
+      cta: input.payoutsStarted ? "Finish" : "Connect",
+      waiting: !input.payoutsEnabled && input.payoutsInReview === true,
     },
   ]
   return { steps, completed: steps.filter((s) => s.done).length, total: steps.length }

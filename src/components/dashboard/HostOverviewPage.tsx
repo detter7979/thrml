@@ -419,7 +419,13 @@ async function HostHeader({ userId }: { userId: string }) {
 
 async function EarningsSection({ userId }: { userId: string }) {
   const data = await getHostOverviewData(userId)
-  return <EarningsCard thisMonth={data.earnings.thisMonth} allTime={data.earnings.allTime} />
+  return (
+    <EarningsCard
+      thisMonth={data.earnings.thisMonth}
+      allTime={data.earnings.allTime}
+      hasActiveListing={data.listings.some((listing) => listing.isActive)}
+    />
+  )
 }
 
 async function UpcomingSection({ userId }: { userId: string }) {
@@ -526,7 +532,7 @@ async function NeedsReplySection({ userId }: { userId: string }) {
 
 /**
  * Listing counts plus the two listing actions. With no listings yet the setup checklist already
- * says "List your space", so this stays out of the way. Profile settings (house rules, templates,
+ * says "List your sauna", so this stays out of the way. Profile settings (house rules, templates,
  * edit profile) live on the Profile tab.
  */
 async function YourSpacesSection({ userId }: { userId: string }) {
@@ -546,7 +552,7 @@ async function YourSpacesSection({ userId }: { userId: string }) {
   return (
     <section className="rounded-2xl bg-white p-4">
       <div className="flex items-center justify-between">
-        <h2 className="text-base font-semibold text-[#1A1410]">Your spaces</h2>
+        <h2 className="text-base font-semibold text-[#1A1410]">Your saunas</h2>
         <Link href="/dashboard/listings" className="text-sm font-medium text-[#8B4513]">
           Manage
         </Link>
@@ -566,7 +572,7 @@ async function YourSpacesSection({ userId }: { userId: string }) {
           </Link>
         ) : null}
         <Link href="/dashboard/listings/new" className="ml-auto inline-flex items-center gap-1 text-xs font-medium text-[#8B4513]">
-          <Plus className="size-3.5" /> New listing
+          <Plus className="size-3.5" /> Add a sauna
         </Link>
       </div>
     </section>

@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server"
 
 import {
   isWeeklyDigestDue,
-  loadActiveNewsletterEmails,
+  loadRecentDigestEmails,
   weeklyDigestCooldownMs,
 } from "@/lib/emails/newsletter-digest"
 import { processHostIdentityFollowUps } from "@/lib/emails/host-identity"
@@ -122,11 +122,14 @@ export async function GET(req: NextRequest) {
   }
 
   const admin = createAdminClient()
-  const newsletterEmails = await loadActiveNewsletterEmails(admin)
+  // Skip only subscribers who got a digest in the last 2 days or get one in this run; other
+  // subscribers still get the day-3 / day-7 nudges (previously every subscriber was skipped).
+  // Loaded before the digest runs so this run's digest recipients count as "due".
+  const recentDigestEmails = await loadRecentDigestEmails(admin)
 
   const [hostResult, guestResult, newsletterResult, identityFollowUpResult] = await Promise.allSettled([
-    processHostRetargeting({ skipEmails: newsletterEmails }),
-    processGuestRetargeting({ skipEmails: newsletterEmails }),
+    processHostRetargeting({ skipEmails: recentDigestEmails }),
+    processGuestRetargeting({ skipEmails: recentDigestEmails }),
     sendNewsletterDigest(),
     processHostIdentityFollowUps(),
   ])

@@ -15,7 +15,7 @@ export const PAYOUT_HOLD_HOURS = 24
 
 const HOUR_MS = 60 * 60 * 1000
 
-export const OPEN_SUPPORT_STATUSES = ["open", "in_progress"] as const
+export const OPEN_SUPPORT_STATUSES = ["open", "in_progress", "pending_agent", "pending_human", "escalated"] as const
 export const CLOSED_INCIDENT_STATUSES = ["resolved", "closed", "dismissed"] as const
 
 export type PayoutBooking = {

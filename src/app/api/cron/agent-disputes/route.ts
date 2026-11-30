@@ -178,6 +178,24 @@ export async function GET(req: NextRequest) {
         (ticket.message as string | null)?.toLowerCase().includes(k)
       )
 
+      if (bookingContext.has_safety_mention) {
+        // Earlier safety tickets from the same guest (by account, or by email for guests not signed in).
+        const yearAgo = new Date(Date.now() - 365 * 86400000).toISOString()
+        const guestKey = bookingContext.guest_id ?? (ticket.user_id as string | null) ?? null
+        let priorQuery = supabase
+          .from("support_requests")
+          .select("id", { count: "exact", head: true })
+          .eq("dispute_type", "safety_injury")
+          .neq("id", ticket.id)
+          .gte("created_at", yearAgo)
+        const guestEmail = String(ticket.email ?? "").trim()
+        if (guestKey || guestEmail) {
+          priorQuery = guestKey ? priorQuery.eq("user_id", guestKey) : priorQuery.ilike("email", guestEmail)
+          const { count: priorSafety } = await priorQuery
+          bookingContext.guest_prior_safety_claims = priorSafety ?? 0
+        }
+      }
+
       const ticketNumberStr =
         typeof ticket.ticket_number === "string" && ticket.ticket_number
           ? ticket.ticket_number

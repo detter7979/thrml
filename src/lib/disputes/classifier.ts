@@ -50,9 +50,11 @@ export type BookingContext = {
   host_dispute_count: number
   host_cancellation_count: number
   has_safety_mention: boolean
+  /** Earlier tickets from this guest that were classified as safety/injury (last 365 days). */
+  guest_prior_safety_claims?: number
 }
 
-function applySafetyOverride(
+export function applySafetyOverride(
   booking: BookingContext,
   parsed: Omit<ClassificationResult, "refund_amount" | "raw_response">,
   guestName: string
@@ -60,6 +62,25 @@ function applySafetyOverride(
   if (!booking.has_safety_mention) return parsed
 
   const firstName = guestName.trim().split(/\s+/)[0] || "there"
+  const priorClaims = booking.guest_prior_safety_claims ?? 0
+
+  // A guest's first safety report is refunded straight away: someone who may be hurt shouldn't
+  // wait on a review. Later safety reports from the same guest go to a person first, so the
+  // automatic refund can't be used as a free cancellation. They're still treated as urgent.
+  if (priorClaims >= 1) {
+    return {
+      ...parsed,
+      dispute_category: "safety_injury",
+      confidence: "high",
+      classification_reasoning: `Safety-related language detected. This guest has ${priorClaims} earlier safety report(s) in the last year, so the automatic refund doesn't apply; a person reviews it first.`,
+      recommended_action: "flag_for_human",
+      refund_pct: 0,
+      host_penalty_pct: 0,
+      requires_human_review: true,
+      human_review_reason: `Repeat safety report (${priorClaims} earlier in the last year). Check on the guest first, then decide on a refund.`,
+      suggested_reply: `Hi ${firstName}, thank you for telling us, and we're sorry this happened. A member of our team is reviewing your report now and will contact you directly, usually within a few hours. If anyone needs medical help, please call 911 first.`,
+    }
+  }
 
   return {
     ...parsed,
@@ -97,7 +118,8 @@ POLICY DOCUMENT:
 ${policyText}
 
 ESCALATION RULES (override any other recommendation):
-- If has_safety_mention is true → Safety Override: dispute_category MUST be safety_injury, recommended_action MUST be full_refund, refund_pct MUST be 100, requires_human_review MUST be false, confidence MUST be high. Human follow-up happens via the incident workflow; do NOT block the refund on guest form completion.
+- If has_safety_mention is true and guest_prior_safety_claims is 0 → Safety Override: dispute_category MUST be safety_injury, recommended_action MUST be full_refund, refund_pct MUST be 100, requires_human_review MUST be false, confidence MUST be high. Human follow-up happens via the incident workflow; do NOT block the refund on guest form completion.
+- If has_safety_mention is true and guest_prior_safety_claims >= 1 → dispute_category MUST be safety_injury, recommended_action MUST be flag_for_human, requires_human_review MUST be true.
 - If total_charged > 200 → requires_human_review must be true, confidence must be 'medium' or 'low' (unless Safety Override applies)
 - If guest_dispute_count >= 2 → requires_human_review must be true, note in reasoning
 - If host_dispute_count >= 3 → add host_penalty, requires_human_review must be true

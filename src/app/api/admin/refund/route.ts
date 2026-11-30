@@ -4,11 +4,14 @@ import { z } from "zod"
 import { logAdminAction } from "@/lib/admin-audit"
 import { requireAdminApi } from "@/lib/admin-guard"
 import { persistBookingRefund } from "@/lib/finance/booking-refund"
+import { reverseHostTransferForRefund } from "@/lib/payouts/host-payouts"
 import { stripe } from "@/lib/stripe"
 
 const payloadSchema = z.object({
   bookingId: z.string().uuid(),
   amount: z.number().positive(),
+  /** If the host was already paid, take back their share of this refund. Default true. */
+  reverseHostPayout: z.boolean().optional(),
 })
 
 export async function POST(req: NextRequest) {
@@ -18,10 +21,10 @@ export async function POST(req: NextRequest) {
   const parsed = payloadSchema.safeParse(await req.json().catch(() => null))
   if (!parsed.success) return NextResponse.json({ error: "Invalid payload" }, { status: 400 })
 
-  const { bookingId, amount } = parsed.data
+  const { bookingId, amount, reverseHostPayout } = parsed.data
   const { data: booking, error: bookingError } = await admin
     .from("bookings")
-    .select("id, guest_id, stripe_payment_intent_id, total_charged, refunded_amount")
+    .select("id, guest_id, stripe_payment_intent_id, total_charged, refunded_amount, service_fee, stripe_transfer_id, payout_amount, payout_reversed_amount")
     .eq("id", bookingId)
     .maybeSingle()
   if (bookingError) return NextResponse.json({ error: bookingError.message }, { status: 500 })
@@ -71,17 +74,21 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: persisted.error }, { status: 500 })
   }
 
+  const reversedCents =
+    reverseHostPayout === false ? 0 : await reverseHostTransferForRefund(admin, stripe, booking, amountInCents)
+
   await logAdminAction(admin, {
     adminId: user.id,
     action: "refund",
     targetType: "booking",
     targetId: bookingId,
-    details: { amount, refundId, refundedTotal: persisted.refundedAmount },
+    details: { amount, refundId, refundedTotal: persisted.refundedAmount, hostPayoutReversed: reversedCents / 100 },
   })
 
   return NextResponse.json({
     success: true,
     refundId,
     refundedAmount: persisted.refundedAmount,
+    hostPayoutReversed: reversedCents / 100,
   })
 }

@@ -21,6 +21,20 @@ type AdminBookingRow = {
   host_payout: number | null
   service_fee: number | null
   refunded_amount: number | null
+  payout_status: string
+  payout_hold_reason: string | null
+  payout_eligible_at: string | null
+  payout_error: string | null
+}
+
+const HOLD_REASON_LABELS: Record<string, string> = {
+  admin_hold: "admin hold",
+  open_support_request: "open ticket",
+  open_incident_report: "open incident",
+  host_banned: "host banned",
+  host_payouts_not_set_up: "host payouts not set up",
+  missing_session_time: "missing session time",
+  host_not_found: "host not found",
 }
 
 function money(value: number | null) {
@@ -70,6 +84,50 @@ export function AdminBookingsClient({
       }
       setRows((current) =>
         current.map((row) => (row.id === id ? { ...row, status: "cancelled" } : row))
+      )
+    } finally {
+      setBusyId(null)
+    }
+  }
+
+  async function setPayoutHold(id: string, action: "hold" | "release") {
+    const note = window.prompt(
+      action === "hold"
+        ? "Hold this host payout? It won't be sent until you release it. Reason (for the audit log):"
+        : "Release this payout? It goes out on the next daily run if nothing else blocks it. Optional note:"
+    )
+    if (note === null) return
+    if (action === "hold" && note.trim().length < 5) {
+      setError("Add a short reason to hold a payout.")
+      return
+    }
+    setBusyId(id)
+    setError(null)
+    try {
+      const response = await fetch(`/api/admin/bookings/${id}/payout`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action, note: note.trim() }),
+      })
+      const payload = (await response.json().catch(() => ({}))) as {
+        error?: string
+        payout_status?: string
+        payout_hold_reason?: string | null
+      }
+      if (!response.ok) {
+        setError(payload.error ?? "Unable to update payout.")
+        return
+      }
+      setRows((current) =>
+        current.map((row) =>
+          row.id === id
+            ? {
+                ...row,
+                payout_status: payload.payout_status ?? row.payout_status,
+                payout_hold_reason: payload.payout_hold_reason ?? null,
+              }
+            : row
+        )
       )
     } finally {
       setBusyId(null)
@@ -172,6 +230,7 @@ export function AdminBookingsClient({
                 "Host payout",
                 "Service fee",
                 "Refunded",
+                "Payout",
                 "Actions",
               ].map((h) => (
                 <th key={h} className="px-3 py-3 text-left font-medium uppercase tracking-wide text-[#6E5B49]">
@@ -183,7 +242,7 @@ export function AdminBookingsClient({
           <tbody>
             {filteredRows.length === 0 ? (
               <tr>
-                <td colSpan={12} className="px-4 py-8 text-center text-[#7A6A5D]">
+                <td colSpan={13} className="px-4 py-8 text-center text-[#7A6A5D]">
                   No bookings found
                 </td>
               </tr>
@@ -220,8 +279,41 @@ export function AdminBookingsClient({
                   <td className="px-3 py-2 text-[#6E5B49]">{money(row.host_payout)}</td>
                   <td className="px-3 py-2 text-[#B45A3D]">{money(row.service_fee)}</td>
                   <td className="px-3 py-2 text-[#6E5B49]">{money(row.refunded_amount)}</td>
+                  <td className="px-3 py-2 text-[11px] text-[#6E5B49]" title={row.payout_error ?? undefined}>
+                    <span className={row.payout_status === "held" || row.payout_status === "failed" ? "font-medium text-rose-700" : ""}>
+                      {row.payout_status.replace(/_/g, " ")}
+                    </span>
+                    {row.payout_hold_reason ? (
+                      <span className="block">{HOLD_REASON_LABELS[row.payout_hold_reason] ?? row.payout_hold_reason}</span>
+                    ) : null}
+                    {row.payout_status === "pending" && row.payout_eligible_at ? (
+                      <span className="block">after {new Date(row.payout_eligible_at).toLocaleString()}</span>
+                    ) : null}
+                  </td>
                   <td className="px-3 py-2">
                     <div className="flex flex-wrap items-center gap-2">
+                      {["pending", "failed"].includes(row.payout_status) ? (
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          className="h-7 border-[#CDBCA8] bg-[#FCF8F3] text-xs text-[#2A2118] hover:bg-[#E6D8C6]"
+                          disabled={busyId === row.id}
+                          onClick={() => setPayoutHold(row.id, "hold")}
+                        >
+                          Hold payout
+                        </Button>
+                      ) : null}
+                      {row.payout_status === "held" ? (
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          className="h-7 border-[#CDBCA8] bg-[#FCF8F3] text-xs text-[#2A2118] hover:bg-[#E6D8C6]"
+                          disabled={busyId === row.id}
+                          onClick={() => setPayoutHold(row.id, "release")}
+                        >
+                          Release payout
+                        </Button>
+                      ) : null}
                       {row.status !== "cancelled" ? (
                         <Button
                           size="sm"

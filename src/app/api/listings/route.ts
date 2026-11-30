@@ -21,6 +21,7 @@ import { createAdminClient } from "@/lib/supabase/admin"
 import { sendAdminListingPendingEmail } from "@/lib/emails/host-applications"
 import { fetchHostFunnelSettings, normalizeApprovalStatus } from "@/lib/host/listing-approval"
 import { createClient } from "@/lib/supabase/server"
+import { restrictedResponseIfBanned } from "@/lib/account-restrictions"
 
 function errorFromUnknown(err: unknown): { message: string; code: string | null } {
   if (err && typeof err === "object") {
@@ -52,6 +53,8 @@ export async function POST(request: NextRequest) {
       data: { user },
     } = await supabase.auth.getUser()
     if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 })
+    const restricted = await restrictedResponseIfBanned(user.id)
+    if (restricted) return restricted
 
     body = (await request.json().catch(() => null)) as Record<string, unknown> | null
     if (!body || typeof body !== "object") {

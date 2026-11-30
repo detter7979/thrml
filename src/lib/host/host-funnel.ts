@@ -153,7 +153,7 @@ export function hostSetupSteps(input: {
     {
       id: "identity",
       label: "Verify your identity",
-      detail: "Earns the Verified Host badge guests look for.",
+      detail: "Required before your listing goes live. Takes about two minutes.",
       done: input.idVerified,
       href: "/dashboard/account#identity",
       cta: "Verify",

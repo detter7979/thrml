@@ -1,6 +1,7 @@
 import { renderThrmlEmail, buildPlainText } from "@/lib/emails/render-layout"
 import { sendEmail } from "@/lib/emails/send"
 import { persistBookingRefund } from "@/lib/finance/booking-refund"
+import { reverseHostTransferForRefund } from "@/lib/payouts/host-payouts"
 import { createAdminClient } from "@/lib/supabase/admin"
 import { stripe } from "@/lib/stripe"
 
@@ -76,7 +77,7 @@ export async function executeResolution(
       try {
         const { data: bookingRow } = await supabase
           .from("bookings")
-          .select("stripe_payment_intent_id, total_charged, refunded_amount")
+          .select("stripe_payment_intent_id, total_charged, refunded_amount, service_fee, stripe_transfer_id, payout_amount, payout_reversed_amount")
           .eq("id", booking.booking_id)
           .maybeSingle()
 
@@ -110,6 +111,15 @@ export async function executeResolution(
             if (!persisted.ok) {
               executionError = persisted.error
               actionTaken = "refund_failed"
+            } else if (bookingRow?.stripe_transfer_id && !isSafetyInjuryCategory(classification)) {
+              // The host was already paid: take back their share. Safety refunds are a goodwill
+              // step pending review, so they don't claw back from the host automatically.
+              await reverseHostTransferForRefund(
+                supabase,
+                stripe,
+                { id: booking.booking_id, ...bookingRow } as Parameters<typeof reverseHostTransferForRefund>[2],
+                refundAmountCents
+              )
             }
           } else if (alreadyRefundedCents + refundAmountCents > maxRefundableCents) {
             executionError = "Refund would exceed total charged — queued for manual processing"

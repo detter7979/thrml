@@ -115,9 +115,32 @@ export async function sendHostListingDecisionEmail(args: {
   title: string | null
   approved: boolean
   founding: boolean
+  /** Approved, but it goes live only once the host finishes ID verification. */
+  awaitingIdVerification?: boolean
   note: string | null
 }) {
   const listingUrl = `${APP_URL}/listings/${args.listingId}`
+  if (args.approved && args.awaitingIdVerification) {
+    return sendThrmlLayoutEmail({
+      to: args.to,
+      userId: args.userId,
+      subject: args.founding ? "You're a thrml founding host: one step left" : "Your thrml listing is approved: one step left",
+      layout: {
+        preview: "Verify your ID and your listing goes live",
+        kicker: args.founding ? "Founding host" : "Listing approved",
+        title: `${args.title ?? "Your listing"} is approved`,
+        paragraphs: [
+          args.founding
+            ? "Welcome to the founding group. Your reduced founding host fee starts with your first paid booking."
+            : "Your listing passed review.",
+          "One step left: verify your ID through Stripe, our payments partner. It takes about two minutes with a government-issued ID. Your listing goes live automatically as soon as you're verified.",
+          "We require this for every host so guests know who they're booking with.",
+          ...(args.note ? [args.note] : []),
+        ],
+        cta: { label: "Verify your ID", href: `${APP_URL}/dashboard/account` },
+      },
+    })
+  }
   if (args.approved) {
     return sendThrmlLayoutEmail({
       to: args.to,

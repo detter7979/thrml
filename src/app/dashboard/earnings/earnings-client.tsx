@@ -491,7 +491,11 @@ export function EarningsClient({
       <section className="rounded-2xl bg-white p-4 shadow-sm">
         <h2 className="font-medium text-[#1A1410]">Payouts</h2>
         {stripeConnected ? (
-          <p className="mt-1 text-sm text-[#6D5E51]">Next payout is automatically scheduled via Stripe.</p>
+          <p className="mt-1 text-sm text-[#6D5E51]">
+            We release your earnings about 24 hours after each session ends, then Stripe sends them to your bank,
+            usually within 2 business days. If a guest reports a problem, we hold that payout while we look into it
+            and let you know.
+          </p>
         ) : (
           <p className="mt-1 text-sm text-[#6D5E51]">Connect your bank to start receiving payouts.</p>
         )}

@@ -16,7 +16,7 @@ export default async function AdminBookingsPage({
   const { data: bookingRows } = await admin
     .from("bookings")
     .select(
-      "id, guest_id, host_id, listing_id, session_date, start_time, end_time, status, total_charged, host_payout, service_fee, refunded_amount, created_at"
+      "id, guest_id, host_id, listing_id, session_date, start_time, end_time, status, total_charged, host_payout, service_fee, refunded_amount, created_at, payout_status, payout_hold_reason, payout_eligible_at, payout_error"
     )
     .order("created_at", { ascending: false })
 
@@ -61,6 +61,10 @@ export default async function AdminBookingsPage({
       host_payout: Number(row.host_payout ?? 0),
       service_fee: Number(row.service_fee ?? 0),
       refunded_amount: Number(row.refunded_amount ?? 0),
+      payout_status: typeof row.payout_status === "string" ? row.payout_status : "pending",
+      payout_hold_reason: typeof row.payout_hold_reason === "string" ? row.payout_hold_reason : null,
+      payout_eligible_at: typeof row.payout_eligible_at === "string" ? row.payout_eligible_at : null,
+      payout_error: typeof row.payout_error === "string" ? row.payout_error : null,
     }
   })
 

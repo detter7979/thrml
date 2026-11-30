@@ -18,6 +18,8 @@ type AdminUserRow = {
   is_host: boolean
   is_admin: boolean
   is_banned: boolean
+  ban_reason: string | null
+  banned_at: string | null
 }
 
 function formatDate(value: string | null) {
@@ -32,6 +34,7 @@ export function AdminUsersClient({ initialRows }: { initialRows: AdminUserRow[] 
   const [rows, setRows] = useState(initialRows)
   const [busyId, setBusyId] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
+  const [notice, setNotice] = useState<string | null>(null)
   const [query, setQuery] = useState("")
   const [page, setPage] = useState(1)
   const pageSize = 10
@@ -50,26 +53,70 @@ export function AdminUsersClient({ initialRows }: { initialRows: AdminUserRow[] 
   const pageRows = filteredRows.slice((page - 1) * pageSize, page * pageSize)
 
   async function toggleBan(user: AdminUserRow) {
+    const label = user.full_name ?? user.email ?? user.id
+    let reason = ""
     if (!user.is_banned) {
-      const confirmed = window.confirm(
-        `Ban ${user.full_name ?? user.email ?? user.id}? They will be signed out and unable to sign in.`
+      const entered = window.prompt(
+        `Ban ${label}?\n\nThey'll be signed out, their listings paused and unpaid payouts held. Upcoming bookings are NOT cancelled; you'll get a list to handle.\n\nThey'll get an email saying how to appeal.\n\nReason (kept in the audit log, not shown to the user):`
       )
-      if (!confirmed) return
+      if (entered === null) return
+      reason = entered.trim()
+      if (reason.length < 10) {
+        setError("Add a reason of at least 10 characters to ban a user.")
+        return
+      }
+    } else {
+      const entered = window.prompt(
+        `Unban ${label}? Listings paused by the ban go live again and held payouts are released.\n\nOptional note for the audit log:`
+      )
+      if (entered === null) return
+      reason = entered.trim()
     }
 
     setBusyId(user.id)
     setError(null)
+    setNotice(null)
     try {
-      const response = await fetch(`/api/admin/users/${user.id}/toggle-ban`, { method: "PATCH" })
-      const payload = (await response.json().catch(() => ({}))) as { error?: string; is_banned?: boolean }
+      const response = await fetch(`/api/admin/users/${user.id}/toggle-ban`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ reason }),
+      })
+      const payload = (await response.json().catch(() => ({}))) as {
+        error?: string
+        is_banned?: boolean
+        listingsChanged?: number
+        payoutsChanged?: number
+        userNotified?: boolean
+        upcomingBookings?: Array<{ id: string; session_date: string | null }>
+      }
       if (!response.ok) {
         setError(payload.error ?? "Unable to update ban status.")
         return
       }
+      const banned = Boolean(payload.is_banned)
       setRows((current) =>
         current.map((row) =>
-          row.id === user.id ? { ...row, is_banned: Boolean(payload.is_banned) } : row
+          row.id === user.id
+            ? {
+                ...row,
+                is_banned: banned,
+                ban_reason: banned ? reason : null,
+                banned_at: banned ? new Date().toISOString() : null,
+              }
+            : row
         )
+      )
+      const upcoming = payload.upcomingBookings ?? []
+      setNotice(
+        [
+          `${label} ${banned ? "banned" : "unbanned"}.`,
+          `${payload.listingsChanged ?? 0} listing(s) ${banned ? "paused" : "restored"}, ${payload.payoutsChanged ?? 0} payout(s) ${banned ? "held" : "released"}.`,
+          payload.userNotified ? "User emailed." : "User was not emailed.",
+          upcoming.length > 0
+            ? `${upcoming.length} upcoming booking(s) need a decision: ${upcoming.map((b) => `${b.id.slice(0, 8)} (${b.session_date ?? "?"})`).join(", ")}.`
+            : "No upcoming bookings.",
+        ].join(" ")
       )
     } finally {
       setBusyId(null)
@@ -166,6 +213,11 @@ export function AdminUsersClient({ initialRows }: { initialRows: AdminUserRow[] 
           {error}
         </div>
       ) : null}
+      {notice ? (
+        <div className="rounded-xl border border-[#CDBCA8] bg-[#FCF8F3] px-3 py-2 text-sm text-[#2A2118]">
+          {notice}
+        </div>
+      ) : null}
 
       <div className="overflow-x-auto rounded-2xl border border-[#D9CBB8] bg-[#FCF8F3]">
         <table className="min-w-[1300px] w-full text-xs">
@@ -213,6 +265,12 @@ export function AdminUsersClient({ initialRows }: { initialRows: AdminUserRow[] 
                   <span className={row.is_banned ? "font-medium text-rose-700" : "text-[#6E5B49]"}>
                     {row.is_banned ? "Yes" : "No"}
                   </span>
+                  {row.is_banned && (row.ban_reason || row.banned_at) ? (
+                    <p className="mt-0.5 max-w-[220px] text-[11px] leading-snug text-[#6E5B49]" title={row.ban_reason ?? undefined}>
+                      {formatDate(row.banned_at)}
+                      {row.ban_reason ? ` · ${row.ban_reason}` : ""}
+                    </p>
+                  ) : null}
                 </td>
                 <td className="px-3 py-2">
                   <div className="flex flex-wrap gap-2">

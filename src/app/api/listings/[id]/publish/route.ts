@@ -6,6 +6,7 @@ import { normalizeApprovalStatus } from "@/lib/host/listing-approval"
 import { assertHostInsuranceAttested } from "@/lib/host/insurance-attestation"
 import { assertPublishableListingCopy } from "@/lib/listings/host-claim-policy"
 import { createClient } from "@/lib/supabase/server"
+import { restrictedResponseIfBanned } from "@/lib/account-restrictions"
 
 export async function POST(
   req: NextRequest,
@@ -17,6 +18,8 @@ export async function POST(
     data: { user },
   } = await supabase.auth.getUser()
   if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 })
+  const restricted = await restrictedResponseIfBanned(user.id)
+  if (restricted) return restricted
 
   const body = (await req.json().catch(() => ({}))) as { deactivateOriginal?: boolean }
 
@@ -168,5 +171,12 @@ export async function POST(
     }
   }
 
-  return NextResponse.json({ success: true, pendingReview })
+  const { data: hostProfile } = await supabase
+    .from("profiles")
+    .select("id_verified")
+    .eq("id", user.id)
+    .maybeSingle()
+  const idVerificationRequired = hostProfile?.id_verified !== true
+
+  return NextResponse.json({ success: true, pendingReview, idVerificationRequired })
 }

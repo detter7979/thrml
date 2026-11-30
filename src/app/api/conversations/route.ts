@@ -7,6 +7,7 @@ import {
   PUBLIC_PROFILES_TABLE,
 } from "@/lib/supabase/public-profiles"
 import { createClient } from "@/lib/supabase/server"
+import { restrictedResponseIfBanned } from "@/lib/account-restrictions"
 
 type ConversationPayload = {
   id: string
@@ -170,6 +171,8 @@ export async function POST(req: Request) {
   } = await supabase.auth.getUser()
 
   if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 })
+  const restricted = await restrictedResponseIfBanned(user.id)
+  if (restricted) return restricted
 
   const parsed = createConversationSchema.safeParse(await req.json().catch(() => null))
   if (!parsed.success) return NextResponse.json({ error: "Missing bookingId" }, { status: 400 })

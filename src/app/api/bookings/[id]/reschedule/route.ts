@@ -10,6 +10,7 @@ import {
 import { requireAuth } from "@/lib/auth-check"
 import { rateLimit } from "@/lib/rate-limit"
 import { createAdminClient } from "@/lib/supabase/admin"
+import { restrictedResponseIfBanned } from "@/lib/account-restrictions"
 
 type Params = { id: string }
 
@@ -37,6 +38,8 @@ export async function GET(req: NextRequest, { params }: { params: Promise<Params
   if (authError || !session) {
     return authError ?? NextResponse.json({ error: "Unauthorized" }, { status: 401 })
   }
+  const restricted = await restrictedResponseIfBanned(session.user.id)
+  if (restricted) return restricted
 
   const admin = createAdminClient()
   const { data: booking, error } = await admin

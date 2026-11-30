@@ -37,6 +37,22 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
     return NextResponse.json({ error: "Listing not found" }, { status: 404 })
   }
 
+  // A listing only goes live once the host has verified their ID. Approving an unverified host's
+  // listing marks it approved and it goes live automatically when Stripe confirms their ID.
+  let hostIdVerified = false
+  if (approved && listing.host_id) {
+    const { data: hostProfile } = await admin
+      .from("profiles")
+      .select("id_verified, is_banned")
+      .eq("id", listing.host_id)
+      .maybeSingle()
+    if (hostProfile?.is_banned) {
+      return NextResponse.json({ error: "This host's account is restricted. Unban them before approving." }, { status: 409 })
+    }
+    hostIdVerified = hostProfile?.id_verified === true
+  }
+  const awaitingId = approved && !hostIdVerified
+
   const now = new Date().toISOString()
   const { error: updateError } = await admin
     .from("listings")
@@ -44,7 +60,9 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
       approval_status: approved ? "approved" : "declined",
       approval_reviewed_at: now,
       approval_note: note ?? null,
-      ...(approved
+      ...(approved && awaitingId
+        ? { is_active: false, is_draft: false, deactivated_at: now, deactivated_reason: "awaiting_id_verification" }
+        : approved
         ? { is_active: true, is_draft: false, deactivated_at: null, deactivated_reason: null }
         : { is_active: false, deactivated_at: now, deactivated_reason: "not_approved" }),
     })
@@ -83,6 +101,7 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
       title: typeof listing.title === "string" ? listing.title : null,
       approved,
       founding,
+      awaitingIdVerification: awaitingId,
       note: note ?? null,
     }).catch((err) => console.error("[admin approval] host email failed", err))
   }
@@ -92,13 +111,14 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
     action: "listing_approval",
     targetType: "listing",
     targetId: id,
-    details: { action, founding, note: note ?? null },
+    details: { action, founding, awaiting_id_verification: awaitingId, note: note ?? null },
   })
 
   return NextResponse.json({
     success: true,
     approval_status: approved ? "approved" : "declined",
     founding,
+    awaitingIdVerification: awaitingId,
     foundingRequestedButFull: action === "approve_founding" && !founding,
   })
 }

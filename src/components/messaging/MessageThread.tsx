@@ -201,7 +201,7 @@ export function MessageThread({
     .toUpperCase()
 
   return (
-    <section className="flex h-[calc(100dvh-4.25rem-env(safe-area-inset-top)-env(safe-area-inset-bottom))] flex-col pt-[env(safe-area-inset-top)] md:h-[calc(100dvh-4.5rem)] md:pt-0">
+    <section className="flex h-[calc(100dvh-4.25rem-env(safe-area-inset-top)-env(safe-area-inset-bottom))] flex-col pt-[env(safe-area-inset-top)] md:h-full md:pt-0">
       <header className="border-b border-[#E7DED3] bg-white px-4 py-3">
         <Link href="/dashboard/messages" className="mb-2 inline-flex items-center gap-1 text-sm text-[#6D5E51] lg:hidden">
           <ChevronLeft className="size-4" />

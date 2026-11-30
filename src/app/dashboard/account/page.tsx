@@ -16,7 +16,7 @@ export default async function DashboardAccountPage() {
   const normalizeAvatarUrl = (value: unknown) => (typeof value === "string" && value.trim().length > 0 ? value : null)
   const normalizeName = (value: unknown) => (typeof value === "string" && value.trim().length > 0 ? value.trim() : null)
   const profileColumns =
-    "full_name, first_name, last_name, avatar_url, phone, phone_verified, bio, house_rules, ui_intent, stripe_account_id, stripe_onboarding_complete, stripe_payouts_enabled, stripe_charges_enabled, newsletter_opted_in, offers_opted_in, product_updates_opted_in, notification_preferences, id_verified, id_verified_at, id_verification_status"
+    "full_name, first_name, last_name, avatar_url, phone, bio, house_rules, ui_intent, stripe_account_id, stripe_onboarding_complete, stripe_payouts_enabled, stripe_charges_enabled, newsletter_opted_in, notification_preferences, id_verified, id_verified_at, id_verification_status"
   const [{ count: activeListingCount }, { data: profileById }, insuranceAttestation] = await Promise.all([
     supabase
       .from("listings")
@@ -69,7 +69,7 @@ export default async function DashboardAccountPage() {
       email={user.email ?? ""}
       avatarUrl={normalizeAvatarUrl(profile?.avatar_url)}
       phone={profile?.phone ?? null}
-      phoneVerified={Boolean(profile?.phone_verified)}
+      phoneVerified={Boolean(user.phone_confirmed_at)}
       bio={profile?.bio ?? null}
       houseRules={houseRules}
       stripeAccountId={profile?.stripe_account_id ?? null}

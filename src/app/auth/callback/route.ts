@@ -42,6 +42,8 @@ async function applyOAuthSignupMetadata(request: NextRequest, userId: string) {
     newsletter_opted_in_at: newsletterOptIn ? new Date().toISOString() : null,
     notification_preferences: {
       marketing_wellness_tips: newsletterOptIn,
+      marketing_offers: newsletterOptIn,
+      marketing_product_updates: newsletterOptIn,
     },
   }
 

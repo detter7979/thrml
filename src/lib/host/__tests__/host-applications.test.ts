@@ -66,6 +66,9 @@ describe("listing approval helpers", () => {
     expect(hostListingStatusLabel({ is_active: false, approval_status: "declined" })).toBe("Not approved")
     expect(hostListingStatusLabel({ is_active: true, approval_status: "approved" })).toBe("Live")
     expect(hostListingStatusLabel({ is_active: false })).toBe("Draft")
+    expect(
+      hostListingStatusLabel({ is_active: false, approval_status: "approved", deactivated_reason: "awaiting_id_verification" })
+    ).toBe("Approved · verify your ID to go live")
   })
 
   it("treats a missing column as approved (pre-migration safety)", () => {

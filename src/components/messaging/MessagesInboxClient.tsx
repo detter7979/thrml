@@ -112,9 +112,9 @@ export function MessagesInboxClient({
 
   if (loading && conversations.length === 0) {
     return (
-      <div className="grid min-h-[calc(100dvh-80px-4.25rem)] grid-cols-1 md:min-h-[calc(100dvh-80px)] md:grid-cols-[360px_1fr]">
+      <div className="grid min-h-[calc(100dvh-80px-4.25rem)] grid-cols-1 md:min-h-[calc(100dvh-80px)] lg:grid-cols-[minmax(280px,320px)_minmax(0,1fr)] xl:grid-cols-[360px_minmax(0,1fr)]">
         <ConversationListSkeleton />
-        <div className="hidden bg-[#F7F3EE] md:block">
+        <div className="hidden bg-[#F7F3EE] lg:block">
           <MessageThreadSkeleton />
         </div>
       </div>
@@ -124,8 +124,8 @@ export function MessagesInboxClient({
   const threadOpen = Boolean(activeConversationId)
 
   return (
-    <div className="grid min-h-[calc(100dvh-4.5rem-4.25rem-env(safe-area-inset-bottom))] grid-cols-1 md:min-h-[calc(100dvh-80px)] md:grid-cols-[360px_1fr]">
-      <div className={threadOpen ? "hidden md:block" : "block"}>
+    <div className="grid min-h-[calc(100dvh-4.5rem-4.25rem-env(safe-area-inset-bottom))] grid-cols-1 md:min-h-[calc(100dvh-80px)] lg:grid-cols-[minmax(280px,320px)_minmax(0,1fr)] xl:grid-cols-[360px_minmax(0,1fr)]">
+      <div className={threadOpen ? "hidden min-w-0 lg:block" : "min-w-0"}>
         <ConversationList
           conversations={conversations}
           activeConversationId={selectedId}
@@ -133,7 +133,7 @@ export function MessagesInboxClient({
           onOpenConversation={handleOpenConversation}
         />
       </div>
-      <div className={threadOpen ? "bg-[#F7F3EE]" : "hidden bg-[#F7F3EE] md:block"}>
+      <div className={threadOpen ? "min-w-0 bg-[#F7F3EE]" : "hidden min-w-0 bg-[#F7F3EE] lg:block"}>
         {loading && selectedId ? (
           <MessageThreadSkeleton />
         ) : selectedId ? (

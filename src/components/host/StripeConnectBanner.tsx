@@ -72,12 +72,16 @@ export function StripeConnectBanner({
               <p className="text-sm text-[#6D5E51]">
                 Set up payouts to receive earnings directly to your bank account. Takes about 2 minutes.
               </p>
+              <p className="mt-1 text-xs text-[#7A6A5D]">
+                You don&apos;t need a business. Stripe asks for your name, date of birth, home address, the
+                last 4 of your SSN and your bank account, as it does for anyone who gets paid through it.
+              </p>
             </div>
           </div>
           <div className="flex flex-wrap gap-4 text-xs text-[#6D5E51]">
             <span>🔒 Secured by Stripe</span>
             <span>🏦 Direct bank deposit</span>
-            <span>📅 Weekly payouts</span>
+            <span>📅 Paid after each session</span>
           </div>
         </div>
 

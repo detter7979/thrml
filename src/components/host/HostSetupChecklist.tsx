@@ -3,6 +3,7 @@ import { Check } from "lucide-react"
 
 import { draftProgressPercent, hostSetupSteps, type HostListingState } from "@/lib/host/host-funnel"
 import { isSaunasOnlyLaunch } from "@/lib/launch-config"
+import { maybeSyncStripeConnectStatus } from "@/lib/stripe-connect-sync"
 import { createClient } from "@/lib/supabase/server"
 
 /**
@@ -14,7 +15,7 @@ export async function HostSetupChecklist({ userId }: { userId: string }) {
   const [{ data: profile }, { data: listingRows }, { data: draft }] = await Promise.all([
     supabase
       .from("profiles")
-      .select("host_terms_accepted, id_verified, stripe_payouts_enabled")
+      .select("host_terms_accepted, id_verified, stripe_payouts_enabled, stripe_account_id, stripe_connect_updated_at")
       .eq("id", userId)
       .maybeSingle(),
     supabase
@@ -24,6 +25,17 @@ export async function HostSetupChecklist({ userId }: { userId: string }) {
       .eq("is_deleted", false),
     supabase.from("host_listing_drafts").select("step, total_steps").eq("host_id", userId).maybeSingle(),
   ])
+
+  // Payouts: if a Stripe account exists but we've never seen payouts enabled, ask Stripe directly
+  // (throttled) instead of trusting a webhook or an account-page visit to have synced it.
+  const synced = await maybeSyncStripeConnectStatus({
+    userId,
+    stripeAccountId: profile?.stripe_account_id,
+    payoutsEnabled: profile?.stripe_payouts_enabled === true,
+    lastSyncedAt: profile?.stripe_connect_updated_at,
+  })
+  const payoutsEnabled = synced?.payoutsEnabled ?? profile?.stripe_payouts_enabled === true
+  const payoutsStarted = Boolean(profile?.stripe_account_id)
 
   const submitted = (listingRows ?? []).filter((l) => l.is_draft !== true)
   const hasLiveListing = submitted.some((l) => l.is_active === true)
@@ -50,7 +62,8 @@ export async function HostSetupChecklist({ userId }: { userId: string }) {
     hasLiveListing,
     draftPercent,
     idVerified: profile?.id_verified === true,
-    payoutsEnabled: profile?.stripe_payouts_enabled === true,
+    payoutsEnabled,
+    payoutsStarted,
     listingState,
   })
 

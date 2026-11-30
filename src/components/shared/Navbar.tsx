@@ -18,6 +18,7 @@ import { trackMetaEvent } from "@/components/meta-pixel"
 import { AppTabBar } from "@/components/shared/AppTabBar"
 import { trackBecomeHostClick } from "@/lib/tracking/google-ads"
 import { createClient } from "@/lib/supabase/client"
+import { useViewerRole } from "@/hooks/useViewerRole"
 import { unregisterPushDevice } from "@/lib/native/capacitor"
 
 const PROFILE_NAME_OVERRIDE_KEY = "thrml.profileNameOverride"
@@ -33,7 +34,9 @@ export function Navbar() {
   const [avatarUrl, setAvatarUrl] = useState<string | null>(null)
   const [loggedIn, setLoggedIn] = useState(false)
   const [unreadCount, setUnreadCount] = useState(0)
-  const [isHost, setIsHost] = useState(false)
+  // Re-checked on navigation and when someone becomes a host, not just once on mount.
+  const viewerRole = useViewerRole()
+  const isHost = viewerRole === "host"
   const [isUserMenuOpen, setIsUserMenuOpen] = useState(false)
 
   function normalizeAvatarUrl(value: unknown) {
@@ -146,26 +149,8 @@ export function Navbar() {
                   : null,
           }
         : legacyProfile
-      const profileRecord = profile as Record<string, unknown> | null
-      const isHostFlag = profileRecord?.is_host === true
-      const hostStatusActive = profileRecord?.host_status === "active"
-      const uiIntent =
-        typeof profileRecord?.ui_intent === "string" ? profileRecord.ui_intent : null
       setUserName(profileNameOverride ?? profile?.full_name ?? fallbackName)
       setAvatarUrl(normalizeAvatarUrl(profile?.avatar_url))
-      const { count: listingCount } = await supabase
-        .from("listings")
-        .select("id", { count: "exact", head: true })
-        .eq("host_id", user.id)
-        .eq("is_active", true)
-      setIsHost(
-        isHostFlag ||
-          hostStatusActive ||
-          Boolean((listingCount ?? 0) > 0) ||
-          uiIntent === "host" ||
-          uiIntent === "both"
-      )
-
       const refreshUnread = async () => {
         const res = await fetch("/api/conversations")
         if (!res.ok) return
@@ -236,7 +221,6 @@ export function Navbar() {
     setLoggedIn(false)
     setUserName(null)
     setAvatarUrl(null)
-    setIsHost(false)
     window.location.assign("/")
   }
 
@@ -283,6 +267,21 @@ export function Navbar() {
         ) : null}
 
         <nav className="hidden items-center gap-7 md:flex">
+          {loggedIn && viewerRole !== "loading" ? (
+            isHost ? (
+              <Link href="/dashboard" className={`text-sm font-medium ${desktopLinkColor}`}>
+                Host dashboard
+              </Link>
+            ) : (
+              <Link
+                href="/become-a-host"
+                className={`text-sm ${desktopLinkColor}`}
+                onClick={() => trackBecomeHostClick("/become-a-host")}
+              >
+                Become a host
+              </Link>
+            )
+          ) : null}
           {loggedIn ? (
             <DropdownMenu open={isUserMenuOpen} onOpenChange={setIsUserMenuOpen}>
               <DropdownMenuTrigger asChild>
@@ -302,7 +301,7 @@ export function Navbar() {
                 <DropdownMenuSeparator />
                 <DropdownMenuItem asChild>
                   <Link href="/dashboard" onClick={closeUserMenu}>
-                    Overview
+                    {isHost ? "Host dashboard" : "Overview"}
                   </Link>
                 </DropdownMenuItem>
                 <DropdownMenuItem asChild>
@@ -341,7 +340,7 @@ export function Navbar() {
                   <>
                     <DropdownMenuItem asChild>
                       <Link href="/dashboard/listings" onClick={closeUserMenu}>
-                        Listings
+                        My saunas
                       </Link>
                     </DropdownMenuItem>
                     <DropdownMenuItem asChild>

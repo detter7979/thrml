@@ -72,5 +72,5 @@ export async function POST(req: NextRequest) {
     }
   })
 
-  return NextResponse.json({ ok: true, owner: input.owns_sauna === "yes" })
+  return NextResponse.json({ ok: true, owner: input.owns_sauna === "yes", signedIn: Boolean(userId) })
 }

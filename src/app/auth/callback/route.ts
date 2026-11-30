@@ -92,14 +92,14 @@ async function resolvePostAuthRedirect(request: NextRequest, requestUrl: URL, ne
 
   let currentIntent = typeof profile?.ui_intent === "string" ? profile.ui_intent : null
 
-  // Someone we accepted as a host who signs up later (applied signed out): link the application
+  // Someone who applied to host signed out and signs up now (or whom we already accepted): link the application
   // and give them the host dashboard.
   if (user.email && currentIntent !== "host" && currentIntent !== "both") {
     const { data: application } = await admin
       .from("host_applications")
       .select("id, user_id, status")
       .eq("email", user.email.toLowerCase())
-      .in("status", ["founding", "shortlisted"])
+      .in("status", ["new", "shortlisted", "founding"])
       .maybeSingle()
     if (application) {
       await markHostIntent(admin, { userId: user.id, email: user.email })

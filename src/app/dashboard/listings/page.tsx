@@ -13,7 +13,18 @@ import {
 import { createAdminClient } from "@/lib/supabase/admin"
 import { createClient } from "@/lib/supabase/server"
 import { normalizeApprovalStatus } from "@/lib/host/listing-approval"
+import { listingCardCoverUrl } from "@/lib/listings/thumbnail-url"
 import { DashboardListingsClient } from "./listings-client"
+
+function firstListingPhotoUrl(value: unknown): string | null {
+  if (!Array.isArray(value)) return null
+  const photos = value
+    .filter((row): row is { url: string; order_index?: number | null } =>
+      Boolean(row) && typeof (row as { url?: unknown }).url === "string"
+    )
+    .sort((a, b) => Number(a.order_index ?? 0) - Number(b.order_index ?? 0))
+  return photos[0]?.url ?? null
+}
 
 function isMissingColumnError(message: string) {
   const normalized = message.toLowerCase()
@@ -57,7 +68,7 @@ export default async function DashboardListingsPage({
     // Host's own listings incl. private fields: server-side, scoped by host_id.
     createAdminClient()
       .from("listings")
-      .select("*")
+      .select("*, listing_photos(url, order_index)")
       .eq("host_id", user?.id ?? "")
       .order("created_at", { ascending: false }),
     getHostInsuranceAttestationStatus(supabase, user?.id ?? ""),
@@ -335,6 +346,12 @@ export default async function DashboardListingsPage({
         access_code_type: typeof listing.access_code_type === "string" ? listing.access_code_type : "static",
         is_active: Boolean(listing.is_active),
         approval_status: normalizeApprovalStatus(listing.approval_status),
+        deactivated_reason:
+          typeof listing.deactivated_reason === "string" ? listing.deactivated_reason : null,
+        cover_photo_url: listingCardCoverUrl(firstListingPhotoUrl(listing.listing_photos)),
+        location_label: [listing.city ?? listing.location_city, listing.state ?? listing.location_state]
+          .filter((part): part is string => typeof part === "string" && part.trim().length > 0)
+          .join(", "),
         price_from: Number(listing.fixed_session_price ?? listing.price_solo ?? 0),
         cancellation_policy: normalizeCancellationPolicy(listing.cancellation_policy),
         active_booking_count: (bookingsByListing.get(listingId) ?? []).length,
@@ -418,13 +435,13 @@ export default async function DashboardListingsPage({
     <div className="space-y-5 px-4 py-6 md:px-8 md:py-8">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div className="hidden md:block">
-          <h1 className="font-serif text-3xl text-[#1A1410]">My Spaces</h1>
+          <h1 className="font-serif text-3xl text-[#1A1410]">My saunas</h1>
           <p className="text-sm text-[#7A6A5D]">
             {activeCount} active · {draftCount} draft
           </p>
         </div>
         <Button asChild className="btn-primary">
-          <Link href="/dashboard/listings/new">Add a new space</Link>
+          <Link href="/dashboard/host/new">{currentListings.length > 0 ? "Add another sauna" : "List your sauna"}</Link>
         </Button>
       </div>
 
@@ -463,7 +480,7 @@ export default async function DashboardListingsPage({
             <span>📋 Cancel anytime</span>
           </div>
           <Button asChild className="btn-primary mt-6">
-            <Link href="/dashboard/listings/new">Create your first listing</Link>
+            <Link href="/dashboard/host/new">Create your first listing</Link>
           </Button>
         </div>
       ) : (

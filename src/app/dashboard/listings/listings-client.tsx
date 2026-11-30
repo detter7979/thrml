@@ -28,6 +28,9 @@ type ListingRow = {
   access_code_type: string | null
   is_active: boolean
   approval_status?: ApprovalStatus
+  deactivated_reason?: string | null
+  cover_photo_url?: string | null
+  location_label?: string
   price_from: number
   cancellation_policy: ListingCancellationPolicy
   active_booking_count: number
@@ -679,16 +682,43 @@ export function DashboardListingsClient({
                     openListing()
                   }
                 }}
-                className="flex cursor-pointer flex-wrap items-center justify-between gap-3"
+                className="flex cursor-pointer flex-col gap-4 sm:flex-row sm:items-center sm:justify-between"
               >
-                <div className="text-left">
-                  <p className="font-serif text-xl text-[#1A1410]">{listing.title}</p>
-                  <p className="text-xs text-[#7A6A5D]">
-                    {hostListingStatusLabel(listing)} · {listing.active_booking_count} active booking
-                    {listing.active_booking_count === 1 ? "" : "s"}
-                  </p>
+                <div className="flex min-w-0 items-center gap-4 text-left">
+                  <div className="relative h-24 w-32 shrink-0 overflow-hidden rounded-xl bg-[#F3ECE4] sm:h-28 sm:w-40">
+                    {listing.cover_photo_url ? (
+                      // eslint-disable-next-line @next/next/no-img-element
+                      <img
+                        src={listing.cover_photo_url}
+                        alt={listing.title}
+                        className="h-full w-full object-cover"
+                        loading="lazy"
+                      />
+                    ) : (
+                      <div className="flex h-full w-full items-center justify-center text-3xl">🔥</div>
+                    )}
+                  </div>
+                  <div className="min-w-0">
+                    <span
+                      className={`inline-flex rounded-full px-2.5 py-0.5 text-xs font-medium ${
+                        listing.is_active
+                          ? "bg-emerald-50 text-emerald-700"
+                          : (listing.approval_status ?? "approved") === "approved"
+                            ? "bg-amber-50 text-amber-800"
+                            : "bg-[#F3ECE4] text-[#6A5A4D]"
+                      }`}
+                    >
+                      {hostListingStatusLabel(listing)}
+                    </span>
+                    <p className="mt-1 truncate font-serif text-xl text-[#1A1410]">{listing.title}</p>
+                    <p className="text-xs text-[#7A6A5D]">
+                      {listing.location_label ? `${listing.location_label} · ` : ""}
+                      {listing.active_booking_count} active booking
+                      {listing.active_booking_count === 1 ? "" : "s"}
+                    </p>
+                  </div>
                 </div>
-                <div className="flex items-center gap-3">
+                <div className="flex flex-wrap items-center gap-3">
                   <p className="text-sm font-medium text-[#C75B3A]">
                     From ${Number(listing.price_from ?? 0).toFixed(0)}
                   </p>

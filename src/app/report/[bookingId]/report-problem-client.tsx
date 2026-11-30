@@ -63,7 +63,7 @@ export function ReportProblemClient({
           We&apos;ll review your report, usually within a day, and follow up by email if we need more detail.
         </p>
         <Link href="/dashboard/listings" className="mt-6 inline-flex rounded-xl bg-[#1F1712] px-4 py-2.5 text-sm font-medium text-white">
-          Back to My Spaces
+          Back to My saunas
         </Link>
       </div>
     )

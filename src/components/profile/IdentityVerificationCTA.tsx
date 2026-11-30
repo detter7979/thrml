@@ -72,6 +72,13 @@ export function IdentityVerificationCTA({ status, verified, verifiedAt, compact 
     setAt(verifiedAt)
   }, [status, verified, verifiedAt])
 
+  // An unfinished verification is checked with Stripe when the page opens, so someone who closed
+  // Stripe's page early sees "Continue verification" instead of "processing".
+  useEffect(() => {
+    if (normalizeStatus(status, verified) === "pending") void refreshFromServer()
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
+
   const startVerification = async () => {
     setStarting(true)
     setError(null)
@@ -125,6 +132,17 @@ export function IdentityVerificationCTA({ status, verified, verifiedAt, compact 
         <p className="mt-2 text-sm text-[#1A1410]">
           We&apos;re processing your verification. This usually takes a minute.
         </p>
+        <p className="mt-1 text-xs text-[#7A6A5D]">
+          Closed Stripe&apos;s page before finishing? Continue where you left off.
+        </p>
+        <Button
+          type="button"
+          className="btn-primary mt-3 mr-2"
+          disabled={starting}
+          onClick={() => void startVerification()}
+        >
+          {starting ? "Starting…" : "Continue verification"}
+        </Button>
         <Button
           type="button"
           variant="outline"
@@ -149,6 +167,7 @@ export function IdentityVerificationCTA({ status, verified, verifiedAt, compact 
   if (effective === "requires_input" || effective === "failed") {
     return (
       <section
+        id="identity"
         className={`rounded-2xl border border-[#FECACA] bg-[#FEF2F2] p-5 shadow-sm ${compact ? "mb-4" : ""}`}
       >
         <h2 className="text-sm font-medium tracking-wide text-[#991B1B]">IDENTITY</h2>
@@ -199,11 +218,12 @@ export function IdentityVerificationCTA({ status, verified, verifiedAt, compact 
     >
       <h2 className="text-sm font-medium tracking-wide text-[#7A6A5D]">IDENTITY</h2>
       <p className="mt-2 text-lg font-semibold text-[#1A1410]">
-        {compact ? "Optional: verify your identity" : "Verify your identity"}
+        Verify your identity
       </p>
       <p className="mt-1 text-sm text-[#5D4D41]">
-        Verified hosts get a trust badge on their listings and book ~3x more often.
-        {compact ? " You can skip this and finish your listing first." : ""}
+        Required before your listing goes live, so guests know who they&apos;re booking with. It takes
+        about two minutes with a government-issued ID, through Stripe.
+        {compact ? " You can finish your listing first and verify after." : ""}
       </p>
       <Button type="button" className="btn-primary mt-4" disabled={starting} onClick={() => void startVerification()}>
         {starting ? (

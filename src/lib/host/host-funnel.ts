@@ -122,38 +122,56 @@ export type HostSetupStep = {
 }
 
 /** The host setup checklist shown on the dashboard. Order is the order we want hosts to go. */
+/** Where the host's most advanced submitted listing is. */
+export type HostListingState = "none" | "in_review" | "awaiting_id" | "live" | "changes_needed"
+
 export function hostSetupSteps(input: {
   hostTermsAccepted: boolean
   hasLiveListing: boolean
   draftPercent: number | null
   idVerified: boolean
   payoutsEnabled: boolean
+  /** Defaults from hasLiveListing when omitted. */
+  listingState?: HostListingState
 }): { steps: HostSetupStep[]; completed: number; total: number } {
+  const listingState: HostListingState = input.listingState ?? (input.hasLiveListing ? "live" : "none")
+  const listingSubmitted = listingState !== "none"
+  const listingDetail: Record<HostListingState, string> = {
+    live: "Your space is live.",
+    in_review: "Submitted. We review every listing, usually within a day, and email you when it's approved.",
+    awaiting_id: "Approved. It goes live as soon as you verify your ID below.",
+    changes_needed: "We couldn't approve this listing yet. Check your email for what to change, then update it.",
+    none: "",
+  }
   const steps: HostSetupStep[] = [
     {
       id: "agreement",
       label: "Accept the host agreement",
       detail: "Ground rules and host terms — takes a minute.",
-      done: input.hostTermsAccepted || input.hasLiveListing,
+      done: input.hostTermsAccepted || input.hasLiveListing || listingState !== "none",
       href: HOST_SIGNUP_RETURN_PATH,
       cta: "Review",
     },
     {
       id: "listing",
-      label: "List your space",
-      detail: input.hasLiveListing
-        ? "Your space is live."
+      label: listingState === "changes_needed" ? "Update your listing" : "List your space",
+      detail: listingSubmitted
+        ? listingDetail[listingState]
         : input.draftPercent !== null
           ? `Your draft is ${input.draftPercent}% done — pick up where you left off.`
           : "Photos (3+), a price per session and your hours. About 10 minutes.",
-      done: input.hasLiveListing,
-      href: "/dashboard/host/new",
-      cta: input.draftPercent !== null ? "Continue" : "Start",
+      // Submitting the listing completes this step; review and ID are tracked separately.
+      done: listingSubmitted && listingState !== "changes_needed",
+      href: listingState === "changes_needed" ? "/dashboard/listings" : "/dashboard/host/new",
+      cta: listingState === "changes_needed" ? "Update" : input.draftPercent !== null ? "Continue" : "Start",
     },
     {
       id: "identity",
       label: "Verify your identity",
-      detail: "Required before your listing goes live. Takes about two minutes.",
+      detail:
+        listingState === "awaiting_id"
+          ? "Your listing is approved and waiting on this. Takes about two minutes."
+          : "Required before your listing goes live. Takes about two minutes.",
       done: input.idVerified,
       href: "/dashboard/account#identity",
       cta: "Verify",

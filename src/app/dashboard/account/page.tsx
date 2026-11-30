@@ -22,7 +22,8 @@ export default async function DashboardAccountPage() {
       .from("listings")
       .select("id", { count: "exact", head: true })
       .eq("host_id", user.id)
-      .eq("is_active", true),
+      .eq("is_deleted", false)
+      .or("is_draft.is.null,is_draft.eq.false"),
     supabase.from("profiles").select(profileColumns).eq("id", user.id).maybeSingle(),
     getHostInsuranceAttestationStatus(supabase, user.id),
   ])
@@ -53,7 +54,8 @@ export default async function DashboardAccountPage() {
     profile?.ui_intent === "host" || profile?.ui_intent === "both" || profile?.ui_intent === "guest"
       ? profile.ui_intent
       : "guest"
-  // Host-only account sections: active listings, or explicit host intent (not guest / both-without-listings).
+  // Host-only account sections (ID verification, payouts): any submitted listing, even one still in
+  // review or waiting on ID verification, or explicit host intent.
   const hostingEnabled = Boolean((activeListingCount ?? 0) > 0) || uiIntent === "host"
   const hostTools = hostingEnabled || uiIntent === "both"
   const notificationPreferences = normalizeNotificationPreferences(profile?.notification_preferences)

@@ -26,6 +26,7 @@ import {
 } from "@/lib/finance/stripe-webhook-handlers"
 import { processReferralConversion } from "@/lib/referral"
 import { stripe } from "@/lib/stripe"
+import { markIdentityVerified } from "@/lib/host/identity"
 import { createAdminClient } from "@/lib/supabase/admin"
 
 function isCodeAccessType(value: unknown) {
@@ -787,23 +788,8 @@ export async function POST(req: NextRequest) {
         .eq("status", "verified")
         .maybeSingle()
 
-      await supabase
-        .from("profiles")
-        .update({
-          id_verified: true,
-          id_verified_at: new Date().toISOString(),
-          id_verification_status: "verified",
-        })
-        .eq("id", profileId)
-
-      // Approved listings that were waiting on ID verification go live now.
-      await supabase
-        .from("listings")
-        .update({ is_active: true, deactivated_at: null, deactivated_reason: null })
-        .eq("host_id", profileId)
-        .eq("approval_status", "approved")
-        .eq("deactivated_reason", "awaiting_id_verification")
-        .eq("is_deleted", false)
+      // Marks the profile verified and puts approved listings that were waiting on it live.
+      await markIdentityVerified(supabase, profileId)
 
       if (!existingLog?.id) {
         await supabase.from("verification_sessions").insert({

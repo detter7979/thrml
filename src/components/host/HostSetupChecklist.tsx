@@ -1,7 +1,7 @@
 import Link from "next/link"
 import { Check } from "lucide-react"
 
-import { draftProgressPercent, hostSetupSteps } from "@/lib/host/host-funnel"
+import { draftProgressPercent, hostSetupSteps, type HostListingState } from "@/lib/host/host-funnel"
 import { isSaunasOnlyLaunch } from "@/lib/launch-config"
 import { createClient } from "@/lib/supabase/server"
 
@@ -11,7 +11,7 @@ import { createClient } from "@/lib/supabase/server"
  */
 export async function HostSetupChecklist({ userId }: { userId: string }) {
   const supabase = await createClient()
-  const [{ data: profile }, { count: liveCount }, { data: draft }] = await Promise.all([
+  const [{ data: profile }, { data: listingRows }, { data: draft }] = await Promise.all([
     supabase
       .from("profiles")
       .select("host_terms_accepted, id_verified, stripe_payouts_enabled")
@@ -19,13 +19,26 @@ export async function HostSetupChecklist({ userId }: { userId: string }) {
       .maybeSingle(),
     supabase
       .from("listings")
-      .select("id", { count: "exact", head: true })
+      .select("is_active, is_draft, approval_status, deactivated_reason")
       .eq("host_id", userId)
-      .eq("is_active", true),
+      .eq("is_deleted", false),
     supabase.from("host_listing_drafts").select("step, total_steps").eq("host_id", userId).maybeSingle(),
   ])
 
-  const hasLiveListing = (liveCount ?? 0) > 0
+  const submitted = (listingRows ?? []).filter((l) => l.is_draft !== true)
+  const hasLiveListing = submitted.some((l) => l.is_active === true)
+  // The furthest-along submitted listing decides what the listing step says.
+  const listingState: HostListingState = hasLiveListing
+    ? "live"
+    : submitted.some((l) => l.approval_status === "approved" && l.deactivated_reason === "awaiting_id_verification")
+      ? "awaiting_id"
+      : submitted.some((l) => l.approval_status === "pending")
+        ? "in_review"
+        : submitted.some((l) => l.approval_status === "declined" || l.approval_status === "changes_requested")
+          ? "changes_needed"
+          : submitted.length > 0
+            ? "in_review"
+            : "none"
   const firstStep = isSaunasOnlyLaunch() ? 2 : 1
   const draftPercent =
     !hasLiveListing && draft && typeof draft.step === "number"
@@ -38,6 +51,7 @@ export async function HostSetupChecklist({ userId }: { userId: string }) {
     draftPercent,
     idVerified: profile?.id_verified === true,
     payoutsEnabled: profile?.stripe_payouts_enabled === true,
+    listingState,
   })
 
   if (completed === total) return null

@@ -46,13 +46,13 @@ export function buildPlainText(props: ThrmlEmailLayoutProps): string {
     lines.push("")
   }
 
-  if (props.listItems?.length) {
-    props.listItems.forEach((item, index) => lines.push(`${index + 1}. ${item}`))
+  if (props.paragraphs?.length) {
+    lines.push(...props.paragraphs)
     lines.push("")
   }
 
-  if (props.paragraphs?.length) {
-    lines.push(...props.paragraphs)
+  if (props.listItems?.length) {
+    props.listItems.forEach((item, index) => lines.push(`${index + 1}. ${item}`))
     lines.push("")
   }
 

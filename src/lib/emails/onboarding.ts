@@ -50,28 +50,91 @@ export async function sendGuestWelcomeEmail(args: {
 
   return sendThrmlLayoutEmail({
     to: args.email,
-    subject: `Welcome to Thrml — your first session awaits`,
+    subject: `Welcome to thrml — your first session awaits`,
     userId: args.userId,
     preferenceKey: "new_booking",
     layout: {
-      preview: "Welcome to Thrml — your first session awaits",
+      preview: "Private saunas near you, bookable by the hour",
       kicker: "Welcome",
-      title: `Welcome to Thrml, ${name}.`,
+      title: `Welcome to thrml, ${name}.`,
       paragraphs: [
         "Private saunas near you, bookable by the hour. The whole space is yours for your session.",
         "Here's how it works:",
       ],
       listItems: [
-        "Find a space — filter by type, location, and availability.",
-        "Book instantly or send a request — some spaces are instant, others require host confirmation.",
-        "Read the house rules — every listing has access details and host instructions.",
-        "Arrive and enjoy — your access code arrives 2 hours before your session.",
+        "Find a sauna — filter by location, price and availability.",
+        "Book instantly or send a request — some hosts confirm each booking first.",
+        "Read the house rules — every listing explains how to get in and what to bring.",
+        "Arrive and enjoy — your entry details arrive by email before your session.",
       ],
-      cta: { label: "Find wellness spaces near you", href: exploreUrl },
+      cta: { label: "Find a sauna near you", href: exploreUrl },
     },
   })
 }
 
+/**
+ * Atomically claims the one welcome email per account. Signup can reach three places at once
+ * (the auth callback, the signup page's "registered" event and the host flow's "started" event);
+ * only the caller that flips onboarding_email_sent from false to true sends.
+ */
+async function claimOnboardingEmail(userId: string): Promise<boolean> {
+  const admin = createAdminClient()
+  const { data, error } = await admin
+    .from("profiles")
+    .update({ onboarding_email_sent: true })
+    .eq("id", userId)
+    .eq("onboarding_email_sent", false)
+    .select("id")
+  if (error) {
+    console.error("[onboarding] claim failed", { userId, message: error.message })
+    return false
+  }
+  return (data?.length ?? 0) > 0
+}
+
+async function releaseOnboardingEmail(userId: string) {
+  const admin = createAdminClient()
+  await admin.from("profiles").update({ onboarding_email_sent: false }).eq("id", userId)
+}
+
+/** True if this person is signing up to host: host intent, or a host application on file. */
+async function isHostProspect(userId: string, email: string): Promise<boolean> {
+  const admin = createAdminClient()
+  const [{ data: profile }, { data: application }] = await Promise.all([
+    admin.from("profiles").select("ui_intent").eq("id", userId).maybeSingle(),
+    admin
+      .from("host_applications")
+      .select("id")
+      .or(`user_id.eq.${userId},email.eq.${email.toLowerCase()}`)
+      .limit(1)
+      .maybeSingle(),
+  ])
+  return profile?.ui_intent === "host" || profile?.ui_intent === "both" || Boolean(application)
+}
+
+/**
+ * Sends exactly one welcome email per account: the host welcome for host prospects, the guest
+ * welcome for everyone else. Safe to call from every signup path.
+ */
+export async function sendWelcomeEmailOnce(args: {
+  userId: string
+  email: string
+  firstName: string | null
+  /** The caller already knows this is a host signup (host funnel page or host flow). */
+  host?: boolean
+}): Promise<{ sent: boolean; skipped?: boolean }> {
+  if (!(await claimOnboardingEmail(args.userId))) return { sent: false, skipped: true }
+
+  const host = args.host === true || (await isHostProspect(args.userId, args.email))
+  const send = host ? sendHostWelcomeEmail : sendGuestWelcomeEmail
+  const result = await send({ userId: args.userId, email: args.email, firstName: args.firstName }).catch(
+    (err: unknown) => ({ sent: false, error: err instanceof Error ? err.message : String(err) })
+  )
+  if (!result.sent) await releaseOnboardingEmail(args.userId)
+  return { sent: result.sent }
+}
+
+/** @deprecated use sendWelcomeEmailOnce, which claims before sending. */
 export async function markOnboardingEmailSent(userId: string): Promise<void> {
   const admin = createAdminClient()
   await admin

@@ -1,6 +1,6 @@
-import { NextRequest, NextResponse } from "next/server"
+import { after, NextRequest, NextResponse } from "next/server"
 
-import { sendGuestWelcomeEmail, sendHostWelcomeEmail, markOnboardingEmailSent } from "@/lib/emails/onboarding"
+import { sendWelcomeEmailOnce } from "@/lib/emails/onboarding"
 import { isHostFunnelPath } from "@/lib/host/host-funnel"
 import { LEGAL_VERSIONS } from "@/lib/legal-config"
 import { recordLegalAcceptance } from "@/lib/legal/record-acceptance"
@@ -103,10 +103,10 @@ async function resolvePostAuthRedirect(request: NextRequest, requestUrl: URL, ne
   // Hosts get the host welcome; everyone else the guest one. Non-blocking.
   if (user.email && !profile?.onboarding_email_sent) {
     const firstName = (profile?.full_name as string | null)?.split(" ")[0] ?? null
-    const send = hostProspect ? sendHostWelcomeEmail : sendGuestWelcomeEmail
-    send({ userId: user.id, email: user.email, firstName })
-      .then((result) => { if (result.sent) markOnboardingEmailSent(user.id) })
-      .catch(() => {})
+    const email = user.email
+    after(() =>
+      sendWelcomeEmailOnce({ userId: user.id, email, firstName, host: hostProspect }).then(() => undefined)
+    )
   }
 
   if (next) {

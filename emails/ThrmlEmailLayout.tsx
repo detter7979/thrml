@@ -149,15 +149,15 @@ export function ThrmlEmailLayout({
                 </Section>
               ) : null}
 
-              {listItems.map((item, i) => (
-                <Text key={`list-${i}`} style={styles.listItem}>
-                  {i + 1}. {item}
-                </Text>
-              ))}
-
               {paragraphs.map((p, i) => (
                 <Text key={i} style={styles.paragraph}>
                   {p}
+                </Text>
+              ))}
+
+              {listItems.map((item, i) => (
+                <Text key={`list-${i}`} style={styles.listItem}>
+                  {i + 1}. {item}
                 </Text>
               ))}
 

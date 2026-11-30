@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server"
 
-import { sendHostWelcomeEmail, markOnboardingEmailSent } from "@/lib/emails/onboarding"
+import { sendWelcomeEmailOnce } from "@/lib/emails/onboarding"
 import { maybeFireHostOnboardingStarted } from "@/lib/meta/host-acquisition-events"
 import { rateLimit } from "@/lib/rate-limit"
 import { createClient } from "@/lib/supabase/server"
@@ -64,14 +64,7 @@ export async function POST(req: NextRequest) {
 
   if (!profile?.onboarding_email_sent && user.email) {
     const firstName = (profile?.full_name as string | null)?.split(" ")[0] ?? null
-    const emailResult = await sendHostWelcomeEmail({
-      userId: user.id,
-      email: user.email,
-      firstName,
-    })
-    if (emailResult.sent) {
-      await markOnboardingEmailSent(user.id)
-    }
+    await sendWelcomeEmailOnce({ userId: user.id, email: user.email, firstName, host: true })
   }
 
   return NextResponse.json({ ok: true, capi: result })

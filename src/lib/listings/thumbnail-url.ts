@@ -58,8 +58,12 @@ export function listingPhotoThumbnailUrl(
   } else {
     params.delete("height")
   }
-  if (options?.resize) {
-    params.set("resize", options.resize)
+  // Supabase defaults to resize=cover and keeps the ORIGINAL height when only a width is given,
+  // so a 2400x1792 photo at width=720 came back as a 720x1792 centre strip (a zoomed-in sliver).
+  // Width-only requests use "contain", which scales the whole photo and keeps its aspect ratio.
+  const resize = options?.resize ?? (params.has("height") ? undefined : "contain")
+  if (resize) {
+    params.set("resize", resize)
   } else {
     params.delete("resize")
   }

@@ -14,7 +14,15 @@ function money(value: number) {
  * The host's earnings at a glance. Warm blush rather than a dark panel: it still stands out from
  * the white cards around it, in the brand's terracotta family.
  */
-export function EarningsCard({ thisMonth, allTime }: { thisMonth: number; allTime: number }) {
+export function EarningsCard({
+  thisMonth,
+  allTime,
+  hasActiveListing = false,
+}: {
+  thisMonth: number
+  allTime: number
+  hasActiveListing?: boolean
+}) {
   const hasEarnings = thisMonth > 0 || allTime > 0
   return (
     <Link
@@ -31,7 +39,11 @@ export function EarningsCard({ thisMonth, allTime }: { thisMonth: number; allTim
       <p className="mt-2 font-serif text-4xl">{money(thisMonth)}</p>
       <p className="mt-1 text-sm text-[#7A6355]">
         All time {money(allTime)}
-        {hasEarnings ? null : " · Activate a listing to start earning."}
+        {hasEarnings
+          ? null
+          : hasActiveListing
+            ? " · Your first booking will show up here."
+            : " · Activate a listing to start earning."}
       </p>
     </Link>
   )

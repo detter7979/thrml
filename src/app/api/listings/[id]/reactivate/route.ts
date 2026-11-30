@@ -4,6 +4,7 @@ import { normalizeApprovalStatus } from "@/lib/host/listing-approval"
 
 import { assertHostInsuranceAttested } from "@/lib/host/insurance-attestation"
 import { assertPublishableListingCopy } from "@/lib/listings/host-claim-policy"
+import { createAdminClient } from "@/lib/supabase/admin"
 import { createClient } from "@/lib/supabase/server"
 import { restrictedResponseIfBanned } from "@/lib/account-restrictions"
 
@@ -32,10 +33,13 @@ export async function PATCH(
   }
 
   // Unapproved listings can't go live (the DB trigger would silently keep them inactive).
-  const { data: approvalRow } = await supabase
+  // approval_status isn't readable with the host's own session (column grant), so read it as admin,
+  // scoped to this host's listing.
+  const { data: approvalRow } = await createAdminClient()
     .from("listings")
     .select("approval_status")
     .eq("id", id)
+    .eq("host_id", user.id)
     .maybeSingle()
   const approval = normalizeApprovalStatus(approvalRow?.approval_status)
   if (approval !== "approved") {

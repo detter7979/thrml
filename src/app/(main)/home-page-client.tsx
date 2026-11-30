@@ -23,7 +23,7 @@ import { isSaunasOnlyLaunch } from "@/lib/launch-config"
 import { useScrollReveal } from "@/hooks/useScrollReveal"
 import { pickPrimaryListingPhotoUrl } from "@/lib/listings/listing-photos"
 import type { HomeListingCardRow } from "@/lib/listings/home-listings"
-import { useViewerRole } from "@/hooks/useViewerRole"
+import { useViewer } from "@/hooks/useViewerRole"
 
 const VALID_EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 
@@ -48,7 +48,12 @@ type HomePageClientProps = {
 
 export function HomePageClient({ initialListings, preLaunch = false, launchLabel }: HomePageClientProps) {
   // Signed-in hosts get a way back to their dashboard instead of "Become a Host".
-  const isHost = useViewerRole() === "host"
+  const viewer = useViewer()
+  const isHost = viewer.role === "host"
+  // Hosts still setting up go to the checklist; active hosts go to their saunas.
+  const hostPrimaryCta = viewer.hostSetupDone
+    ? { href: "/dashboard/listings", label: "Manage my saunas" }
+    : { href: "/dashboard", label: "Finish host setup" }
   const [newsletterEmail, setNewsletterEmail] = useState("")
   const [newsletterStatus, setNewsletterStatus] = useState<"idle" | "loading" | "success">("idle")
   const [newsletterError, setNewsletterError] = useState<string | null>(null)
@@ -199,9 +204,33 @@ export function HomePageClient({ initialListings, preLaunch = false, launchLabel
                 </h1>
                 <p className="hero-anim-in hero-delay-600 mx-auto mt-3 text-[16px] leading-[1.6] text-white/85 [text-shadow:0_1px_12px_rgba(0,0,0,0.45)] md:text-white/65 md:[text-shadow:none] md:mx-0 md:mt-4 md:max-w-xl md:text-[18px] md:leading-[1.65]">
                   {isHost
-                    ? "Welcome back. Your saunas, bookings, messages and payouts are all in your host dashboard."
+                    ? "Welcome back. Manage your sauna listings, bookings and earnings, or find your next private sauna."
                     : "Private home saunas, booked by the hour. Browse a space near you - or list your own and earn."}
                 </p>
+                {/* Desktop CTAs sit right under the description so headline, copy and buttons read as one block */}
+                <div className="pointer-events-auto mt-7 hidden md:block">
+                  <div className="hero-anim-scale hero-delay-750 flex w-auto flex-row flex-wrap gap-3">
+                  {isHost ? (
+                    <>
+                      <Button asChild className={heroPrimaryCtaClass}>
+                        <Link href={hostPrimaryCta.href}>{hostPrimaryCta.label}</Link>
+                      </Button>
+                      <Button asChild variant="outline" className={heroSecondaryCtaClass}>
+                        <Link href="/explore">Browse saunas</Link>
+                      </Button>
+                    </>
+                  ) : (
+                    <>
+                      <Button asChild className={heroPrimaryCtaClass}>
+                        <Link href="/explore">Browse saunas</Link>
+                      </Button>
+                      <Button asChild variant="outline" className={heroSecondaryCtaClass}>
+                        <Link href="/become-a-host">Become a host</Link>
+                      </Button>
+                    </>
+                  )}
+                  </div>
+                </div>
               </div>
             </div>
           </div>
@@ -215,19 +244,19 @@ export function HomePageClient({ initialListings, preLaunch = false, launchLabel
                     {isHost ? (
                       <>
                         <Button asChild className={heroPrimaryCtaClass}>
-                          <Link href="/dashboard">Go to your dashboard</Link>
+                          <Link href={hostPrimaryCta.href}>{hostPrimaryCta.label}</Link>
                         </Button>
                         <Button asChild variant="outline" className={heroSecondaryCtaClass}>
-                          <Link href="/explore">Browse Saunas</Link>
+                          <Link href="/explore">Browse saunas</Link>
                         </Button>
                       </>
                     ) : (
                       <>
                         <Button asChild className={heroPrimaryCtaClass}>
-                          <Link href="/explore">Browse Saunas</Link>
+                          <Link href="/explore">Browse saunas</Link>
                         </Button>
                         <Button asChild variant="outline" className={heroSecondaryCtaClass}>
-                          <Link href="/become-a-host">Become a Host</Link>
+                          <Link href="/become-a-host">Become a host</Link>
                         </Button>
                       </>
                     )}
@@ -246,35 +275,6 @@ export function HomePageClient({ initialListings, preLaunch = false, launchLabel
               <span>Explore saunas</span>
               <ChevronDown className="size-3.5" aria-hidden="true" />
             </button>
-          </div>
-
-          {/* Desktop CTAs */}
-          <div className={`absolute inset-x-0 top-[62%] hidden -translate-y-1/2 md:block ${pageXClass}`}>
-            <div className="mx-auto w-full max-w-6xl">
-              <div className="mx-auto flex w-full max-w-[680px] flex-col items-start pointer-events-auto md:mx-0">
-                <div className="hero-anim-scale hero-delay-750 flex w-auto flex-row flex-wrap gap-3">
-                  {isHost ? (
-                    <>
-                      <Button asChild className={heroPrimaryCtaClass}>
-                        <Link href="/dashboard">Go to your dashboard</Link>
-                      </Button>
-                      <Button asChild variant="outline" className={heroSecondaryCtaClass}>
-                        <Link href="/explore">Browse Saunas</Link>
-                      </Button>
-                    </>
-                  ) : (
-                    <>
-                      <Button asChild className={heroPrimaryCtaClass}>
-                        <Link href="/explore">Browse Saunas</Link>
-                      </Button>
-                      <Button asChild variant="outline" className={heroSecondaryCtaClass}>
-                        <Link href="/become-a-host">Become a Host</Link>
-                      </Button>
-                    </>
-                  )}
-                </div>
-              </div>
-            </div>
           </div>
 
           {/* Scroll cue — desktop only */}

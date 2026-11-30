@@ -5,6 +5,7 @@ import { normalizeApprovalStatus } from "@/lib/host/listing-approval"
 
 import { assertHostInsuranceAttested } from "@/lib/host/insurance-attestation"
 import { assertPublishableListingCopy } from "@/lib/listings/host-claim-policy"
+import { createAdminClient } from "@/lib/supabase/admin"
 import { createClient } from "@/lib/supabase/server"
 import { restrictedResponseIfBanned } from "@/lib/account-restrictions"
 
@@ -128,10 +129,13 @@ export async function POST(
   }
 
   // Founding-host phase: the DB keeps unapproved listings inactive; tell the host and alert admin.
-  const { data: approvalRow } = await supabase
+  // approval_status isn't readable with the host's own session (column grant), so read it as admin,
+  // scoped to this host's listing.
+  const { data: approvalRow } = await createAdminClient()
     .from("listings")
     .select("approval_status")
     .eq("id", listingId)
+    .eq("host_id", user.id)
     .maybeSingle()
   const pendingReview = normalizeApprovalStatus(approvalRow?.approval_status) === "pending"
   if (pendingReview) {

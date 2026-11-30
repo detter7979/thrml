@@ -4,6 +4,7 @@ import { Check } from "lucide-react"
 import { draftProgressPercent, hostSetupSteps, type HostListingState } from "@/lib/host/host-funnel"
 import { isSaunasOnlyLaunch } from "@/lib/launch-config"
 import { maybeSyncStripeConnectStatus } from "@/lib/stripe-connect-sync"
+import { createAdminClient } from "@/lib/supabase/admin"
 import { createClient } from "@/lib/supabase/server"
 
 /**
@@ -15,10 +16,14 @@ export async function HostSetupChecklist({ userId }: { userId: string }) {
   const [{ data: profile }, { data: listingRows }, { data: draft }] = await Promise.all([
     supabase
       .from("profiles")
-      .select("host_terms_accepted, id_verified, stripe_payouts_enabled, stripe_account_id, stripe_connect_updated_at")
+      .select(
+        "host_terms_accepted, id_verified, stripe_payouts_enabled, stripe_onboarding_complete, stripe_account_id, stripe_connect_updated_at"
+      )
       .eq("id", userId)
       .maybeSingle(),
-    supabase
+    // approval_status isn't readable with the host's own session (column grant), so this read uses
+    // the admin client, scoped to the signed-in host's own listings.
+    createAdminClient()
       .from("listings")
       .select("is_active, is_draft, approval_status, deactivated_reason")
       .eq("host_id", userId)
@@ -36,6 +41,9 @@ export async function HostSetupChecklist({ userId }: { userId: string }) {
   })
   const payoutsEnabled = synced?.payoutsEnabled ?? profile?.stripe_payouts_enabled === true
   const payoutsStarted = Boolean(profile?.stripe_account_id)
+  // Details submitted to Stripe, waiting on Stripe's review: nothing for the host to do.
+  const payoutsInReview =
+    !payoutsEnabled && (synced?.onboardingComplete ?? profile?.stripe_onboarding_complete === true)
 
   const submitted = (listingRows ?? []).filter((l) => l.is_draft !== true)
   const hasLiveListing = submitted.some((l) => l.is_active === true)
@@ -64,11 +72,24 @@ export async function HostSetupChecklist({ userId }: { userId: string }) {
     idVerified: profile?.id_verified === true,
     payoutsEnabled,
     payoutsStarted,
+    payoutsInReview,
     listingState,
   })
 
+  // Everything done, or done apart from Stripe's review: nothing left for the host to do here.
   if (completed === total) return null
-  const nextStep = steps.find((item) => !item.done)
+  if (steps.every((item) => item.done || item.waiting) && completed === total - 1) {
+    return (
+      <section className="rounded-2xl border border-[#EADFD4] bg-white p-5 shadow-sm">
+        <h2 className="font-serif text-xl text-[#1A1410]">You&apos;re all set</h2>
+        <p className="mt-1 text-sm text-[#7A6A5D]">
+          Stripe is reviewing your payout details, usually within a day or two. Guests can see your sauna now and can
+          book it as soon as Stripe finishes. We&apos;ll update this on our own.
+        </p>
+      </section>
+    )
+  }
+  const nextStep = steps.find((item) => !item.done && !item.waiting)
 
   return (
     <section className="rounded-2xl border border-[#EADFD4] bg-white p-5 shadow-sm">
@@ -108,7 +129,11 @@ export async function HostSetupChecklist({ userId }: { userId: string }) {
                 </p>
                 {!item.done ? <p className="text-xs text-[#7A6A5D]">{item.detail}</p> : null}
               </div>
-              {!item.done ? (
+              {item.waiting ? (
+                <span className="shrink-0 rounded-full bg-[#FFF4DB] px-3 py-1.5 text-xs font-medium text-[#8A5A00]">
+                  In review
+                </span>
+              ) : !item.done ? (
                 <Link
                   href={item.href}
                   className={`shrink-0 rounded-full px-3 py-1.5 text-xs font-medium ${

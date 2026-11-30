@@ -120,7 +120,7 @@ export default async function ReviewGuestPage({
             href="/dashboard/listings"
             className="mt-6 inline-flex rounded-xl bg-[#1F1712] px-4 py-2.5 text-sm font-medium text-white"
           >
-            Go to My Spaces →
+            Go to My saunas →
           </Link>
         </div>
       </div>

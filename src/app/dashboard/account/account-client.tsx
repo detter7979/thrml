@@ -534,8 +534,8 @@ export function AccountClient({
     }
   }
 
-  async function syncStripeStatus() {
-    if (!stripeAccountId) return
+  async function syncStripeStatus(): Promise<boolean | null> {
+    if (!stripeAccountId) return null
     setIsSyncingStripe(true)
     setStripeError(null)
     try {
@@ -549,13 +549,16 @@ export function AccountClient({
       if (!response.ok) {
         throw new Error(data.error ?? "Failed to refresh Stripe status.")
       }
+      const payoutsEnabled = Boolean(data.payouts_enabled || stripePayoutsEnabled)
       setConnectStatus({
         onboardingComplete: Boolean(data.onboarding_complete || stripeOnboardingComplete),
-        payoutsEnabled: Boolean(data.payouts_enabled || stripePayoutsEnabled),
+        payoutsEnabled,
         chargesEnabled: Boolean(data.charges_enabled || stripeChargesEnabled),
       })
+      return payoutsEnabled
     } catch (error) {
       setStripeError(error instanceof Error ? error.message : "Failed to refresh Stripe status.")
+      return null
     } finally {
       setIsSyncingStripe(false)
     }
@@ -651,11 +654,14 @@ export function AccountClient({
     if (!hostingEnabled) return
     if (searchParams.get("stripe") !== "success") return
     void (async () => {
-      await syncStripeStatus()
+      const payoutsEnabled = await syncStripeStatus()
       setToastMessage(
-        "Payouts connected! You'll receive earnings within 2 days of each completed booking."
+        payoutsEnabled
+          ? "Payouts connected! Earnings are released about a day after each completed session, then Stripe sends them to your bank."
+          : "Thanks. Stripe still needs a few details before payouts are on. Use Continue setup below to finish."
       )
       router.replace("/dashboard/account")
+      router.refresh()
     })()
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [hostingEnabled, searchParams, router])

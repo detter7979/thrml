@@ -65,7 +65,7 @@ export function DashboardShell({
   const hostDesktopPrimaryItems = [
     { href: "/dashboard", label: "Overview", icon: Home },
     { href: "/dashboard/messages", label: "Messages", icon: MessageCircle },
-    { href: "/dashboard/listings", label: "Listings", icon: Sparkles },
+    { href: "/dashboard/listings", label: "My saunas", icon: Sparkles },
     { href: "/dashboard/bookings", label: "Bookings", icon: CalendarDays },
     { href: "/dashboard/referrals", label: "Referrals", icon: Gift },
   ]
@@ -85,7 +85,7 @@ export function DashboardShell({
   const mobileHeaderTitle = pathname.startsWith("/dashboard/messages")
     ? "Inbox"
     : pathname.startsWith("/dashboard/listings")
-      ? "Listings"
+      ? "My saunas"
       : pathname.startsWith("/dashboard/bookings")
         ? "Bookings"
         : pathname.startsWith("/dashboard/saved")
@@ -105,7 +105,11 @@ export function DashboardShell({
         ? `${activeListingsCount} active listing${activeListingsCount === 1 ? "" : "s"}`
         : `${upcomingBookingsCount} upcoming session${upcomingBookingsCount === 1 ? "" : "s"}`
       : null
-  const dashboardPrimaryCtaHref = !isHost || !hasListings ? "/become-a-host" : "/dashboard/listings/new"
+  // Guests: become a host. Hosts with no listing yet: list your sauna. Hosts with a listing don't
+  // need a sidebar CTA; "Add another sauna" lives on the My saunas page instead.
+  const showDashboardPrimaryCta = !isHost || !hasListings
+  const dashboardPrimaryCtaHref = !isHost ? "/become-a-host" : "/dashboard/host/new"
+  const dashboardPrimaryCtaLabel = !isHost ? "Become a host" : "List your sauna"
 
   const initials = fullNameValue
     .split(" ")
@@ -375,9 +379,9 @@ export function DashboardShell({
   }, [])
 
   return (
-    <div className="min-h-[100svh] bg-[#F7F3EE] md:grid md:grid-cols-[260px_1fr]">
+    <div className="min-h-[100svh] bg-[#F7F3EE] md:grid md:grid-cols-[240px_minmax(0,1fr)] lg:grid-cols-[260px_minmax(0,1fr)]">
       <aside className="hidden border-r border-[#E7DED3] bg-white md:block">
-        {/* Sticky, viewport-tall column so "Host a space" stays pinned near the bottom of the screen. */}
+        {/* Sticky, viewport-tall column so the primary CTA stays pinned near the bottom of the screen. */}
         <div className="sticky top-0 flex h-[100svh] flex-col overflow-y-auto">
         <div className="space-y-4 border-b border-[#F1E7DC] p-5">
           <Link href="/" className="mb-4 block font-serif text-3xl lowercase text-[#1A1410]">
@@ -470,13 +474,14 @@ export function DashboardShell({
           )}
         </nav>
 
+        {showDashboardPrimaryCta ? (
         <div className="p-4 pt-2">
           <div className="space-y-3 border-t border-[#EEE4D9] pt-4">
             <Button asChild className="h-11 w-full rounded-full bg-[#C75B3A] text-white hover:bg-[#B44D31]">
               <Link
                 href={dashboardPrimaryCtaHref}
                 onClick={() => {
-                  if (!isHost || !hasListings) {
+                  if (!isHost) {
                     // Non-host path → /become-a-host (Phase 1 become_host_click)
                     trackBecomeHostClick("/become-a-host", "dashboard_sidebar")
                     trackMetaEvent(
@@ -492,21 +497,21 @@ export function DashboardShell({
                       destination: "/become-a-host",
                     })
                   } else {
-                    // Existing host path → /dashboard/listings/new
-                    // Phase 2 host_onboarding_started fires on mount of destination — no additional event needed here
+                    // Host without a listing yet → create flow
                     trackGaEvent("new_listing_click", {
                       source: "dashboard_sidebar",
-                      destination: "/dashboard/listings/new",
+                      destination: "/dashboard/host/new",
                     })
                   }
                 }}
               >
                 <PlusCircle className="mr-2 size-4" />
-                Host a space
+                {dashboardPrimaryCtaLabel}
               </Link>
             </Button>
           </div>
         </div>
+        ) : null}
         </div>
       </aside>
 
@@ -519,7 +524,7 @@ export function DashboardShell({
       </div>
       )}
 
-      <main className="pb-24 md:pb-0">{children}</main>
+      <main className="min-w-0 pb-24 md:pb-0">{children}</main>
       <AppTabBar loggedIn isHost={isHost} unreadMessages={unreadMessagesCount} />
     </div>
   )

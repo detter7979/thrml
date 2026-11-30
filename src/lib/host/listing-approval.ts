@@ -44,11 +44,17 @@ export function normalizeApprovalStatus(value: unknown): ApprovalStatus {
 }
 
 /** Host-facing label for a listing card. */
-export function hostListingStatusLabel(listing: { is_active: boolean; approval_status?: unknown }): string {
+export function hostListingStatusLabel(listing: {
+  is_active: boolean
+  approval_status?: unknown
+  deactivated_reason?: string | null
+}): string {
   const approval = normalizeApprovalStatus(listing.approval_status)
   if (approval === "pending") return "Pending review"
   if (approval === "declined") return "Not approved"
-  return listing.is_active ? "Live" : "Draft"
+  if (listing.is_active) return "Live"
+  if (listing.deactivated_reason === "awaiting_id_verification") return "Approved · verify your ID to go live"
+  return "Draft"
 }
 
 export const PENDING_REVIEW_MESSAGE =

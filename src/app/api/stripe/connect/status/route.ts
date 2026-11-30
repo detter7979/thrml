@@ -1,7 +1,6 @@
 import { NextResponse } from "next/server"
 
-import { stripe } from "@/lib/stripe"
-import { mapAccountStatus } from "@/lib/stripe-connect"
+import { syncStripeConnectStatus } from "@/lib/stripe-connect-sync"
 import { createAdminClient } from "@/lib/supabase/admin"
 import { createClient } from "@/lib/supabase/server"
 
@@ -43,18 +42,7 @@ export async function GET() {
       })
     }
 
-    const account = await stripe.accounts.retrieve(profile.stripe_account_id)
-    const status = mapAccountStatus(account)
-
-    await admin
-      .from("profiles")
-      .update({
-        stripe_onboarding_complete: status.onboardingComplete,
-        stripe_payouts_enabled: status.payoutsEnabled,
-        stripe_charges_enabled: status.chargesEnabled,
-        stripe_connect_updated_at: new Date().toISOString(),
-      })
-      .eq("id", user.id)
+    const status = await syncStripeConnectStatus(user.id, profile.stripe_account_id)
 
     return NextResponse.json({
       onboarding_complete: status.onboardingComplete,

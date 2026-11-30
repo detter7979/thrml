@@ -8,6 +8,8 @@ import { trackMetaEvent } from "@/components/meta-pixel"
 import { Button } from "@/components/ui/button"
 import { trackGaEvent } from "@/lib/analytics/ga"
 import type { OwnsSauna } from "@/lib/host/host-applications"
+import { HOST_SIGNUP_RETURN_PATH, hostSignupHref } from "@/lib/host/host-funnel"
+import { notifyHostStatusChanged } from "@/hooks/useViewerRole"
 
 type Founding = { cap: number; spotsLeft: number; feePercent: number; windowDays: number } | null
 
@@ -105,6 +107,7 @@ export function HostApplicationClient({
   const ids = useId()
   const [owns, setOwns] = useState<OwnsSauna | null>(null)
   const [fullName, setFullName] = useState("")
+  const [signedIn, setSignedIn] = useState(false)
   const [email, setEmail] = useState("")
   const [phone, setPhone] = useState("")
   const [neighborhood, setNeighborhood] = useState("")
@@ -159,8 +162,10 @@ export function HostApplicationClient({
           utm_campaign: readUtm("utm_campaign"),
         }),
       })
-      const payload = (await res.json().catch(() => null)) as { error?: string } | null
+      const payload = (await res.json().catch(() => null)) as { error?: string; signedIn?: boolean } | null
       if (!res.ok) throw new Error(payload?.error ?? "Something went wrong. Please try again.")
+      setSignedIn(Boolean(payload?.signedIn))
+      if (payload?.signedIn) notifyHostStatusChanged()
 
       const category = owns === "yes" ? "owner" : "future"
       trackGaEvent("host_application_submitted", { owns_sauna: owns })
@@ -186,12 +191,31 @@ export function HostApplicationClient({
           </h1>
           <p className="mt-3 text-warm-700">
             {owns === "yes"
-              ? "We read every application ourselves. If your sauna fits this first group, we'll reach out within a few days. If not, you're on the list for the next one."
+              ? "Next, list your sauna while it's fresh in your mind. It takes about 10 minutes, and we review your application and listing together, usually within a few days."
               : "We'll let you know when we open the next round of hosts. In the meantime, the estimate on our host page shows what a sauna could earn."}
           </p>
-          <Link href="/become-a-host" className="mt-6 inline-block text-sm text-[#C75B3A] underline underline-offset-4">
-            Back to thrml for hosts
-          </Link>
+          {owns === "yes" ? (
+            <>
+              <Button asChild className="mt-6 h-11 rounded-full bg-[#C75B3A] px-6 text-white hover:bg-[#B45033]">
+                {/* Signed-out applicants create their account first, then land straight in the listing flow. */}
+                <Link href={signedIn ? HOST_SIGNUP_RETURN_PATH : hostSignupHref()}>
+                  {signedIn ? "List your sauna now" : "Create your account and list your sauna"}
+                </Link>
+              </Button>
+              <p className="mt-3 text-xs text-warm-600">
+                {signedIn
+                  ? "Nothing goes live until we've approved it."
+                  : `Use ${email || "the same email"} so we can match it to your application. Nothing goes live until we've approved it.`}
+              </p>
+              <Link href="/" className="mt-4 inline-block text-sm text-[#C75B3A] underline underline-offset-4">
+                I&apos;ll do it later
+              </Link>
+            </>
+          ) : (
+            <Link href="/become-a-host" className="mt-6 inline-block text-sm text-[#C75B3A] underline underline-offset-4">
+              Back to thrml for hosts
+            </Link>
+          )}
         </div>
       </main>
     )
@@ -207,8 +231,8 @@ export function HostApplicationClient({
         <p className="type-label mt-10 text-[#C75B3A]">Founding hosts · Seattle</p>
         <h1 className="mt-2 font-serif text-4xl leading-tight text-[#1A1410]">Apply to host your sauna</h1>
         <p className="mt-3 text-warm-700">
-          We&apos;re starting with a small group of hand-picked hosts, and we&apos;ll help set up your listing and
-          photos ourselves.
+          We&apos;re starting with a small group of hand-picked hosts. Apply in two minutes, then list your sauna
+          right away; we review both together.
           {founding && standardFeePercent !== null && founding.feePercent < standardFeePercent
             ? ` Founding hosts pay a ${founding.feePercent}% host fee (instead of ${standardFeePercent}%) for their first ${founding.windowDays} days.`
             : null}

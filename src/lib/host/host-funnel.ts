@@ -131,13 +131,15 @@ export function hostSetupSteps(input: {
   draftPercent: number | null
   idVerified: boolean
   payoutsEnabled: boolean
+  /** A Stripe account exists but payouts aren't enabled yet (onboarding started, not finished). */
+  payoutsStarted?: boolean
   /** Defaults from hasLiveListing when omitted. */
   listingState?: HostListingState
 }): { steps: HostSetupStep[]; completed: number; total: number } {
   const listingState: HostListingState = input.listingState ?? (input.hasLiveListing ? "live" : "none")
   const listingSubmitted = listingState !== "none"
   const listingDetail: Record<HostListingState, string> = {
-    live: "Your space is live.",
+    live: "Your sauna is live.",
     in_review: "Submitted. We review every listing, usually within a day, and email you when it's approved.",
     awaiting_id: "Approved. It goes live as soon as you verify your ID below.",
     changes_needed: "We couldn't approve this listing yet. Check your email for what to change, then update it.",
@@ -154,7 +156,7 @@ export function hostSetupSteps(input: {
     },
     {
       id: "listing",
-      label: listingState === "changes_needed" ? "Update your listing" : "List your space",
+      label: listingState === "changes_needed" ? "Update your listing" : "List your sauna",
       detail: listingSubmitted
         ? listingDetail[listingState]
         : input.draftPercent !== null
@@ -178,11 +180,14 @@ export function hostSetupSteps(input: {
     },
     {
       id: "payouts",
-      label: "Connect payouts",
-      detail: "Get paid out to your bank through Stripe.",
+      label: !input.payoutsEnabled && input.payoutsStarted ? "Finish payout setup" : "Connect payouts",
+      detail:
+        !input.payoutsEnabled && input.payoutsStarted
+          ? "You started Stripe setup but it isn't finished. Stripe may still need your bank or tax details."
+          : "Get paid out to your bank through Stripe.",
       done: input.payoutsEnabled,
       href: "/dashboard/account#payout-settings",
-      cta: "Connect",
+      cta: !input.payoutsEnabled && input.payoutsStarted ? "Finish" : "Connect",
     },
   ]
   return { steps, completed: steps.filter((s) => s.done).length, total: steps.length }

@@ -1995,7 +1995,7 @@ export function HostNewListingClient({
             {step === TOTAL_STEPS && !insuranceAttested && !insuranceAttestationChecked ? (
               <p className="text-sm text-[#6D5E51]">
                 Confirm the insurance attestation on this step to publish. Identity verification and payouts can be
-                completed afterward from My Spaces.
+                completed afterward from My saunas.
               </p>
             ) : null}
 

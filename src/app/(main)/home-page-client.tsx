@@ -23,6 +23,7 @@ import { isSaunasOnlyLaunch } from "@/lib/launch-config"
 import { useScrollReveal } from "@/hooks/useScrollReveal"
 import { pickPrimaryListingPhotoUrl } from "@/lib/listings/listing-photos"
 import type { HomeListingCardRow } from "@/lib/listings/home-listings"
+import { useViewerRole } from "@/hooks/useViewerRole"
 
 const VALID_EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 
@@ -46,6 +47,8 @@ type HomePageClientProps = {
 }
 
 export function HomePageClient({ initialListings, preLaunch = false, launchLabel }: HomePageClientProps) {
+  // Signed-in hosts get a way back to their dashboard instead of "Become a Host".
+  const isHost = useViewerRole() === "host"
   const [newsletterEmail, setNewsletterEmail] = useState("")
   const [newsletterStatus, setNewsletterStatus] = useState<"idle" | "loading" | "success">("idle")
   const [newsletterError, setNewsletterError] = useState<string | null>(null)
@@ -195,7 +198,9 @@ export function HomePageClient({ initialListings, preLaunch = false, launchLabel
                   <span className="hero-anim-in hero-delay-150 block">Your Personal Sauna Awaits</span>
                 </h1>
                 <p className="hero-anim-in hero-delay-600 mx-auto mt-3 text-[16px] leading-[1.6] text-white/85 [text-shadow:0_1px_12px_rgba(0,0,0,0.45)] md:text-white/65 md:[text-shadow:none] md:mx-0 md:mt-4 md:max-w-xl md:text-[18px] md:leading-[1.65]">
-                  Private home saunas, booked by the hour. Browse a space near you - or list your own and earn.
+                  {isHost
+                    ? "Welcome back. Your saunas, bookings, messages and payouts are all in your host dashboard."
+                    : "Private home saunas, booked by the hour. Browse a space near you - or list your own and earn."}
                 </p>
               </div>
             </div>
@@ -207,12 +212,25 @@ export function HomePageClient({ initialListings, preLaunch = false, launchLabel
               <div className="mx-auto w-full max-w-6xl">
                 <div className="mx-auto flex w-full flex-col items-center">
                   <div className="hero-anim-scale hero-delay-750 flex w-full flex-col gap-3.5">
-                    <Button asChild className={heroPrimaryCtaClass}>
-                      <Link href="/explore">Browse Saunas</Link>
-                    </Button>
-                    <Button asChild variant="outline" className={heroSecondaryCtaClass}>
-                      <Link href="/become-a-host">Become a Host</Link>
-                    </Button>
+                    {isHost ? (
+                      <>
+                        <Button asChild className={heroPrimaryCtaClass}>
+                          <Link href="/dashboard">Go to your dashboard</Link>
+                        </Button>
+                        <Button asChild variant="outline" className={heroSecondaryCtaClass}>
+                          <Link href="/explore">Browse Saunas</Link>
+                        </Button>
+                      </>
+                    ) : (
+                      <>
+                        <Button asChild className={heroPrimaryCtaClass}>
+                          <Link href="/explore">Browse Saunas</Link>
+                        </Button>
+                        <Button asChild variant="outline" className={heroSecondaryCtaClass}>
+                          <Link href="/become-a-host">Become a Host</Link>
+                        </Button>
+                      </>
+                    )}
                   </div>
                 </div>
               </div>
@@ -235,12 +253,25 @@ export function HomePageClient({ initialListings, preLaunch = false, launchLabel
             <div className="mx-auto w-full max-w-6xl">
               <div className="mx-auto flex w-full max-w-[680px] flex-col items-start pointer-events-auto md:mx-0">
                 <div className="hero-anim-scale hero-delay-750 flex w-auto flex-row flex-wrap gap-3">
-                  <Button asChild className={heroPrimaryCtaClass}>
-                    <Link href="/explore">Browse Saunas</Link>
-                  </Button>
-                  <Button asChild variant="outline" className={heroSecondaryCtaClass}>
-                    <Link href="/become-a-host">Become a Host</Link>
-                  </Button>
+                  {isHost ? (
+                    <>
+                      <Button asChild className={heroPrimaryCtaClass}>
+                        <Link href="/dashboard">Go to your dashboard</Link>
+                      </Button>
+                      <Button asChild variant="outline" className={heroSecondaryCtaClass}>
+                        <Link href="/explore">Browse Saunas</Link>
+                      </Button>
+                    </>
+                  ) : (
+                    <>
+                      <Button asChild className={heroPrimaryCtaClass}>
+                        <Link href="/explore">Browse Saunas</Link>
+                      </Button>
+                      <Button asChild variant="outline" className={heroSecondaryCtaClass}>
+                        <Link href="/become-a-host">Become a Host</Link>
+                      </Button>
+                    </>
+                  )}
                 </div>
               </div>
             </div>

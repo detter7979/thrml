@@ -1,7 +1,14 @@
 import { NextRequest, NextResponse } from "next/server"
 import Stripe from "stripe"
 
-import { createOnboardingLink, getAppUrl, mapAccountStatus } from "@/lib/stripe-connect"
+import {
+  createOnboardingLink,
+  ensureHostConnectAccountIsIndividual,
+  getAppUrl,
+  hostConnectBusinessProfile,
+  hostConnectIndividualPrefill,
+  mapAccountStatus,
+} from "@/lib/stripe-connect"
 import { createAdminClient } from "@/lib/supabase/admin"
 import { createClient } from "@/lib/supabase/server"
 
@@ -21,7 +28,7 @@ export async function POST(req: NextRequest) {
 
     const { data: profile, error: profileError } = await admin
       .from("profiles")
-      .select("id, stripe_account_id")
+      .select("id, stripe_account_id, first_name, last_name, full_name, phone, phone_verified")
       .eq("id", user.id)
       .single()
 
@@ -36,11 +43,13 @@ export async function POST(req: NextRequest) {
         type: "express",
         country: "US",
         email: user.email,
+        // thrml charges guests and transfers to hosts, so hosts only need `transfers`.
         capabilities: {
-          card_payments: { requested: true },
           transfers: { requested: true },
         },
         business_type: "individual",
+        business_profile: hostConnectBusinessProfile(),
+        individual: hostConnectIndividualPrefill({ ...profile, email: user.email }),
         metadata: { supabase_user_id: user.id },
       })
       accountId = account.id
@@ -53,6 +62,8 @@ export async function POST(req: NextRequest) {
       if (updateError) {
         return NextResponse.json({ error: "Failed to save Stripe account." }, { status: 500 })
       }
+    } else if (!accountId.startsWith("acct_mock_")) {
+      await ensureHostConnectAccountIsIndividual(accountId)
     }
 
     const appUrl = getAppUrl(req.nextUrl.origin)

@@ -107,7 +107,7 @@ const GUIDE_CATEGORIES: GuideCategory[] = [
       {
         question: "How do I cancel my booking?",
         answer:
-          "Go to your dashboard -> My Bookings, find the booking you want to cancel, and click Cancel Booking. If your session is more than 48 hours away you will receive a full refund minus the platform service fee. Cancellations within 48 hours are non-refundable per our cancellation policy.",
+          "Go to your dashboard -> My Bookings, find the booking you want to cancel, and click Cancel Booking. Your refund depends on the cancellation policy shown on the listing: Flexible gives a full refund (minus the service fee) up to 24 hours before, Moderate up to 48 hours, and Strict up to 72 hours. Cancelling later than that gets a 50% refund on Flexible and Moderate, and no refund on Strict. If the host cancels, you get everything back, including the service fee.",
       },
       {
         question: "I cancelled but haven't received my refund",

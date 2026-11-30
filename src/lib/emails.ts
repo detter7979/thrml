@@ -408,6 +408,7 @@ export async function sendHostNewReviewNotification(args: {
 }
 
 export async function sendHostPayoutSentEmail(args: {
+  bookingId?: string | null
   hostId: string | null
   hostEmail: string | null
   hostFirstName: string | null
@@ -436,6 +437,11 @@ export async function sendHostPayoutSentEmail(args: {
       paragraphs: [
         `Your payout of ${formatUsd(args.hostPayout)} is released to Stripe about 24 hours after the session ends, as long as no issue has been reported. Stripe then sends it to your bank, usually within 2 business days.`,
         "If a guest reports a problem, we hold the payout while we look into it and let you know. You can check payout status any time in your Stripe Express dashboard.",
+        ...(args.bookingId
+          ? [
+              `Something go wrong, like extra guests, a late finish or damage? Report it within 7 days: ${APP_URL}/report/${args.bookingId}`,
+            ]
+          : []),
       ],
       cta: { label: "View payout status", href: `${APP_URL}/dashboard/payouts` },
     },
@@ -443,6 +449,7 @@ export async function sendHostPayoutSentEmail(args: {
 }
 
 export async function sendHostPayoutNotice(args: {
+  bookingId?: string | null
   hostId: string | null
   hostEmail: string | null
   hostFirstName: string | null

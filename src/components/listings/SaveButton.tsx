@@ -139,8 +139,16 @@ export function SaveButton({
       }
     }
 
+    if (!resolvedUserId && !authResolved) {
+      // Auth state is still loading: ask directly rather than ignoring the tap.
+      const {
+        data: { user },
+      } = await supabase.auth.getUser()
+      resolvedUserId = user?.id ?? null
+      if (resolvedUserId) setUserId(resolvedUserId)
+    }
+
     if (!resolvedUserId) {
-      if (!authResolved) return
       setLoginOpen(true)
       return
     }
@@ -168,9 +176,13 @@ export function SaveButton({
           .eq("user_id", resolvedUserId)
           .eq("listing_id", listingId)
 
-    if (error) {
+    // Already saved (unique constraint): the end state is what the guest wanted.
+    const alreadySaved = next && error?.code === "23505"
+    if (error && !alreadySaved) {
+      console.error("[SaveButton] save toggle failed", { listingId, code: error.code, message: error.message })
       setSaved(previous)
       onSavedChange?.(previous)
+      showToast(next ? "Couldn't save this sauna. Please try again." : "Couldn't remove it. Please try again.")
       return
     }
 
@@ -259,6 +271,15 @@ export function SaveButton({
           </div>
         </DialogContent>
       </Dialog>
+
+      {toast ? (
+        <div
+          role="status"
+          className="fixed right-4 bottom-4 z-[70] rounded-full bg-[#1A1410] px-4 py-2 text-xs text-white shadow-lg"
+        >
+          {toast}
+        </div>
+      ) : null}
     </>
   )
 }

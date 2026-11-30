@@ -180,7 +180,7 @@ export function ThrmlEmailLayout({
 
             <Section style={styles.footer}>
               <Text style={styles.footerText}>
-                Thrml ·{" "}
+                thrml ·{" "}
                 <Link href={base} style={styles.footerLink}>
                   usethrml.com
                 </Link>

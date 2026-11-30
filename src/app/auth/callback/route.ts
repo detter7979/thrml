@@ -2,6 +2,7 @@ import { after, NextRequest, NextResponse } from "next/server"
 
 import { sendWelcomeEmailOnce } from "@/lib/emails/onboarding"
 import { isHostFunnelPath } from "@/lib/host/host-funnel"
+import { markHostIntent } from "@/lib/host/host-applications"
 import { LEGAL_VERSIONS } from "@/lib/legal-config"
 import { recordLegalAcceptance } from "@/lib/legal/record-acceptance"
 import { RETURN_TO_COOKIE, readReturnToCookie } from "@/lib/auth/return-to"
@@ -89,7 +90,24 @@ async function resolvePostAuthRedirect(request: NextRequest, requestUrl: URL, ne
     .eq("id", user.id)
     .maybeSingle()
 
-  const currentIntent = typeof profile?.ui_intent === "string" ? profile.ui_intent : null
+  let currentIntent = typeof profile?.ui_intent === "string" ? profile.ui_intent : null
+
+  // Someone we accepted as a host who signs up later (applied signed out): link the application
+  // and give them the host dashboard.
+  if (user.email && currentIntent !== "host" && currentIntent !== "both") {
+    const { data: application } = await admin
+      .from("host_applications")
+      .select("id, user_id, status")
+      .eq("email", user.email.toLowerCase())
+      .in("status", ["founding", "shortlisted"])
+      .maybeSingle()
+    if (application) {
+      await markHostIntent(admin, { userId: user.id, email: user.email })
+      if (!application.user_id) await admin.from("host_applications").update({ user_id: user.id }).eq("id", application.id)
+      currentIntent = currentIntent === "guest" ? "both" : "host"
+    }
+  }
+
   const hostProspect =
     isHostFunnelPath(next) || currentIntent === "host" || currentIntent === "both"
   if (isHostFunnelPath(next) && currentIntent !== "host" && currentIntent !== "both") {

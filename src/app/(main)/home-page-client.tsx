@@ -179,7 +179,7 @@ export function HomePageClient({ initialListings, preLaunch = false, launchLabel
 
   return (
     <div className="min-h-screen bg-warm-50">
-      <section id="home-hero" className="relative min-h-[100svh] bg-[#1A1410] md:h-[clamp(560px,76svh,780px)] md:min-h-0">
+      <section id="home-hero" className="relative min-h-[100svh] bg-[#1A1410] md:h-[82svh] md:min-h-[640px] md:max-h-[820px]">
         <div className="pointer-events-none absolute inset-0">
           <HeroVideo />
           <div
@@ -194,22 +194,25 @@ export function HomePageClient({ initialListings, preLaunch = false, launchLabel
           <div className="absolute inset-x-0 bottom-0 h-[52%] bg-gradient-to-t from-black/60 via-black/20 to-transparent" />
         </div>
 
-        <div className="relative z-20 min-h-[100svh] pointer-events-none md:h-full md:min-h-0">
-          {/* Top cluster — headline + subhead over darker forest */}
-          <div className={`absolute inset-x-0 top-[calc(5rem+10svh+env(safe-area-inset-top,0px))] text-center md:top-[calc(50%+2.5rem)] md:-translate-y-1/2 ${pageXClass}`}>
+        <div className="relative z-20 min-h-[100svh] pointer-events-none md:h-[82svh] md:min-h-[640px] md:max-h-[820px] md:grid md:grid-rows-[minmax(168px,0.9fr)_auto_minmax(144px,1.1fr)]">
+          {/* Headline block. Mobile: headline in the upper third (CTAs are in the bottom stack).
+              Desktop: headline, subhead and CTAs as one left-aligned block in the middle grid row,
+              a little above the vertical center (row 1 is the nav + 88px minimum, row 3 keeps
+              80px+ above the scroll cue). */}
+          <div className={`absolute inset-x-0 top-[calc(5rem+10svh+env(safe-area-inset-top,0px))] text-center md:static md:row-start-2 ${pageXClass}`}>
             <div className="mx-auto w-full max-w-6xl md:text-left">
               <div className="mx-auto w-full md:mx-0 md:max-w-[680px]">
-                <h1 className="font-serif text-[clamp(22px,5.85vw,44px)] font-medium leading-[1.0] tracking-tight text-[#F5EFE8] md:text-[68px] md:leading-[0.95]">
+                <h1 className="font-serif text-[clamp(22px,5.85vw,44px)] font-medium leading-[1.0] tracking-tight text-[#F5EFE8] md:text-[60px] md:leading-[1.05]">
                   <span className="hero-anim-in hero-delay-150 block">Your Personal Sauna Awaits</span>
                 </h1>
-                <p className="hero-anim-in hero-delay-600 mx-auto mt-3 text-[16px] leading-[1.6] text-white/85 [text-shadow:0_1px_12px_rgba(0,0,0,0.45)] md:text-white/65 md:[text-shadow:none] md:mx-0 md:mt-4 md:max-w-xl md:text-[18px] md:leading-[1.65]">
+                <p className="hero-anim-in hero-delay-600 mx-auto mt-3 text-[16px] leading-[1.6] text-white/85 [text-shadow:0_1px_12px_rgba(0,0,0,0.45)] md:text-white/65 md:[text-shadow:none] md:mx-0 md:mt-6 md:max-w-xl md:text-[18px] md:leading-[1.65]">
                   {isHost
                     ? "Welcome back. Manage your sauna listings, bookings and earnings, or find your next private sauna."
                     : "Private home saunas, booked by the hour. Browse a space near you - or list your own and earn."}
                 </p>
                 {/* Desktop CTAs sit right under the description so headline, copy and buttons read as one block */}
-                <div className="pointer-events-auto mt-10 hidden md:block">
-                  <div className="hero-anim-scale hero-delay-750 flex w-auto flex-row flex-wrap gap-3">
+                <div className="pointer-events-auto mt-8 hidden md:block">
+                  <div className="hero-anim-scale hero-delay-750 flex w-auto flex-row flex-nowrap gap-3">
                   {isHost ? (
                     <>
                       <Button asChild className={heroPrimaryCtaClass}>

@@ -8,7 +8,7 @@ export function HostSidebarVerification({ idVerified }: { idVerified: boolean })
   if (idVerified) {
     return (
       <div className="mt-1">
-        <VerifiedHostBadge verified size="md" showLabel />
+        <VerifiedHostBadge verified size="md" showLabel tone="accent" />
       </div>
     )
   }

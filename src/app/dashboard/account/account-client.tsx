@@ -986,8 +986,12 @@ export function AccountClient({
               <div className="rounded-xl border border-[#FDE68A] bg-[#FFFBEB] p-4">
                 <p className="text-sm font-medium text-[#92400E]">⚠️ Finish setting up your payouts</p>
                 <p className="mt-1 text-sm text-[#92400E]">
-                  Your Stripe account was created but onboarding isn&apos;t complete. Bookings will be held
+                  Your Stripe account was created but onboarding isn&apos;t complete. Your earnings are held
                   until your account is verified.
+                </p>
+                <p className="mt-2 text-xs text-[#92400E]">
+                  You don&apos;t need a business: sign up as an individual. Stripe asks for your name, date of
+                  birth, home address, the last 4 of your SSN and your bank account.
                 </p>
               </div>
               <Button className="btn-primary" onClick={continueStripeSetup} disabled={isContinuingStripe}>

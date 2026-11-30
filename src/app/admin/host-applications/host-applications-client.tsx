@@ -64,6 +64,7 @@ export function HostApplicationsClient({
   const [statusFilter, setStatusFilter] = useState<ApplicationStatus | "all">("all")
   const [busyId, setBusyId] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
+  const [notice, setNotice] = useState<string | null>(null)
   const [copied, setCopied] = useState(false)
   const [notes, setNotes] = useState<Record<string, string>>({})
 
@@ -75,18 +76,42 @@ export function HostApplicationsClient({
   }, [tab, statusFilter, owners, future])
 
   async function update(id: string, body: { status?: ApplicationStatus; admin_note?: string }) {
+    if (body.status === "founding") {
+      const row = rows.find((r) => r.id === id)
+      if (row && row.status !== "founding") {
+        const ok = window.confirm(
+          `Accept ${row.full_name ?? row.email} as a founding host? They'll get a "You're in" email with steps to list their sauna, and their account switches to the host dashboard.`
+        )
+        if (!ok) return
+      }
+    }
     setBusyId(id)
     setError(null)
+    setNotice(null)
     try {
       const res = await fetch(`/api/admin/host-applications/${id}`, {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(body),
       })
-      const payload = (await res.json().catch(() => ({}))) as { error?: string }
+      const payload = (await res.json().catch(() => ({}))) as {
+        error?: string
+        acceptanceEmailed?: boolean
+        linkedUserId?: string | null
+      }
       if (!res.ok) {
         setError(payload.error ?? "Couldn't update the application.")
         return
+      }
+      if (body.status === "founding") {
+        setNotice(
+          [
+            payload.acceptanceEmailed ? "Acceptance email sent." : "No new acceptance email (already sent before, or it failed).",
+            payload.linkedUserId
+              ? "Their account now shows the host dashboard."
+              : "They don't have an account yet; it'll switch to host when they sign up with this email.",
+          ].join(" ")
+        )
       }
       router.refresh()
     } finally {
@@ -159,6 +184,9 @@ export function HostApplicationsClient({
 
       {error ? (
         <div className="rounded-xl border border-rose-300 bg-rose-50 px-3 py-2 text-sm text-rose-700">{error}</div>
+      ) : null}
+      {notice ? (
+        <div className="rounded-xl border border-[#CDBCA8] bg-[#FCF8F3] px-3 py-2 text-sm text-[#2A2118]">{notice}</div>
       ) : null}
 
       {visible.length === 0 ? (

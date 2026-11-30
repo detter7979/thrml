@@ -69,8 +69,20 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
     .eq("id", id)
   if (updateError) return NextResponse.json({ error: updateError.message }, { status: 500 })
 
+  // A host whose application was accepted as founding gets the founding rate on plain "Approve" too.
+  let foundingApplicant = false
+  if (action === "approve" && listing.host_id) {
+    const { data: application } = await admin
+      .from("host_applications")
+      .select("id")
+      .eq("user_id", listing.host_id)
+      .eq("status", "founding")
+      .maybeSingle()
+    foundingApplicant = Boolean(application)
+  }
+
   let founding = false
-  if (action === "approve_founding" && listing.host_id) {
+  if ((action === "approve_founding" || foundingApplicant) && listing.host_id) {
     const { data: claimed, error: claimError } = await admin.rpc("claim_founding_host", { p_host: listing.host_id })
     if (claimError) console.error("[admin approval] claim_founding_host failed", claimError.message)
     founding = claimed === true

@@ -12,6 +12,8 @@ type VerifiedHostBadgeProps = {
   verified: boolean | null | undefined
   size?: "sm" | "md"
   showLabel?: boolean
+  /** "accent": green check in a slightly smaller grey bubble (host dashboard sidebar). */
+  tone?: "neutral" | "accent"
   className?: string
 }
 
@@ -19,12 +21,13 @@ export function VerifiedHostBadge({
   verified,
   size = "sm",
   showLabel = false,
+  tone = "neutral",
   className,
 }: VerifiedHostBadgeProps) {
   if (verified !== true) return null
 
-  const iconWrap =
-    size === "md" ? "size-5" : "size-3.5"
+  const accent = tone === "accent"
+  const iconWrap = size === "md" ? (accent ? "size-4" : "size-5") : "size-3.5"
   const icon =
     size === "md" ? "size-2.5" : "size-2"
   const labelClass = size === "md" ? "text-xs" : "text-[11px]"
@@ -50,7 +53,7 @@ export function VerifiedHostBadge({
               )}
               aria-hidden
             >
-              <Check className={cn(icon, "stroke-[2.5]")} />
+              <Check className={cn(icon, "stroke-[2.5]", accent && "stroke-[3] text-[#2F7A46]")} />
             </span>
             {showLabel ? (
               <span className={cn(labelClass, "font-medium tracking-wide text-[#5D4D41]")}>Verified</span>

@@ -177,3 +177,47 @@ export async function sendHostListingDecisionEmail(args: {
     },
   })
 }
+
+/**
+ * Sent once when an admin accepts an application as a founding host. Walks them through the
+ * three steps to go live. If they don't have an account yet, the button starts host signup;
+ * the application is matched to the account by this email address.
+ */
+export async function sendFoundingHostAcceptedEmail(args: {
+  to: string
+  userId: string | null
+  fullName: string | null
+  hasAccount: boolean
+  feePercent: number
+  windowDays: number
+  standardFeePercent: number
+}) {
+  const startHref = args.hasAccount
+    ? `${APP_URL}/become-a-host?resume=1`
+    : `${APP_URL}/signup?intent=host&next=${encodeURIComponent("/become-a-host?resume=1")}`
+
+  return sendThrmlLayoutEmail({
+    to: args.to,
+    userId: args.userId,
+    subject: "You're in: welcome to thrml's founding hosts",
+    layout: {
+      preview: `Your founding host rate: ${args.feePercent}% for your first ${args.windowDays} days`,
+      kicker: "Founding hosts",
+      title: `You're in, ${firstName(args.fullName)}.`,
+      paragraphs: [
+        "We loved your application. You're one of a small group of founding hosts opening thrml in Seattle.",
+        `As a thank-you, your host fee is ${args.feePercent}% instead of ${args.standardFeePercent}% for your first ${args.windowDays} days of bookings. The clock starts at your first paid booking, not today.`,
+        args.hasAccount
+          ? "Three steps to go live:"
+          : `Three steps to go live. Sign up with this email address (${args.to}) so we can match it to your application:`,
+      ],
+      listItems: [
+        "List your sauna: a few photos, your price and the hours it's free. We review every listing before it goes live, usually within a day.",
+        "Verify your ID through Stripe. It takes about two minutes, and your listing can't go live without it.",
+        "Connect payouts so your earnings go straight to your bank, about a day after each session.",
+      ],
+      cta: { label: args.hasAccount ? "List my sauna" : "Create my host account", href: startHref },
+      footnote: "Questions, or want a hand with photos or pricing? Just reply to this email.",
+    },
+  })
+}

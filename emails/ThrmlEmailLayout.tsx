@@ -26,6 +26,49 @@ export const THRML_EMAIL_COLORS = {
   white: "#FFFFFF",
 } as const
 
+/** Dark palette: warm charcoal surfaces, cream text; the orange brand band and buttons stay. */
+export const THRML_EMAIL_DARK = {
+  bg: "#14100D",
+  card: "#1E1915",
+  panel: "#2A221C",
+  border: "#3A2F27",
+  ink: "#F5EFE8",
+  text: "#D9CFC5",
+  muted: "#A8988A",
+  accent: "#E8845F",
+} as const
+
+/**
+ * Dark mode. Apple Mail, iOS Mail and Outlook for Mac follow prefers-color-scheme; Outlook.com
+ * marks dark mode with [data-ogsc]/[data-ogsb]. The Gmail apps ignore both and invert colors on
+ * their own, which turned the white wordmark and button labels brown; the gm-screen/gm-diff
+ * blend wrappers (matched only inside Gmail via "u + .body") keep that text white there.
+ */
+const D = THRML_EMAIL_DARK
+const DARK_RULES = `
+  .t-body, .t-body > table > tbody > tr > td { background: ${D.bg} !important; background-image: none !important; }
+  .t-card, .t-content { background-color: ${D.card} !important; }
+  .t-panel { background-color: ${D.panel} !important; border-color: ${D.border} !important; }
+  .t-ink { color: ${D.ink} !important; }
+  .t-text { color: ${D.text} !important; }
+  .t-muted { color: ${D.muted} !important; }
+  .t-kicker, .t-link { color: ${D.accent} !important; }
+  .t-hr { border-color: ${D.border} !important; }
+  .t-footer { background-color: ${D.bg} !important; }
+`
+export const DARK_MODE_CSS = `
+  :root { color-scheme: light dark; supported-color-schemes: light dark; }
+  @media (prefers-color-scheme: dark) {${DARK_RULES}}
+  ${DARK_RULES.trim()
+    .split("\n")
+    .map((rule) => rule.trim())
+    .filter(Boolean)
+    .map((rule) => `[data-ogsc] ${rule.replace(/, \./g, ", [data-ogsc] .")}`)
+    .join("\n  ")}
+  u + .body .gm-screen { background: #000; mix-blend-mode: screen; display: inline-block; }
+  u + .body .gm-diff { background: #000; mix-blend-mode: difference; display: inline-block; }
+`
+
 export type SummaryRow = {
   label: string
   value: string
@@ -96,29 +139,41 @@ export function ThrmlEmailLayout({
 
   return (
     <Html>
-      <Head />
+      <Head>
+        <meta name="color-scheme" content="light dark" />
+        <meta name="supported-color-schemes" content="light dark" />
+        <style>{DARK_MODE_CSS}</style>
+      </Head>
       <Preview>{preview}</Preview>
-      <Body style={styles.body}>
+      <Body className="body t-body" style={styles.body}>
         <Container style={styles.outer}>
-          <Section style={styles.card}>
+          <Section className="t-card" style={styles.card}>
             {/* Orange header band */}
             <Section style={styles.headerBand}>
               <Link href={base} style={styles.wordmarkLink}>
-                <Text style={styles.wordmarkText}>thrml</Text>
+                <Text style={styles.wordmarkText}>
+                  <span className="gm-screen">
+                    <span className="gm-diff">thrml</span>
+                  </span>
+                </Text>
               </Link>
-              <Text style={styles.tagline}>Private wellness, by the hour</Text>
+              <Text style={styles.tagline}>
+                <span className="gm-screen">
+                  <span className="gm-diff">Private wellness, by the hour</span>
+                </span>
+              </Text>
             </Section>
 
             {/* Main content */}
-            <Section style={styles.content}>
-              {kicker ? <Text style={styles.kicker}>{kicker}</Text> : null}
-              <Text style={styles.title}>{title}</Text>
-              {greeting ? <Text style={styles.greeting}>{greeting}</Text> : null}
+            <Section className="t-content" style={styles.content}>
+              {kicker ? <Text className="t-kicker" style={styles.kicker}>{kicker}</Text> : null}
+              <Text className="t-ink" style={styles.title}>{title}</Text>
+              {greeting ? <Text className="t-text" style={styles.greeting}>{greeting}</Text> : null}
 
               {hero ? (
-                <Section style={styles.heroBox}>
-                  <Text style={styles.heroHeadline}>{hero.headline}</Text>
-                  {hero.subline ? <Text style={styles.heroSubline}>{hero.subline}</Text> : null}
+                <Section className="t-panel" style={styles.heroBox}>
+                  <Text className="t-ink" style={styles.heroHeadline}>{hero.headline}</Text>
+                  {hero.subline ? <Text className="t-text" style={styles.heroSubline}>{hero.subline}</Text> : null}
                   {hero.cta ? (
                     <Section style={styles.heroCtaWrap}>
                       <Button href={hero.cta.href} style={styles.heroButton}>
@@ -130,33 +185,33 @@ export function ThrmlEmailLayout({
               ) : null}
 
               {creditHighlight ? (
-                <Section style={styles.creditBox}>
-                  <Text style={styles.creditHeadline}>{creditHighlight.headline}</Text>
+                <Section className="t-panel" style={styles.creditBox}>
+                  <Text className="t-ink" style={styles.creditHeadline}>{creditHighlight.headline}</Text>
                   {creditHighlight.subline ? (
-                    <Text style={styles.creditSubline}>{creditHighlight.subline}</Text>
+                    <Text className="t-text" style={styles.creditSubline}>{creditHighlight.subline}</Text>
                   ) : null}
                 </Section>
               ) : null}
 
               {summary && summary.length > 0 ? (
-                <Section style={styles.summaryBox}>
+                <Section className="t-panel" style={styles.summaryBox}>
                   {summary.map((row, i) => (
                     <Section key={`${row.label}-${i}`} style={i < summary.length - 1 ? styles.summaryRow : styles.summaryRowLast}>
-                      <Text style={styles.summaryLabel}>{row.label}</Text>
-                      <Text style={styles.summaryValue}>{row.value}</Text>
+                      <Text className="t-muted" style={styles.summaryLabel}>{row.label}</Text>
+                      <Text className="t-ink" style={styles.summaryValue}>{row.value}</Text>
                     </Section>
                   ))}
                 </Section>
               ) : null}
 
               {paragraphs.map((p, i) => (
-                <Text key={i} style={styles.paragraph}>
+                <Text key={i} className="t-text" style={styles.paragraph}>
                   {p}
                 </Text>
               ))}
 
               {listItems.map((item, i) => (
-                <Text key={`list-${i}`} style={styles.listItem}>
+                <Text key={`list-${i}`} className="t-text" style={styles.listItem}>
                   {i + 1}. {item}
                 </Text>
               ))}
@@ -168,33 +223,35 @@ export function ThrmlEmailLayout({
               {cta ? (
                 <Section style={styles.ctaWrap}>
                   <Button href={cta.href} style={styles.button}>
-                    {cta.label}
+                    <span className="gm-screen">
+                      <span className="gm-diff">{cta.label}</span>
+                    </span>
                   </Button>
                 </Section>
               ) : null}
 
-              {footnote ? <Text style={styles.footnote}>{footnote}</Text> : null}
+              {footnote ? <Text className="t-muted" style={styles.footnote}>{footnote}</Text> : null}
             </Section>
 
-            <Hr style={styles.hr} />
+            <Hr className="t-hr" style={styles.hr} />
 
-            <Section style={styles.footer}>
-              <Text style={styles.footerText}>
+            <Section className="t-footer" style={styles.footer}>
+              <Text className="t-muted" style={styles.footerText}>
                 thrml ·{" "}
-                <Link href={base} style={styles.footerLink}>
+                <Link href={base} className="t-link" style={styles.footerLink}>
                   usethrml.com
                 </Link>
                 {" · "}
-                <Link href={`${base}/support`} style={styles.footerLink}>
+                <Link href={`${base}/support`} className="t-link" style={styles.footerLink}>
                   Support
                 </Link>
               </Text>
-              <Text style={styles.footerMuted}>
-                <Link href={notificationsUrl} style={styles.footerMutedLink}>
+              <Text className="t-muted" style={styles.footerMuted}>
+                <Link href={notificationsUrl} className="t-muted" style={styles.footerMutedLink}>
                   Manage notifications
                 </Link>
                 {" · "}
-                <Link href="mailto:hello@usethrml.com" style={styles.footerMutedLink}>
+                <Link href="mailto:hello@usethrml.com" className="t-muted" style={styles.footerMutedLink}>
                   hello@usethrml.com
                 </Link>
               </Text>

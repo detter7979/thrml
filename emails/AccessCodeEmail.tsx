@@ -21,8 +21,8 @@ export type AccessCodeEmailProps = {
 
 export function AccessCodeEmail(props: AccessCodeEmailProps) {
   const rulesBlock = props.houseRules.map((rule, index) => (
-    <Text key={`rule-${index}`} style={ruleRow}>
-      <span style={ruleBullet}>●</span> {rule}
+    <Text key={`rule-${index}`} className="t-text" style={ruleRow}>
+      <span className="t-kicker" style={ruleBullet}>●</span> {rule}
     </Text>
   ))
 
@@ -45,28 +45,28 @@ export function AccessCodeEmail(props: AccessCodeEmailProps) {
       footnote={`Having trouble? Message ${props.hostFirstName} directly in the app.`}
     >
       {props.showAccessCode && props.accessCode ? (
-        <Section style={codeSection}>
-          <Text style={codeLabel}>Your access code</Text>
-          <Text style={codeValue}>{props.accessCode}</Text>
+        <Section className="t-panel" style={codeSection}>
+          <Text className="t-muted" style={codeLabel}>Your access code</Text>
+          <Text className="t-ink" style={codeValue}>{props.accessCode}</Text>
         </Section>
       ) : null}
 
       <Section style={instructionsSection}>
-        <Text style={codeLabel}>How to get in</Text>
-        <Text style={instructionsBody}>{props.entryInstructions}</Text>
+        <Text className="t-muted" style={codeLabel}>How to get in</Text>
+        <Text className="t-text" style={instructionsBody}>{props.entryInstructions}</Text>
       </Section>
 
       <Section style={rulesSection}>
-        <Text style={codeLabel}>House rules</Text>
+        <Text className="t-muted" style={codeLabel}>House rules</Text>
         {rulesBlock}
         {props.customRulesNote ? (
-          <Section style={customNote}>
-            <Text style={customNoteTitle}>Additional notes from your host:</Text>
-            <Text style={customNoteBody}>{props.customRulesNote}</Text>
+          <Section className="t-panel" style={customNote}>
+            <Text className="t-text" style={customNoteTitle}>Additional notes from your host:</Text>
+            <Text className="t-text" style={customNoteBody}>{props.customRulesNote}</Text>
           </Section>
         ) : null}
         {props.isDefaultRules ? (
-          <Text style={defaultRules}>Standard Thrml community rules</Text>
+          <Text className="t-muted" style={defaultRules}>Standard thrml community rules</Text>
         ) : null}
       </Section>
     </ThrmlEmailLayout>

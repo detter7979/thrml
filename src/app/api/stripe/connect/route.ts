@@ -28,7 +28,7 @@ export async function POST(req: NextRequest) {
 
     const { data: profile, error: profileError } = await admin
       .from("profiles")
-      .select("id, stripe_account_id, first_name, last_name, full_name, phone, phone_verified")
+      .select("id, stripe_account_id, first_name, last_name, full_name")
       .eq("id", user.id)
       .single()
 

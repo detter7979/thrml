@@ -179,7 +179,7 @@ export function HomePageClient({ initialListings, preLaunch = false, launchLabel
 
   return (
     <div className="min-h-screen bg-warm-50">
-      <section className="relative min-h-[100svh] bg-[#1A1410]">
+      <section id="home-hero" className="relative min-h-[100svh] bg-[#1A1410] md:h-[clamp(560px,76svh,780px)] md:min-h-0">
         <div className="pointer-events-none absolute inset-0">
           <HeroVideo />
           <div
@@ -194,9 +194,9 @@ export function HomePageClient({ initialListings, preLaunch = false, launchLabel
           <div className="absolute inset-x-0 bottom-0 h-[52%] bg-gradient-to-t from-black/60 via-black/20 to-transparent" />
         </div>
 
-        <div className="relative z-20 min-h-[100svh] pointer-events-none">
+        <div className="relative z-20 min-h-[100svh] pointer-events-none md:h-full md:min-h-0">
           {/* Top cluster — headline + subhead over darker forest */}
-          <div className={`absolute inset-x-0 top-[calc(5rem+10svh+env(safe-area-inset-top,0px))] text-center md:top-[14vh] ${pageXClass}`}>
+          <div className={`absolute inset-x-0 top-[calc(5rem+10svh+env(safe-area-inset-top,0px))] text-center md:top-[calc(50%+2.5rem)] md:-translate-y-1/2 ${pageXClass}`}>
             <div className="mx-auto w-full max-w-6xl md:text-left">
               <div className="mx-auto w-full md:mx-0 md:max-w-[680px]">
                 <h1 className="font-serif text-[clamp(22px,5.85vw,44px)] font-medium leading-[1.0] tracking-tight text-[#F5EFE8] md:text-[68px] md:leading-[0.95]">
@@ -208,7 +208,7 @@ export function HomePageClient({ initialListings, preLaunch = false, launchLabel
                     : "Private home saunas, booked by the hour. Browse a space near you - or list your own and earn."}
                 </p>
                 {/* Desktop CTAs sit right under the description so headline, copy and buttons read as one block */}
-                <div className="pointer-events-auto mt-7 hidden md:block">
+                <div className="pointer-events-auto mt-10 hidden md:block">
                   <div className="hero-anim-scale hero-delay-750 flex w-auto flex-row flex-wrap gap-3">
                   {isHost ? (
                     <>
@@ -266,7 +266,7 @@ export function HomePageClient({ initialListings, preLaunch = false, launchLabel
             </div>
             <button
               type="button"
-              onClick={() => window.scrollTo({ top: window.innerHeight - 72, behavior: "smooth" })}
+              onClick={() => window.scrollTo({ top: (document.getElementById("home-hero")?.offsetHeight ?? window.innerHeight) - 72, behavior: "smooth" })}
               aria-label="Scroll to explore saunas"
               className={`z-20 inline-flex items-center justify-center gap-1 self-center pb-[max(1.25rem,env(safe-area-inset-bottom))] text-[12px] tracking-[0.08em] text-white/85 transition-opacity duration-300 pointer-events-auto ${
                 showScrollCue ? "opacity-100" : "pointer-events-none opacity-0"
@@ -280,7 +280,7 @@ export function HomePageClient({ initialListings, preLaunch = false, launchLabel
           {/* Scroll cue — desktop only */}
           <button
             type="button"
-            onClick={() => window.scrollTo({ top: window.innerHeight - 72, behavior: "smooth" })}
+            onClick={() => window.scrollTo({ top: (document.getElementById("home-hero")?.offsetHeight ?? window.innerHeight) - 72, behavior: "smooth" })}
             aria-label="Scroll to explore saunas"
             className={`absolute bottom-[max(1.25rem,env(safe-area-inset-bottom))] left-1/2 z-20 hidden -translate-x-1/2 flex-col gap-0 text-center transition-opacity duration-300 pointer-events-auto md:bottom-6 md:flex ${
               showScrollCue ? "opacity-100" : "pointer-events-none opacity-0"

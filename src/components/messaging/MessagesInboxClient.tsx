@@ -112,7 +112,7 @@ export function MessagesInboxClient({
 
   if (loading && conversations.length === 0) {
     return (
-      <div className="grid min-h-[calc(100dvh-80px-4.25rem)] grid-cols-1 md:min-h-[calc(100dvh-80px)] lg:grid-cols-[minmax(280px,320px)_minmax(0,1fr)] xl:grid-cols-[360px_minmax(0,1fr)]">
+      <div className="grid min-h-[calc(100dvh-80px-4.25rem)] grid-cols-1 md:h-dvh md:min-h-0 lg:grid-cols-[minmax(280px,320px)_minmax(0,1fr)] xl:grid-cols-[360px_minmax(0,1fr)]">
         <ConversationListSkeleton />
         <div className="hidden bg-[#F7F3EE] lg:block">
           <MessageThreadSkeleton />
@@ -124,8 +124,8 @@ export function MessagesInboxClient({
   const threadOpen = Boolean(activeConversationId)
 
   return (
-    <div className="grid min-h-[calc(100dvh-4.5rem-4.25rem-env(safe-area-inset-bottom))] grid-cols-1 md:min-h-[calc(100dvh-80px)] lg:grid-cols-[minmax(280px,320px)_minmax(0,1fr)] xl:grid-cols-[360px_minmax(0,1fr)]">
-      <div className={threadOpen ? "hidden min-w-0 lg:block" : "min-w-0"}>
+    <div className="grid min-h-[calc(100dvh-4.5rem-4.25rem-env(safe-area-inset-bottom))] grid-cols-1 md:h-dvh md:min-h-0 lg:grid-cols-[minmax(280px,320px)_minmax(0,1fr)] xl:grid-cols-[360px_minmax(0,1fr)]">
+      <div className={threadOpen ? "hidden min-w-0 lg:block lg:h-full lg:min-h-0" : "min-w-0 md:h-full md:min-h-0"}>
         <ConversationList
           conversations={conversations}
           activeConversationId={selectedId}
@@ -133,7 +133,7 @@ export function MessagesInboxClient({
           onOpenConversation={handleOpenConversation}
         />
       </div>
-      <div className={threadOpen ? "min-w-0 bg-[#F7F3EE]" : "hidden min-w-0 bg-[#F7F3EE] lg:block"}>
+      <div className={threadOpen ? "min-w-0 bg-[#F7F3EE] md:h-full md:min-h-0" : "hidden min-w-0 bg-[#F7F3EE] lg:block lg:h-full lg:min-h-0"}>
         {loading && selectedId ? (
           <MessageThreadSkeleton />
         ) : selectedId ? (
@@ -143,8 +143,15 @@ export function MessagesInboxClient({
             canManageTemplates={canManageTemplates}
           />
         ) : (
-          <div className="flex h-full items-center justify-center text-sm text-[#7A6A5D]">
-            Select a conversation to start messaging.
+          <div className="flex h-full flex-col items-center justify-center gap-2 px-6 text-center">
+            <p className="font-serif text-2xl text-[#1A1410]">
+              {conversations.length ? "Pick a conversation" : "No messages yet"}
+            </p>
+            <p className="max-w-sm text-sm text-[#7A6A5D]">
+              {conversations.length
+                ? "Choose one on the left to read and reply."
+                : "When a guest asks about your sauna or books a session, the conversation shows up here."}
+            </p>
           </div>
         )}
       </div>

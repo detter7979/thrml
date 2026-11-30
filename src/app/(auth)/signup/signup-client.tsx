@@ -93,7 +93,7 @@ function SignupForm() {
   const [photoPreview, setPhotoPreview] = useState<string | null>(null)
   const [resendCooldown, setResendCooldown] = useState(0)
   const [signupTermsAccepted, setSignupTermsAccepted] = useState(false)
-  const [signupNewsletterOptIn, setSignupNewsletterOptIn] = useState(false)
+  const [signupNewsletterOptIn, setSignupNewsletterOptIn] = useState(true)
   const [error, setError] = useState<string | null>(null)
   const [passwordError, setPasswordError] = useState<string | null>(null)
   const [loading, setLoading] = useState(false)
@@ -271,13 +271,14 @@ function SignupForm() {
         last_name: lastName.trim(),
         ui_intent: intent,
         phone: formatPhoneNumber(phone) || null,
-        phone_verified: false,
         profile_complete: false,
         avatar_url: avatarUrl,
         newsletter_opted_in: signupNewsletterOptIn,
         newsletter_opted_in_at: signupNewsletterOptIn ? new Date().toISOString() : null,
         notification_preferences: {
           marketing_wellness_tips: signupNewsletterOptIn,
+          marketing_offers: signupNewsletterOptIn,
+          marketing_product_updates: signupNewsletterOptIn,
         },
       }
       for (let attempt = 0; attempt < 6; attempt += 1) {
@@ -473,7 +474,7 @@ function SignupForm() {
                   onCheckedChange={(checked) => setSignupNewsletterOptIn(Boolean(checked))}
                 />
                 <span className="text-[13px] leading-5 text-[#746558]">
-                  I&apos;d like to receive wellness news and updates from thrml
+                  Email me new saunas near me, offers and thrml updates. Unsubscribe anytime.
                 </span>
               </label>
             </div>

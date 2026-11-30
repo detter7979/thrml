@@ -484,8 +484,6 @@ export function AccountClient({
           notification_preferences: next,
           // Back-compat mirrors for existing downstream usage during transition.
           newsletter_opted_in: hasAnyMarketingOptIn(next),
-          offers_opted_in: next.marketing_offers,
-          product_updates_opted_in: next.marketing_product_updates,
         }),
       })
 

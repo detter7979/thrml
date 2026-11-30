@@ -64,8 +64,8 @@ export function ConversationList({
   const pageItems = filteredConversations.slice((page - 1) * pageSize, page * pageSize)
 
   return (
-    <aside className="border-r border-[#E7DED3] bg-white">
-      <div className="border-b border-[#F1E7DC] px-4 py-4">
+    <aside className="flex h-full min-h-0 flex-col border-r border-[#E7DED3] bg-white">
+      <div className="border-b border-[#F1E7DC] px-4 pt-5 pb-4 md:px-5 md:pt-6">
         <div className="flex items-center justify-between gap-2">
           <h1 className="font-serif text-3xl text-[#1A1410]">Messages</h1>
           {showTemplatesLink ? (
@@ -90,7 +90,7 @@ export function ConversationList({
           />
         </label>
       </div>
-      <div className="max-h-[calc(100dvh-180px)] overflow-y-auto">
+      <div className="max-h-[calc(100dvh-180px)] flex-1 overflow-y-auto md:max-h-none">
         {pageItems.length ? (
           pageItems.map((conversation) => {
             const name = conversation.other_party?.full_name ?? "Member"
@@ -139,9 +139,10 @@ export function ConversationList({
             )
           })
         ) : (
-          <div className="px-4 py-10 text-center text-sm text-[#7A6A5D]">No conversations yet.</div>
+          <div className="px-4 py-10 text-center text-sm text-[#7A6A5D]">No conversations yet</div>
         )}
       </div>
+      {pageCount > 1 ? (
       <div className="flex items-center justify-between border-t border-[#F1E7DC] px-4 py-2 text-xs text-[#7A6A5D]">
         <button
           type="button"
@@ -163,6 +164,7 @@ export function ConversationList({
           Next
         </button>
       </div>
+      ) : null}
     </aside>
   )
 }

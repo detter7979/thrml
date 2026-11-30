@@ -47,6 +47,10 @@ export async function PATCH(req: NextRequest) {
   const parsed = updateSchema.safeParse(await req.json().catch(() => null))
   if (!parsed.success) return NextResponse.json({ error: "Invalid profile update payload." }, { status: 400 })
   const updates: Record<string, unknown> = { ...parsed.data }
+  // Legacy fields some clients still send; these columns don't exist, and including them made the
+  // whole update fail. The values live in notification_preferences.
+  delete updates.offers_opted_in
+  delete updates.product_updates_opted_in
   if (!Object.keys(updates).length) {
     return NextResponse.json({ error: "No valid fields to update." }, { status: 400 })
   }

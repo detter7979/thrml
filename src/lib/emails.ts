@@ -6,6 +6,11 @@ import { loadBookingConfirmationExtras } from "@/lib/emails/booking-confirmation
 
 const APP_URL = THRML_APP_URL
 
+/** Hosts see bookings under My saunas; ?booking= opens that sauna's list at the booking. */
+export function hostBookingUrl(bookingId?: string | null) {
+  return `${APP_URL}/dashboard/listings${bookingId ? `?booking=${encodeURIComponent(bookingId)}` : ""}`
+}
+
 type BookingEmailPayload = {
   id: string
   guest_id?: string | null
@@ -350,7 +355,7 @@ export async function sendHostNewBookingAlert(booking: BookingConfirmedEmailPayl
       paragraphs: [
         hostAccessTimingLine(booking.listing_access_type, booking.listing_access_code_send_timing),
       ],
-      cta: { label: "View booking", href: `${APP_URL}/dashboard/bookings` },
+      cta: { label: "View booking", href: hostBookingUrl(booking.booking_id) },
     },
   })
 }
@@ -641,7 +646,7 @@ export async function sendHost24HourReminder(args: {
         { label: "Date & time", value: startLabel },
       ],
       paragraphs: [accessLine],
-      cta: { label: "View booking", href: `${APP_URL}/dashboard/bookings` },
+      cta: { label: "View booking", href: hostBookingUrl(args.bookingId) },
     },
   })
 }
@@ -681,7 +686,7 @@ export async function sendHostTwoHourReminder(args: {
         { label: "Date & time", value: when },
       ],
       paragraphs: [line],
-      cta: { label: "View booking", href: `${APP_URL}/dashboard/bookings` },
+      cta: { label: "View booking", href: hostBookingUrl(args.bookingId) },
     },
   })
 }
@@ -1028,7 +1033,7 @@ export async function sendHostOnsiteReminder(args: {
         : "Plan to be there to welcome them.",
     ],
     ctaLabel: "View booking",
-    ctaUrl: `${APP_URL}/dashboard/bookings`,
+    ctaUrl: hostBookingUrl(args.bookingId),
   })
 }
 

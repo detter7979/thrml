@@ -3,7 +3,10 @@ import { NextRequest, NextResponse } from "next/server"
 import { isAccessDetailsDue } from "@/lib/access/access-timing"
 import { sendAccessCode } from "@/lib/access/send-access-code"
 import { nextRemindersRunAt, sessionInstant } from "@/lib/session-time"
-import { sendAutomatedBookingConfirmedByHostMessage } from "@/lib/automated-messages"
+import {
+  sendAutomatedBookingConfirmedByHostMessage,
+  sendAutomatedBookingConfirmedMessage,
+} from "@/lib/automated-messages"
 import { requireAuth } from "@/lib/auth-check"
 import {
   sendGuestBookingConfirmedEmail,
@@ -41,7 +44,7 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<Para
   const { data: booking, error: bookingError } = await admin
     .from("bookings")
     .select(
-      "id, listing_id, guest_id, host_id, status, stripe_payment_intent_id, confirmation_deadline, host_payout, total_charged, session_date, start_time, end_time, duration_hours, guest_count, access_code"
+      "id, listing_id, guest_id, host_id, status, stripe_payment_intent_id, confirmation_deadline, host_payout, total_charged, session_date, start_time, end_time, duration_hours, guest_count, access_code, automated_messages_sent"
     )
     .eq("id", id)
     .maybeSingle()
@@ -181,15 +184,32 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<Para
     }
   }
 
-  const { error: updateError } = await admin
+  // Capturing fires payment_intent.succeeded, and the webhook sends confirmation emails for any
+  // booking whose tags don't say they went out. Claim the tags in the same update that confirms, so
+  // the guest gets one confirmation, not one from here and one from the webhook.
+  const confirmedTags = Array.from(
+    new Set([
+      ...((booking.automated_messages_sent as string[] | null) ?? []),
+      "booking_confirmed_message",
+      "booking_confirmed_host_email",
+      "booking_confirmed_guest_email",
+    ])
+  )
+  const { data: confirmedRows, error: updateError } = await admin
     .from("bookings")
     .update({
       status: "confirmed",
       host_actioned_at: new Date().toISOString(),
+      automated_messages_sent: confirmedTags,
     })
     .eq("id", booking.id)
     .eq("status", "pending_host")
+    .select("id")
   if (updateError) return NextResponse.json({ error: updateError.message }, { status: 500 })
+  if (!confirmedRows?.length) {
+    // The webhook got there first and already confirmed and notified.
+    return NextResponse.json({ status: "confirmed" })
+  }
 
   await admin.from("booked_slots").update({ status: "confirmed" }).eq("booking_id", booking.id)
 
@@ -197,6 +217,18 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<Para
   const guestEmail = guestAuthUser.data.user?.email ?? null
   const listingAccessType = (listingRecord as Record<string, unknown>).access_type ?? null
   const shouldIncludeCode = isCodeAccessType(listingAccessType) && Boolean(booking.access_code)
+
+  // The host's welcome message goes in first so the guest's confirmation email can quote it.
+  try {
+    await sendAutomatedBookingConfirmedMessage({
+      bookingId: booking.id,
+      listingId: booking.listing_id,
+      guestId: booking.guest_id,
+      hostId,
+    })
+  } catch (messageError) {
+    console.error("[bookings/confirm] welcome message failed", messageError)
+  }
 
   try {
     await Promise.all([

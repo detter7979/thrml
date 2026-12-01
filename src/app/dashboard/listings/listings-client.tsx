@@ -215,6 +215,25 @@ export function DashboardListingsClient({
     Record<string, GuestReviewSuccess>
   >({})
   const [toastMessage, setToastMessage] = useState<string | null>(null)
+  const [highlightedBookingId, setHighlightedBookingId] = useState<string | null>(null)
+
+  // Host emails link here with ?booking=<id>: open that sauna's bookings and point at the booking.
+  useEffect(() => {
+    const bookingId = searchParams.get("booking") ?? searchParams.get("highlight")
+    if (!bookingId) return
+    for (const listing of listings) {
+      const upcoming = listing.upcoming_bookings.some((item) => item.id === bookingId)
+      const recent = !upcoming && listing.recent_bookings.some((item) => item.id === bookingId)
+      if (!upcoming && !recent) continue
+      setExpandedListingId(listing.id)
+      setActiveTabs((current) => ({ ...current, [listing.id]: upcoming ? "upcoming" : "recent" }))
+      setHighlightedBookingId(bookingId)
+      window.setTimeout(() => {
+        document.getElementById(`host-booking-${bookingId}`)?.scrollIntoView({ behavior: "smooth", block: "start" })
+      }, 150)
+      break
+    }
+  }, [listings, searchParams])
 
   useEffect(() => {
     const toast = searchParams.get("toast")
@@ -836,7 +855,13 @@ export function DashboardListingsClient({
                           const showAccessCode =
                             booking.status === "confirmed" && isCodeAccessType(listing.access_type)
                           return (
-                            <div key={booking.id} className="max-w-full overflow-hidden rounded-lg border border-[#E9DFD3] bg-white p-3 box-border">
+                            <div
+                              key={booking.id}
+                              id={`host-booking-${booking.id}`}
+                              className={`box-border max-w-full scroll-mt-24 overflow-hidden rounded-lg border bg-white p-3 ${
+                                highlightedBookingId === booking.id ? "border-[#C75B3A] ring-2 ring-[#C75B3A]/20" : "border-[#E9DFD3]"
+                              }`}
+                            >
                               <div className="flex flex-col gap-3 md:flex-row md:items-start md:justify-between">
                                 <div className={`min-w-0 max-w-full flex-1 ${showAccessCode ? "flex min-h-[74px] flex-col justify-between" : ""}`}>
                                   <div>
@@ -1041,7 +1066,10 @@ export function DashboardListingsClient({
                           return (
                             <div
                               key={booking.id}
-                              className="max-w-full overflow-hidden rounded-lg border border-[#E9DFD3] bg-white p-3 box-border"
+                              id={`host-booking-${booking.id}`}
+                              className={`box-border max-w-full scroll-mt-24 overflow-hidden rounded-lg border bg-white p-3 ${
+                                highlightedBookingId === booking.id ? "border-[#C75B3A] ring-2 ring-[#C75B3A]/20" : "border-[#E9DFD3]"
+                              }`}
                             >
                               <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
                                 <div className="min-w-0 flex-1">

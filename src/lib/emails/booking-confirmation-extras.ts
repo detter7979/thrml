@@ -1,4 +1,5 @@
 import { listingCoverPhotoForEmail } from "@/lib/emails/listing-photo"
+import { conversationIdForBooking } from "@/lib/messaging/conversations"
 import { createAdminClient } from "@/lib/supabase/admin"
 
 export type BookingConfirmationExtras = {
@@ -27,18 +28,18 @@ export async function loadBookingConfirmationExtras(
       resolvedListingId = (booking?.listing_id as string | null) ?? null
     }
 
-    const [photoUrl, { data: conversation }] = await Promise.all([
+    const [photoUrl, conversationId] = await Promise.all([
       listingCoverPhotoForEmail(resolvedListingId),
-      admin.from("conversations").select("id").eq("booking_id", bookingId).maybeSingle(),
+      conversationIdForBooking(admin, bookingId),
     ])
 
     let hostNote: string | null = null
-    const conversationId = (conversation?.id as string | undefined) ?? null
     if (conversationId) {
       const { data: message } = await admin
         .from("messages")
         .select("body")
         .eq("conversation_id", conversationId)
+        .eq("booking_id", bookingId)
         .eq("message_type", "automated_booking_confirmed")
         .maybeSingle()
       const body = typeof message?.body === "string" ? message.body.trim() : ""

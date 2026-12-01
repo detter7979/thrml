@@ -6,6 +6,8 @@ import {
   PUBLIC_PROFILE_NAME_AVATAR_COLUMNS,
   PUBLIC_PROFILES_TABLE,
 } from "@/lib/supabase/public-profiles"
+import { getOrCreateConversation } from "@/lib/messaging/conversations"
+import { createAdminClient } from "@/lib/supabase/admin"
 import { createClient } from "@/lib/supabase/server"
 import { restrictedResponseIfBanned } from "@/lib/account-restrictions"
 
@@ -178,19 +180,6 @@ export async function POST(req: Request) {
   if (!parsed.success) return NextResponse.json({ error: "Missing bookingId" }, { status: 400 })
   const bookingId = parsed.data.bookingId
 
-  const { data: existing } = await supabase
-    .from("conversations")
-    .select("id, guest_id, host_id")
-    .eq("booking_id", bookingId)
-    .maybeSingle()
-
-  if (existing) {
-    if (existing.guest_id !== user.id && existing.host_id !== user.id) {
-      return NextResponse.json({ error: "Forbidden" }, { status: 403 })
-    }
-    return NextResponse.json({ conversation: existing })
-  }
-
   const { data: booking, error: bookingError } = await supabase
     .from("bookings")
     .select("id, listing_id, guest_id, host_id")
@@ -203,18 +192,21 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: "Forbidden" }, { status: 403 })
   }
 
-  const { data, error } = await supabase
-    .from("conversations")
-    .insert({
-      booking_id: booking.id,
-      listing_id: booking.listing_id,
-      guest_id: booking.guest_id,
-      host_id: booking.host_id,
-      last_message_at: new Date().toISOString(),
+  // One thread per guest and host: messaging about this booking opens their shared thread.
+  try {
+    const conversationId = await getOrCreateConversation(createAdminClient(), {
+      guestId: booking.guest_id as string,
+      hostId: booking.host_id as string,
+      listingId: booking.listing_id as string,
+      bookingId: booking.id as string,
     })
-    .select("id, guest_id, host_id")
-    .single()
-
-  if (error) return NextResponse.json({ error: error.message }, { status: 500 })
-  return NextResponse.json({ conversation: data }, { status: 201 })
+    return NextResponse.json({
+      conversation: { id: conversationId, guest_id: booking.guest_id, host_id: booking.host_id },
+    })
+  } catch (error) {
+    return NextResponse.json(
+      { error: error instanceof Error ? error.message : "Unable to open conversation" },
+      { status: 500 }
+    )
+  }
 }

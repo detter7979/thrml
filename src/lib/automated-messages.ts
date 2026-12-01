@@ -1,4 +1,5 @@
 import { isDueBeforeNextRun, sessionInstant } from "@/lib/session-time"
+import { getOrCreateConversation } from "@/lib/messaging/conversations"
 import { createAdminClient } from "@/lib/supabase/admin"
 import { sendThrmlLayoutEmail, THRML_APP_URL } from "@/lib/emails/transactional-send"
 
@@ -155,29 +156,12 @@ export async function getOrCreateConversationForBooking(booking: {
   guest_id: string
   host_id: string
 }) {
-  const supabase = createAdminClient()
-  const { data: existing } = await supabase
-    .from("conversations")
-    .select("id")
-    .eq("booking_id", booking.id)
-    .maybeSingle()
-
-  if (existing?.id) return existing.id as string
-
-  const { data, error } = await supabase
-    .from("conversations")
-    .insert({
-      booking_id: booking.id,
-      listing_id: booking.listing_id,
-      guest_id: booking.guest_id,
-      host_id: booking.host_id,
-      last_message_at: new Date().toISOString(),
-    })
-    .select("id")
-    .single()
-
-  if (error) throw new Error(error.message)
-  return data.id as string
+  return getOrCreateConversation(createAdminClient(), {
+    guestId: booking.guest_id,
+    hostId: booking.host_id,
+    listingId: booking.listing_id,
+    bookingId: booking.id,
+  })
 }
 
 export async function sendAutomatedBookingConfirmedMessage(params: {
@@ -198,6 +182,7 @@ export async function sendAutomatedBookingConfirmedMessage(params: {
     .from("messages")
     .select("id")
     .eq("conversation_id", conversationId)
+    .eq("booking_id", params.bookingId)
     .eq("message_type", "automated_booking_confirmed")
     .maybeSingle()
 
@@ -246,6 +231,7 @@ export async function sendAutomatedBookingConfirmedMessage(params: {
 
   const { error: messageError } = await supabase.from("messages").insert({
     conversation_id: conversationId,
+    booking_id: params.bookingId,
     sender_id: params.hostId,
     body,
     content: body,
@@ -278,6 +264,7 @@ async function sendAutomatedSystemMessage(params: {
     .from("messages")
     .select("id")
     .eq("conversation_id", conversationId)
+    .eq("booking_id", params.bookingId)
     .eq("message_type", params.messageType)
     .maybeSingle()
 
@@ -285,6 +272,7 @@ async function sendAutomatedSystemMessage(params: {
 
   const { error: messageError } = await supabase.from("messages").insert({
     conversation_id: conversationId,
+    booking_id: params.bookingId,
     // Keep sender_id valid for existing FK constraints while rendering as automated system copy.
     sender_id: params.hostId,
     body: params.body,
@@ -428,7 +416,7 @@ export async function processScheduledMessages() {
   const listingIds = Array.from(new Set(bookings.map((item) => item.listing_id)))
   const guestIds = Array.from(new Set(bookings.map((item) => item.guest_id)))
 
-  const [{ data: templatesRaw }, { data: listingsRaw }, { data: guestsRaw }, { data: hostsRaw }, { data: conversationsRaw }] =
+  const [{ data: templatesRaw }, { data: listingsRaw }, { data: guestsRaw }, { data: hostsRaw }] =
     await Promise.all([
       supabase
         .from("message_templates")
@@ -437,14 +425,14 @@ export async function processScheduledMessages() {
       supabase.from("listings").select("id, title, location_address, access_type").in("id", listingIds),
       supabase.from("profiles").select("id, full_name").in("id", guestIds),
       supabase.from("profiles").select("id, full_name").in("id", hostIds),
-      supabase.from("conversations").select("id, booking_id").in("booking_id", bookings.map((b) => b.id)),
     ])
 
   const templates = (templatesRaw ?? []) as MessageTemplateRow[]
   const listingMap = new Map((listingsRaw ?? []).map((row) => [row.id as string, row as ListingRow]))
   const guestMap = new Map((guestsRaw ?? []).map((row) => [row.id as string, row as ProfileRow]))
   const hostMap = new Map((hostsRaw ?? []).map((row) => [row.id as string, row as ProfileRow]))
-  const conversationByBooking = new Map((conversationsRaw ?? []).map((row) => [row.booking_id as string, row.id as string]))
+  // One thread per guest and host; resolved (and created if needed) per booking below.
+  const conversationByBooking = new Map<string, string>()
   const guestEmailMap = new Map<string, string>()
   for (const guestId of guestIds) {
     const { data } = await supabase.auth.admin.getUserById(guestId)
@@ -529,6 +517,7 @@ export async function processScheduledMessages() {
       const messageType = `automated_${templateType.type}`
       const { error: messageError } = await supabase.from("messages").insert({
         conversation_id: conversationId,
+        booking_id: booking.id,
         sender_id: booking.host_id,
         body,
         content: body,

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest"
 
-import { computeRefund, getPolicyTimeline } from "@/lib/cancellations"
+import { computeRefund, getPolicyTimeline, serializePolicyReminder } from "@/lib/cancellations"
 import { CANCELLATION_POLICIES } from "@/lib/constants/cancellation-policies"
 import { sessionInstant } from "@/lib/session-time"
 
@@ -64,5 +64,24 @@ describe("computeRefund no-shows", () => {
   it("gives no refund once the session has started", () => {
     const result = computeRefund({ cancelledBy: "guest", policy: "flexible", sessionStart: startIn(-1), now, ...booking })
     expect(result.refundAmount).toBe(0)
+  })
+})
+
+describe("serializePolicyReminder", () => {
+  const start = new Date("2026-12-02T20:00:00Z")
+
+  it("states the cutoff rule when the session is outside the window", () => {
+    expect(serializePolicyReminder("Moderate", start, 72)).toMatch(/^Cancel 48 hours before/)
+  })
+
+  it("states the partial refund inside the window instead of 'full refund'", () => {
+    const text = serializePolicyReminder("Moderate", start, 24)
+    expect(text).toMatch(/less than 48 hours away/)
+    expect(text).toMatch(/50% refund/)
+    expect(text).not.toMatch(/full refund/)
+  })
+
+  it("states no refund for Strict inside the window", () => {
+    expect(serializePolicyReminder("Strict", start, 10)).toMatch(/no refund/)
   })
 })

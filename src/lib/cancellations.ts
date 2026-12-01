@@ -159,10 +159,29 @@ export function formatMoney(amount: number) {
   }).format(amount)
 }
 
-export function serializePolicyReminder(policy: ListingCancellationPolicy, sessionStart: Date | null) {
+/**
+ * The policy line under the refund amount on the cancel screen. Inside the full-refund window it
+ * says what this cancellation gets instead of repeating the "cancel 48 hours before" rule, which
+ * read as "you'll get a full refund" after a guest had moved their session closer.
+ */
+export function serializePolicyReminder(
+  policy: ListingCancellationPolicy,
+  sessionStart: Date | null,
+  hoursUntilSession?: number | null
+) {
   const timeline = getPolicyTimeline(policy)
   const dateLabel = sessionStart
     ? formatSessionDateTime(sessionStart, { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" })
     : "your scheduled time"
+  const insideWindow =
+    typeof hoursUntilSession === "number" && hoursUntilSession < timeline.fullRefundCutoffHours
+  if (insideWindow) {
+    const share = LATE_REFUND_SHARE[policy]
+    const outcome =
+      share > 0
+        ? `a ${Math.round(share * 100)}% refund, minus the service fee`
+        : "no refund"
+    return `Your session (${dateLabel}) is less than ${timeline.fullRefundCutoffHours} hours away, so the ${policy} policy gives ${outcome}. Rescheduling doesn't reset this window.`
+  }
   return `Cancel ${timeline.fullRefundCutoffHours} hours before your session (${dateLabel}) for a full refund, minus the service fee.`
 }

@@ -40,6 +40,7 @@ type RefundPreviewResponse = {
   platform_fee: number
   policy_name: string
   policy_reminder: string
+  policy_applied?: string
   hours_until_session: number | null
 }
 
@@ -205,7 +206,9 @@ export function CancelModal({ booking, userRole, onConfirm }: CancelModalProps) 
             >
               <p>
                 {refundAmount > 0
-                  ? `You'll receive ${formatMoney(refundAmount)} back to your original payment method within 5-10 business days.`
+                  ? preview.policy_applied?.endsWith("_partial_refund")
+                    ? `Partial refund: you'll receive ${formatMoney(refundAmount)} back to your original payment method within 5-10 business days.`
+                    : `You'll receive ${formatMoney(refundAmount)} back to your original payment method within 5-10 business days.`
                   : `This booking is non-refundable based on the host's ${preview.policy_name} cancellation policy.`}
               </p>
               <p className="mt-1 text-xs text-[#6C5B4F]">

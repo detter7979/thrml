@@ -1,3 +1,4 @@
+import { getOrCreateConversation } from "@/lib/messaging/conversations"
 import { render } from "@react-email/render"
 
 import AccessCodeEmail from "../../../emails/AccessCodeEmail"
@@ -91,29 +92,12 @@ async function ensureConversationId(params: {
   guestId: string
   hostId: string
 }) {
-  const admin = createAdminClient()
-  const { data: existing } = await admin
-    .from("conversations")
-    .select("id")
-    .eq("booking_id", params.bookingId)
-    .maybeSingle()
-
-  if (existing?.id) return existing.id as string
-
-  const { data, error } = await admin
-    .from("conversations")
-    .insert({
-      booking_id: params.bookingId,
-      listing_id: params.listingId,
-      guest_id: params.guestId,
-      host_id: params.hostId,
-      last_message_at: new Date().toISOString(),
-    })
-    .select("id")
-    .single()
-
-  if (error) throw new Error(error.message)
-  return data.id as string
+  return getOrCreateConversation(createAdminClient(), {
+    guestId: params.guestId,
+    hostId: params.hostId,
+    listingId: params.listingId,
+    bookingId: params.bookingId,
+  })
 }
 
 export async function sendAccessCode(
@@ -282,6 +266,7 @@ export async function sendAccessCode(
         body: messageParts,
         content: messageParts,
         message_type: "automated_access_instructions",
+        booking_id: booking.id,
         is_automated: true,
       }
       const insertAttempt = await admin.from("messages").insert(baseMessage)
@@ -292,6 +277,7 @@ export async function sendAccessCode(
           body: `[System] ${messageParts}`,
           content: `[System] ${messageParts}`,
           message_type: "automated_access_instructions",
+          booking_id: booking.id,
         })
         if (fallbackAttempt.error) {
           return { sent: false, error: fallbackAttempt.error.message }

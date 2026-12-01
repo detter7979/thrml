@@ -154,13 +154,9 @@ export async function GET(req: NextRequest) {
       bookings.length
         ? supabase
             .from("conversations")
-            .select("id, booking_id")
-            .in(
-              "booking_id",
-              bookings
-                .map((row) => (typeof row.id === "string" ? row.id : null))
-                .filter((value): value is string => Boolean(value))
-            )
+            .select("id, host_id, last_message_at")
+            .eq("guest_id", session.user.id)
+            .order("last_message_at", { ascending: false, nullsFirst: false })
         : Promise.resolve({ data: [] as Record<string, unknown>[] }),
       loadListings(),
     ])
@@ -221,12 +217,14 @@ export async function GET(req: NextRequest) {
       },
     ])
   )
-  const conversationMap = new Map(
-    ((conversationsData ?? []) as Record<string, unknown>[]).map((row) => [
-      typeof row.booking_id === "string" ? row.booking_id : "",
-      typeof row.id === "string" ? row.id : "",
-    ])
-  )
+  // One thread per guest and host, so a booking's thread is the one with its host.
+  const conversationByHost = new Map<string, string>()
+  for (const row of (conversationsData ?? []) as Record<string, unknown>[]) {
+    const hostKey = typeof row.host_id === "string" ? row.host_id : null
+    if (hostKey && typeof row.id === "string" && !conversationByHost.has(hostKey)) {
+      conversationByHost.set(hostKey, row.id)
+    }
+  }
 
   const reviewMap = new Map<string, { id: string; rating: number; comment: string | null; created_at: string | null }>()
   for (const row of (reviewsData ?? []) as Record<string, unknown>[]) {
@@ -304,7 +302,7 @@ export async function GET(req: NextRequest) {
         typeof booking.host_actioned_at === "string" ? booking.host_actioned_at : null,
       created_at: typeof booking.created_at === "string" ? booking.created_at : null,
       updated_at: typeof booking.updated_at === "string" ? booking.updated_at : null,
-      conversation_id: typeof booking.id === "string" ? conversationMap.get(booking.id) ?? null : null,
+      conversation_id: hostId ? conversationByHost.get(hostId) ?? null : null,
       listings: listingForBooking(listingId ? listingMap.get(listingId) ?? null : null, booking.status),
       host: hostId ? hostMap.get(hostId) ?? null : null,
       review: typeof booking.id === "string" ? reviewMap.get(booking.id) ?? null : null,

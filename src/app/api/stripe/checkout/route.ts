@@ -149,16 +149,22 @@ async function hasOverlappingBooking(params: {
   const { supabase, listingId, sessionDate, startTime, endTime } = params
   const { data, error } = await supabase
     .from("bookings")
-    .select("id")
+    .select("id, status, created_at")
     .eq("listing_id", listingId)
     .eq("session_date", sessionDate)
     .in("status", ["pending_host", "pending", "confirmed", "completed"])
     .lt("start_time", endTime)
     .gt("end_time", startTime)
-    .limit(1)
+    .limit(10)
 
   if (error) return false
-  return Boolean((data ?? []).length)
+  // An unpaid checkout ("pending") only holds the time for 15 minutes, same as its booked slot.
+  const holdCutoff = Date.now() - 15 * 60 * 1000
+  return (data ?? []).some((row) => {
+    if (row.status !== "pending") return true
+    const created = typeof row.created_at === "string" ? new Date(row.created_at).getTime() : NaN
+    return !Number.isFinite(created) || created >= holdCutoff
+  })
 }
 
 function parseIsoDate(value: string) {

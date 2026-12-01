@@ -600,74 +600,20 @@ function BookingWidget({
     }
     const sessionDate = toDateInputValue(selectedDate)
     const loadBooked = async () => {
-      const direct = await supabase
-        .from("booked_slots")
-        .select("start_time, end_time, status, created_at")
-        .eq("listing_id", listingId)
-        .eq("session_date", sessionDate)
-      console.log("[booked_slots][raw direct rows]", {
-        listingId,
-        sessionDate,
-        error: direct.error?.message ?? null,
-        count: Array.isArray(direct.data) ? direct.data.length : 0,
-        rows: direct.data,
-      })
-
-      if (!direct.error && Array.isArray(direct.data)) {
-        const staleCutoffMs = Date.now() - 15 * 60 * 1000
-        const normalizedDirect = direct.data.filter(
-          (row): row is { start_time: string; end_time: string; status: string | null; created_at: string | null } =>
-            typeof row.start_time === "string" && typeof row.end_time === "string"
-        ).filter((row) => {
-          const status = typeof row.status === "string" ? row.status : "confirmed"
-          if (status === "confirmed") return true
-          if (status !== "pending_payment") return false
-          if (typeof row.created_at !== "string") return true
-          const createdMs = new Date(row.created_at).getTime()
-          return Number.isFinite(createdMs) && createdMs >= staleCutoffMs
-        })
-        console.log("[booked_slots][normalized direct rows]", {
-          listingId,
-          sessionDate,
-          count: normalizedDirect.length,
-          rows: normalizedDirect,
-        })
-        setBookedSlots(normalizedDirect)
-        return
-      }
-
-      const fallback = await supabase
-        .from("bookings")
-        .select("start_time, end_time")
-        .eq("listing_id", listingId)
-        .eq("session_date", sessionDate)
-        .in("status", ["pending_host", "pending", "confirmed", "completed"])
-      console.log("[booked_slots][fallback bookings rows]", {
-        listingId,
-        sessionDate,
-        error: fallback.error?.message ?? null,
-        count: Array.isArray(fallback.data) ? fallback.data.length : 0,
-        rows: fallback.data,
-      })
-
-      if (!fallback.error && Array.isArray(fallback.data)) {
-        const normalizedFallback = fallback.data.filter(
-          (row): row is { start_time: string; end_time: string } =>
-            typeof row.start_time === "string" && typeof row.end_time === "string"
+      try {
+        const response = await fetch(
+          `/api/listings/${listingId}/booked-slots?date=${encodeURIComponent(sessionDate)}`,
+          { cache: "no-store" }
         )
-        console.log("[booked_slots][normalized fallback rows]", {
-          listingId,
-          sessionDate,
-          count: normalizedFallback.length,
-          rows: normalizedFallback,
-        })
-        setBookedSlots(
-          normalizedFallback
-        )
+        if (!response.ok) return
+        const payload = (await response.json()) as { slots?: Array<{ start_time: string; end_time: string }> }
+        setBookedSlots(Array.isArray(payload.slots) ? payload.slots : [])
+      } catch {
+        // Keep the last known state; checkout still rejects a taken slot.
       }
     }
     void loadBooked()
-  }, [listingId, selectedDate, supabase])
+  }, [listingId, selectedDate])
 
   const slotStates = useMemo(() => {
     if (!selectedDate) return []

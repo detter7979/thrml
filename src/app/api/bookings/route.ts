@@ -11,9 +11,9 @@ import {
 
 type BookingRow = Record<string, unknown>
 const LISTING_SAFE_FIELDS =
-  "id, title, service_type, sauna_type, location, location_address, city, state, country, lat, lng, access_type, access_instructions, access_code_send_timing, onsite_contact_name, onsite_contact_phone"
+  "id, title, service_type, sauna_type, location, location_address, city, state, location_city, location_state, country, lat, lng, access_type, access_instructions, access_code_send_timing, onsite_contact_name, onsite_contact_phone"
 const LISTING_SAFE_FIELDS_FALLBACK =
-  "id, title, service_type, sauna_type, location, location_address, city, state, country, lat, lng"
+  "id, title, service_type, sauna_type, location, location_address, city, state, location_city, location_state, country, lat, lng"
 const BOOKING_SELECT_CANDIDATES = [
   "id, listing_id, host_id, guest_id, session_date, start_time, end_time, duration_hours, guest_count, status, subtotal, service_fee, total_charged, price_per_person, access_code, access_code_sent_at, waiver_version, waiver_accepted_at, refund_amount, refund_status, refunded_amount, refunded_at, review_submitted, confirmation_deadline, host_decline_reason, host_actioned_at, created_at, updated_at",
   "id, listing_id, host_id, guest_id, session_date, start_time, end_time, duration_hours, guest_count, status, subtotal, service_fee, total_charged, price_per_person, access_code, access_code_sent_at, refund_amount, refund_status, refunded_amount, refunded_at, review_submitted, confirmation_deadline, host_decline_reason, host_actioned_at, created_at, updated_at",
@@ -72,6 +72,19 @@ export async function GET(req: NextRequest) {
   const { data: bookingRows, error } = await loadBookings()
   if (error) return NextResponse.json({ error }, { status: 500 })
   let bookings = bookingRows as BookingRow[]
+
+  // Checkouts the guest never paid for are cancelled by the expire-booked-slots cron. They were
+  // never bookings from the guest's point of view, so leave them out of the list entirely.
+  {
+    const { data: abandoned } = await createAdminClient()
+      .from("bookings")
+      .select("id")
+      .eq("guest_id", session.user.id)
+      .eq("status", "cancelled")
+      .eq("cancellation_reason", "Payment was not completed")
+    const hidden = new Set((abandoned ?? []).map((row) => row.id as string))
+    if (hidden.size) bookings = bookings.filter((booking) => !hidden.has(booking.id as string))
+  }
   const now = new Date()
   const toComplete = bookings.filter((booking) => shouldMarkBookingCompleted(booking, now))
   const completedIds = toComplete
@@ -101,12 +114,16 @@ export async function GET(req: NextRequest) {
     new Set(bookings.map((row) => (typeof row.host_id === "string" ? row.host_id : null)).filter(Boolean))
   ) as string[]
 
+  // Address, access and on-site contact columns aren't readable by signed-in users (column grants),
+  // so read listings with the admin client and only pass those fields through for bookings that are
+  // confirmed or completed (see `listingForBooking` below).
+  const listingReader = createAdminClient()
   const loadListings = async () => {
     if (!listingIds.length) return [] as Record<string, unknown>[]
-    const withAccess = await supabase.from("listings").select(LISTING_SAFE_FIELDS).in("id", listingIds)
+    const withAccess = await listingReader.from("listings").select(LISTING_SAFE_FIELDS).in("id", listingIds)
     if (!withAccess.error) return (withAccess.data ?? []) as Record<string, unknown>[]
     if (!isMissingColumnError(withAccess.error.message)) return [] as Record<string, unknown>[]
-    const fallback = await supabase.from("listings").select(LISTING_SAFE_FIELDS_FALLBACK).in("id", listingIds)
+    const fallback = await listingReader.from("listings").select(LISTING_SAFE_FIELDS_FALLBACK).in("id", listingIds)
     if (!fallback.error) return (fallback.data ?? []) as Record<string, unknown>[]
     return [] as Record<string, unknown>[]
   }
@@ -161,7 +178,7 @@ export async function GET(req: NextRequest) {
       const fallbackLocation =
         typeof row.location === "string"
           ? row.location
-          : [row.city, row.state, row.country]
+          : [row.city ?? row.location_city, row.state ?? row.location_state]
               .filter((part): part is string => typeof part === "string" && part.length > 0)
               .join(", ")
       return [
@@ -173,8 +190,9 @@ export async function GET(req: NextRequest) {
           sauna_type: typeof row.sauna_type === "string" ? row.sauna_type : null,
           location: fallbackLocation || "Location shared after booking",
           location_address: typeof row.location_address === "string" ? row.location_address : null,
-          city: typeof row.city === "string" ? row.city : null,
-          state: typeof row.state === "string" ? row.state : null,
+          city: typeof row.city === "string" ? row.city : typeof row.location_city === "string" ? row.location_city : null,
+          state:
+            typeof row.state === "string" ? row.state : typeof row.location_state === "string" ? row.location_state : null,
           country: typeof row.country === "string" ? row.country : null,
           lat: typeof row.lat === "number" ? row.lat : null,
           lng: typeof row.lng === "number" ? row.lng : null,
@@ -221,6 +239,23 @@ export async function GET(req: NextRequest) {
     })
   }
 
+  type ListingSummary = NonNullable<ReturnType<typeof listingMap.get>>
+  const listingForBooking = (listing: ListingSummary | null, status: unknown): ListingSummary | null => {
+    if (!listing) return null
+    if (status === "confirmed" || status === "completed") return listing
+    const area = [listing.city, listing.state].filter(Boolean).join(", ")
+    return {
+      ...listing,
+      location: area || "Location shared after booking",
+      location_address: null,
+      lat: null,
+      lng: null,
+      access_instructions: null,
+      onsite_contact_name: null,
+      onsite_contact_phone: null,
+    }
+  }
+
   const payload = bookings.map((booking) => {
     const listingId = typeof booking.listing_id === "string" ? booking.listing_id : null
     const hostId = typeof booking.host_id === "string" ? booking.host_id : null
@@ -264,7 +299,7 @@ export async function GET(req: NextRequest) {
       created_at: typeof booking.created_at === "string" ? booking.created_at : null,
       updated_at: typeof booking.updated_at === "string" ? booking.updated_at : null,
       conversation_id: typeof booking.id === "string" ? conversationMap.get(booking.id) ?? null : null,
-      listings: listingId ? listingMap.get(listingId) ?? null : null,
+      listings: listingForBooking(listingId ? listingMap.get(listingId) ?? null : null, booking.status),
       host: hostId ? hostMap.get(hostId) ?? null : null,
       review: typeof booking.id === "string" ? reviewMap.get(booking.id) ?? null : null,
     }

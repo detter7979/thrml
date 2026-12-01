@@ -600,6 +600,20 @@ export async function POST(req: NextRequest) {
         .maybeSingle()
 
       if (booking?.id && booking.status === "pending_host" && booking.guest_id && booking.host_id && booking.listing_id) {
+        // The card is authorized, so hold the slot while the host decides. Left as pending_payment it
+        // expired after 15 minutes and the time showed as open again. Decline, expiry and cancel
+        // delete the slot.
+        const { error: holdError } = await supabase
+          .from("booked_slots")
+          .update({ status: "confirmed" })
+          .eq("booking_id", booking.id)
+          .in("status", ["pending_payment", "expired"])
+        if (holdError) {
+          console.error("[stripe/webhook] Could not hold slot for booking request", {
+            bookingId: booking.id,
+            error: holdError.message,
+          })
+        }
         const tags = new Set(booking.automated_messages_sent ?? [])
         if (!tags.has("request_to_book_notified")) {
           const confirmationDeadline =

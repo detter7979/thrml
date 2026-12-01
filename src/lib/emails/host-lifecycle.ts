@@ -153,6 +153,7 @@ async function sendFirstListingLiveEmail(args: {
     subject: `${title} is live on Thrml 🎉`,
     layout: {
       preview: "Your first listing is live — here's what happens next",
+      art: "intro",
       kicker: "Listing live",
       title: "Your space is officially bookable.",
       greeting: `Hi ${firstName(args.profile.full_name)},`,

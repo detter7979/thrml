@@ -323,6 +323,7 @@ export async function sendGuestBookingConfirmation(booking: BookingConfirmedEmai
     preferenceKey: "new_booking",
     layout: {
       preview: `You're booked — ${title}`,
+      art: "experience",
       kicker: "Booking confirmed",
       title: "Your booking is confirmed.",
       summary: [

@@ -46,14 +46,24 @@ export function showAppTabBar(pathname: string): boolean {
   return true
 }
 
-export type AppTabId = "explore" | "today" | "wishlists" | "bookings" | "listings" | "inbox" | "profile"
+export type AppTabId =
+  | "explore"
+  | "today"
+  | "wishlists"
+  | "bookings"
+  | "listings"
+  | "earnings"
+  | "inbox"
+  | "profile"
 
 export function tabsForMode(mode: AppMode): Array<{ id: AppTabId; href: string; label: string }> {
   if (mode === "hosting") {
     return [
       { id: "today", href: "/dashboard", label: "Today" },
+      // Guests' bookings of a host's saunas live under each sauna in Listings. A "Bookings" tab
+      // here opened /dashboard/bookings, which is the host's own trips as a guest.
       { id: "listings", href: "/dashboard/listings", label: "Listings" },
-      { id: "bookings", href: "/dashboard/bookings", label: "Bookings" },
+      { id: "earnings", href: "/dashboard/earnings", label: "Earnings" },
       { id: "inbox", href: "/dashboard/messages", label: "Inbox" },
       { id: "profile", href: "/dashboard/account", label: "Profile" },
     ]
@@ -86,12 +96,12 @@ export function isAppTabActive(pathname: string, id: AppTabId): boolean {
     return pathname.startsWith("/dashboard/listings") || pathname.startsWith("/dashboard/host")
   }
   if (id === "bookings") return pathname.startsWith("/dashboard/bookings")
+  if (id === "earnings") return pathname.startsWith("/dashboard/earnings") || pathname.startsWith("/dashboard/host/earnings")
   if (id === "wishlists") return pathname.startsWith("/dashboard/saved")
   if (id === "profile") {
     return (
       pathname.startsWith("/dashboard/account") ||
       pathname.startsWith("/dashboard/profile") ||
-      pathname.startsWith("/dashboard/earnings") ||
       pathname.startsWith("/dashboard/host/templates") ||
       pathname.startsWith("/settings")
     )

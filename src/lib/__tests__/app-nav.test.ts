@@ -50,7 +50,7 @@ describe("app tab bar", () => {
     expect(tabsForMode("hosting").map((tab) => tab.label)).toEqual([
       "Today",
       "Listings",
-      "Bookings",
+      "Earnings",
       "Inbox",
       "Profile",
     ])
@@ -65,12 +65,13 @@ describe("app tab bar", () => {
     expect(isAppTabActive("/dashboard/bookings", "bookings")).toBe(true)
     expect(isAppTabActive("/dashboard", "today")).toBe(true)
     expect(isAppTabActive("/dashboard/account", "profile")).toBe(true)
-    expect(isAppTabActive("/dashboard/earnings", "profile")).toBe(true)
     expect(isAppTabActive("/dashboard/host/templates", "profile")).toBe(true)
     expect(isAppTabActive("/dashboard/host/templates", "listings")).toBe(false)
     expect(isAppTabActive("/dashboard/bookings", "inbox")).toBe(false)
     expect(isAppTabActive("/dashboard", "profile")).toBe(false)
     expect(isAppTabActive("/dashboard/listings", "today")).toBe(false)
+    expect(isAppTabActive("/dashboard/earnings", "earnings")).toBe(true)
+    expect(isAppTabActive("/dashboard/earnings", "profile")).toBe(false)
   })
 })
 

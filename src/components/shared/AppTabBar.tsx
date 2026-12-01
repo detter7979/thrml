@@ -3,7 +3,7 @@
 import Link from "next/link"
 import { usePathname } from "next/navigation"
 import { useEffect, useState } from "react"
-import { CalendarDays, Compass, Heart, Home, MessageCircle, Sparkles, UserRound } from "lucide-react"
+import { CalendarDays, Compass, Heart, Home, Landmark, MessageCircle, Sparkles, UserRound } from "lucide-react"
 
 import {
   APP_MODE_EVENT,
@@ -22,6 +22,7 @@ const ICONS = {
   wishlists: Heart,
   bookings: CalendarDays,
   listings: Sparkles,
+  earnings: Landmark,
   inbox: MessageCircle,
   profile: UserRound,
 } as const

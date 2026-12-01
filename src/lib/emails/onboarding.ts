@@ -22,6 +22,7 @@ export async function sendHostWelcomeEmail(args: {
     preferenceKey: "new_booking",
     layout: {
       preview: "Welcome to thrml — let's get your space live",
+      art: "choose",
       kicker: "Welcome",
       title: `Welcome to thrml, ${name}.`,
       paragraphs: [
@@ -55,6 +56,7 @@ export async function sendGuestWelcomeEmail(args: {
     preferenceKey: "new_booking",
     layout: {
       preview: "Private saunas near you, bookable by the hour",
+      art: "intro",
       kicker: "Welcome",
       title: `Welcome to thrml, ${name}.`,
       paragraphs: [

@@ -5,6 +5,7 @@ import {
   Head,
   Hr,
   Html,
+  Img,
   Link,
   Preview,
   Section,
@@ -24,7 +25,19 @@ export const THRML_EMAIL_COLORS = {
   muted: "#7A6355",
   border: "#EDE8E2",
   white: "#FFFFFF",
+  /** Onboarding-style tokens: eyebrow, outlined cards, ink buttons. */
+  eyebrow: "#A8472B",
+  line: "#DDD4C8",
+  text: "#5A4A3F",
 } as const
+
+/** Header art: the app's onboarding illustrations, exported as JPEGs on a cream ground. */
+export type EmailArt = "intro" | "experience" | "choose"
+const ART: Record<EmailArt, { file: string; width: number; height: number; alt: string }> = {
+  intro: { file: "email-art-intro.jpg", width: 1120, height: 747, alt: "A home with a backyard sauna" },
+  experience: { file: "email-art-experience.jpg", width: 1120, height: 747, alt: "A booked session beside a glowing sauna" },
+  choose: { file: "email-art-choose.jpg", width: 1120, height: 563, alt: "A sauna beside a home" },
+}
 
 /** Dark palette: warm charcoal surfaces, cream text; the orange brand band and buttons stay. */
 export const THRML_EMAIL_DARK = {
@@ -47,7 +60,7 @@ export const THRML_EMAIL_DARK = {
 const D = THRML_EMAIL_DARK
 const DARK_RULES = `
   .t-body, .t-body > table > tbody > tr > td { background: ${D.bg} !important; background-image: none !important; }
-  .t-card, .t-content { background-color: ${D.card} !important; }
+  .t-card, .t-content { background-color: ${D.bg} !important; }
   .t-panel { background-color: ${D.panel} !important; border-color: ${D.border} !important; }
   .t-ink { color: ${D.ink} !important; }
   .t-text { color: ${D.text} !important; }
@@ -55,6 +68,9 @@ const DARK_RULES = `
   .t-kicker, .t-link { color: ${D.accent} !important; }
   .t-hr { border-color: ${D.border} !important; }
   .t-footer { background-color: ${D.bg} !important; }
+  .t-art { background-color: #F7F3EE !important; }
+  .t-btn { background-color: ${D.ink} !important; color: ${D.bg} !important; }
+  .t-btn-label { color: ${D.bg} !important; }
 `
 export const DARK_MODE_CSS = `
   :root { color-scheme: light dark; supported-color-schemes: light dark; }
@@ -110,6 +126,8 @@ export type ThrmlEmailLayoutProps = {
   /** Extra footer lines (unsubscribe, etc.) */
   footerExtra?: React.ReactNode
   appUrl?: string
+  /** Optional onboarding illustration above the content (welcomes, confirmations, milestones). */
+  art?: EmailArt
 }
 
 function resolveAppUrl(appUrl?: string) {
@@ -133,6 +151,7 @@ export function ThrmlEmailLayout({
   footnote,
   footerExtra,
   appUrl,
+  art,
 }: ThrmlEmailLayoutProps) {
   const base = resolveAppUrl(appUrl)
   const notificationsUrl = `${base}/dashboard/account#notifications`
@@ -148,21 +167,27 @@ export function ThrmlEmailLayout({
       <Body className="body t-body" style={styles.body}>
         <Container style={styles.outer}>
           <Section className="t-card" style={styles.card}>
-            {/* Orange header band */}
-            <Section style={styles.headerBand}>
+            {/* Wordmark on cream, like the app's onboarding screens */}
+            <Section className="t-content" style={styles.header}>
               <Link href={base} style={styles.wordmarkLink}>
-                <Text style={styles.wordmarkText}>
-                  <span className="gm-screen">
-                    <span className="gm-diff">thrml</span>
-                  </span>
+                <Text className="t-ink" style={styles.wordmarkText}>
+                  thrml
                 </Text>
               </Link>
-              <Text style={styles.tagline}>
-                <span className="gm-screen">
-                  <span className="gm-diff">Private wellness, by the hour</span>
-                </span>
-              </Text>
             </Section>
+
+            {art ? (
+              <Section className="t-content" style={styles.artWrap}>
+                <Section className="t-art" style={styles.artFrame}>
+                  <Img
+                    src={`${base}/email/${ART[art].file}`}
+                    width="100%"
+                    alt={ART[art].alt}
+                    style={styles.artImg}
+                  />
+                </Section>
+              </Section>
+            ) : null}
 
             {/* Main content */}
             <Section className="t-content" style={styles.content}>
@@ -176,8 +201,8 @@ export function ThrmlEmailLayout({
                   {hero.subline ? <Text className="t-text" style={styles.heroSubline}>{hero.subline}</Text> : null}
                   {hero.cta ? (
                     <Section style={styles.heroCtaWrap}>
-                      <Button href={hero.cta.href} style={styles.heroButton}>
-                        {hero.cta.label}
+                      <Button href={hero.cta.href} className="t-btn" style={styles.heroButton}>
+                        <span className="t-btn-label">{hero.cta.label}</span>
                       </Button>
                     </Section>
                   ) : null}
@@ -222,10 +247,8 @@ export function ThrmlEmailLayout({
 
               {cta ? (
                 <Section style={styles.ctaWrap}>
-                  <Button href={cta.href} style={styles.button}>
-                    <span className="gm-screen">
-                      <span className="gm-diff">{cta.label}</span>
-                    </span>
+                  <Button href={cta.href} className="t-btn" style={styles.button}>
+                    <span className="t-btn-label">{cta.label}</span>
                   </Button>
                 </Section>
               ) : null}
@@ -264,144 +287,153 @@ export function ThrmlEmailLayout({
   )
 }
 
+const SERIF = 'Georgia, "Times New Roman", "DM Serif Display", serif'
+
 const styles = {
   body: {
     margin: 0,
-    padding: 0,
-    backgroundColor: THRML_EMAIL_COLORS.cream,
-    background: `linear-gradient(180deg, ${THRML_EMAIL_COLORS.orangeLight} 0%, ${THRML_EMAIL_COLORS.cream} 42%, ${THRML_EMAIL_COLORS.warmBg} 100%)`,
+    padding: "24px 0",
+    backgroundColor: THRML_EMAIL_COLORS.warmBg,
     fontFamily:
       'ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif',
   },
   outer: {
-    maxWidth: "600px",
+    maxWidth: "560px",
     width: "100%",
     margin: "0 auto",
   },
   card: {
-    backgroundColor: THRML_EMAIL_COLORS.white,
-    borderRadius: 0,
+    backgroundColor: THRML_EMAIL_COLORS.warmBg,
     overflow: "hidden" as const,
     border: "none",
   },
-  headerBand: {
-    backgroundColor: THRML_EMAIL_COLORS.orange,
-    padding: "28px 28px 24px",
+  header: {
+    padding: "8px 28px 4px",
+    backgroundColor: THRML_EMAIL_COLORS.warmBg,
   },
   wordmarkLink: {
     display: "block",
-    margin: "0 0 8px",
     textDecoration: "none",
   },
   wordmarkText: {
     margin: 0,
-    fontFamily: 'Georgia, "Times New Roman", "DM Serif Display", serif',
-    fontSize: "30px",
-    lineHeight: "1.15",
-    fontWeight: 400,
-    color: "#F5EFE8",
-    letterSpacing: "-0.025em",
-    textTransform: "lowercase" as const,
-  },
-  tagline: {
-    margin: 0,
-    fontSize: "13px",
-    lineHeight: "1.45",
-    color: "rgba(255, 255, 255, 0.88)",
-    fontWeight: 500,
-    letterSpacing: "0.02em",
-  },
-  content: {
-    padding: "28px 28px 8px",
-    backgroundColor: THRML_EMAIL_COLORS.white,
-  },
-  kicker: {
-    margin: "0 0 10px",
-    fontSize: "11px",
-    fontWeight: 700,
-    letterSpacing: "0.14em",
-    textTransform: "uppercase" as const,
-    color: THRML_EMAIL_COLORS.orange,
-  },
-  title: {
-    margin: "0 0 16px",
-    fontFamily: 'Georgia, "Times New Roman", "DM Serif Display", serif',
-    fontSize: "26px",
-    lineHeight: "1.28",
+    fontFamily: SERIF,
+    fontSize: "28px",
+    lineHeight: "1.2",
     fontWeight: 400,
     color: THRML_EMAIL_COLORS.ink,
+    letterSpacing: "-0.01em",
+    textTransform: "lowercase" as const,
+  },
+  artWrap: {
+    padding: "12px 12px 0",
+    backgroundColor: THRML_EMAIL_COLORS.warmBg,
+  },
+  artFrame: {
+    backgroundColor: THRML_EMAIL_COLORS.warmBg,
+    borderRadius: "20px",
+    overflow: "hidden" as const,
+  },
+  artImg: {
+    display: "block",
+    width: "100%",
+    height: "auto",
+    border: 0,
+  },
+  content: {
+    padding: "24px 28px 8px",
+    backgroundColor: THRML_EMAIL_COLORS.warmBg,
+  },
+  kicker: {
+    margin: "0 0 12px",
+    fontSize: "12px",
+    fontWeight: 500,
+    letterSpacing: "0.16em",
+    textTransform: "uppercase" as const,
+    color: THRML_EMAIL_COLORS.eyebrow,
+  },
+  title: {
+    margin: "0 0 18px",
+    fontFamily: SERIF,
+    fontSize: "32px",
+    lineHeight: "1.1",
+    fontWeight: 400,
+    color: THRML_EMAIL_COLORS.ink,
+    letterSpacing: "-0.01em",
   },
   greeting: {
-    margin: "0 0 18px",
+    margin: "0 0 16px",
     fontSize: "16px",
     lineHeight: "1.6",
-    color: THRML_EMAIL_COLORS.body,
+    color: THRML_EMAIL_COLORS.text,
   },
   heroBox: {
-    margin: "0 0 24px",
-    padding: "32px 26px",
-    backgroundColor: THRML_EMAIL_COLORS.orange,
-    textAlign: "center" as const,
+    margin: "4px 0 24px",
+    padding: "28px 24px",
+    backgroundColor: THRML_EMAIL_COLORS.white,
+    border: `1px solid ${THRML_EMAIL_COLORS.line}`,
+    borderRadius: "20px",
+    textAlign: "left" as const,
   },
   heroHeadline: {
-    margin: "0 0 10px",
-    fontFamily: 'Georgia, "Times New Roman", "DM Serif Display", serif',
-    fontSize: "36px",
+    margin: "0 0 8px",
+    fontFamily: SERIF,
+    fontSize: "28px",
     lineHeight: "1.15",
     fontWeight: 400,
-    color: THRML_EMAIL_COLORS.white,
-    letterSpacing: "-0.01em",
+    color: THRML_EMAIL_COLORS.ink,
   },
   heroSubline: {
     margin: "0 0 4px",
     fontSize: "15px",
     lineHeight: "1.6",
-    color: "rgba(255, 255, 255, 0.92)",
+    color: THRML_EMAIL_COLORS.text,
   },
   heroCtaWrap: {
-    margin: "18px 0 0",
+    margin: "16px 0 0",
   },
   heroButton: {
-    backgroundColor: THRML_EMAIL_COLORS.white,
-    color: THRML_EMAIL_COLORS.orange,
+    backgroundColor: THRML_EMAIL_COLORS.ink,
+    color: THRML_EMAIL_COLORS.warmBg,
     fontSize: "15px",
-    fontWeight: 700,
-    padding: "14px 30px",
+    fontWeight: 500,
+    padding: "14px 28px",
     borderRadius: "999px",
     textDecoration: "none",
   },
   creditBox: {
-    margin: "0 0 20px",
+    margin: "4px 0 22px",
     padding: "20px 22px",
-    backgroundColor: THRML_EMAIL_COLORS.cream,
-    border: `1px solid ${THRML_EMAIL_COLORS.orangeLight}`,
-    borderLeft: `4px solid ${THRML_EMAIL_COLORS.orange}`,
+    backgroundColor: THRML_EMAIL_COLORS.white,
+    border: `1px solid ${THRML_EMAIL_COLORS.line}`,
+    borderRadius: "16px",
   },
   creditHeadline: {
     margin: "0 0 6px",
-    fontFamily: 'Georgia, "Times New Roman", "DM Serif Display", serif',
-    fontSize: "28px",
-    lineHeight: "1.2",
-    color: THRML_EMAIL_COLORS.ink,
+    fontFamily: SERIF,
+    fontSize: "30px",
+    lineHeight: "1.15",
+    color: THRML_EMAIL_COLORS.orange,
   },
   creditSubline: {
     margin: 0,
     fontSize: "14px",
     lineHeight: "1.55",
-    color: THRML_EMAIL_COLORS.body,
+    color: THRML_EMAIL_COLORS.text,
   },
   summaryBox: {
-    margin: "0 0 20px",
+    margin: "4px 0 22px",
     padding: "18px 20px",
-    backgroundColor: THRML_EMAIL_COLORS.cream,
-    borderRadius: 0,
-    border: `1px solid ${THRML_EMAIL_COLORS.orangeLight}`,
+    backgroundColor: THRML_EMAIL_COLORS.white,
+    borderRadius: "16px",
+    border: `1px solid ${THRML_EMAIL_COLORS.line}`,
   },
   listItem: {
     margin: "0 0 10px",
-    fontSize: "15px",
-    lineHeight: "1.65",
-    color: THRML_EMAIL_COLORS.body,
+    paddingLeft: "2px",
+    fontSize: "16px",
+    lineHeight: "1.6",
+    color: THRML_EMAIL_COLORS.text,
   },
   summaryRow: {
     marginBottom: "14px",
@@ -412,33 +444,33 @@ const styles = {
   summaryLabel: {
     margin: "0 0 4px",
     fontSize: "11px",
-    fontWeight: 700,
-    letterSpacing: "0.08em",
+    fontWeight: 500,
+    letterSpacing: "0.14em",
     textTransform: "uppercase" as const,
     color: THRML_EMAIL_COLORS.muted,
   },
   summaryValue: {
     margin: 0,
-    fontSize: "15px",
+    fontSize: "16px",
     lineHeight: "1.5",
     color: THRML_EMAIL_COLORS.ink,
     fontWeight: 500,
   },
   paragraph: {
     margin: "0 0 14px",
-    fontSize: "15px",
-    lineHeight: "1.65",
-    color: THRML_EMAIL_COLORS.body,
+    fontSize: "16px",
+    lineHeight: "1.6",
+    color: THRML_EMAIL_COLORS.text,
   },
   ctaWrap: {
-    margin: "8px 0 4px",
+    margin: "14px 0 6px",
   },
   button: {
-    backgroundColor: THRML_EMAIL_COLORS.orange,
-    color: THRML_EMAIL_COLORS.white,
+    backgroundColor: THRML_EMAIL_COLORS.ink,
+    color: THRML_EMAIL_COLORS.warmBg,
     fontSize: "15px",
-    fontWeight: 700,
-    padding: "14px 28px",
+    fontWeight: 500,
+    padding: "16px 32px",
     borderRadius: "999px",
     textDecoration: "none",
   },
@@ -449,22 +481,23 @@ const styles = {
     color: THRML_EMAIL_COLORS.muted,
   },
   hr: {
-    borderColor: THRML_EMAIL_COLORS.border,
+    borderColor: THRML_EMAIL_COLORS.line,
     borderWidth: "1px 0 0",
-    margin: "0",
+    margin: "20px 28px 0",
+    width: "auto",
   },
   footer: {
-    padding: "18px 28px 24px",
-    backgroundColor: THRML_EMAIL_COLORS.cream,
+    padding: "16px 28px 24px",
+    backgroundColor: THRML_EMAIL_COLORS.warmBg,
   },
   footerText: {
-    margin: "0 0 8px",
+    margin: "0 0 6px",
     fontSize: "12px",
     lineHeight: "1.6",
     color: THRML_EMAIL_COLORS.muted,
   },
   footerLink: {
-    color: THRML_EMAIL_COLORS.orange,
+    color: THRML_EMAIL_COLORS.muted,
     textDecoration: "underline",
   },
   footerMuted: {

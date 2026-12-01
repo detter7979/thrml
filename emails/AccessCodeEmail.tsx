@@ -76,8 +76,9 @@ export function AccessCodeEmail(props: AccessCodeEmailProps) {
 const codeSection = {
   margin: "0 0 20px",
   padding: "16px 18px",
-  backgroundColor: THRML_EMAIL_COLORS.cream,
-  border: `1px solid ${THRML_EMAIL_COLORS.orangeLight}`,
+  backgroundColor: THRML_EMAIL_COLORS.white,
+  border: `1px solid ${THRML_EMAIL_COLORS.line}`,
+  borderRadius: "16px",
 }
 
 const codeLabel = {
@@ -127,8 +128,9 @@ const ruleBullet = {
 const customNote = {
   marginTop: "12px",
   padding: "12px 14px",
-  backgroundColor: THRML_EMAIL_COLORS.cream,
-  border: `1px solid ${THRML_EMAIL_COLORS.orangeLight}`,
+  backgroundColor: THRML_EMAIL_COLORS.white,
+  border: `1px solid ${THRML_EMAIL_COLORS.line}`,
+  borderRadius: "16px",
 }
 
 const customNoteTitle = {

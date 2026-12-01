@@ -202,6 +202,7 @@ export async function sendFoundingHostAcceptedEmail(args: {
     subject: "You're in: welcome to thrml's founding hosts",
     layout: {
       preview: `Your founding host rate: ${args.feePercent}% for your first ${args.windowDays} days`,
+      art: "choose",
       kicker: "Founding hosts",
       title: `You're in, ${firstName(args.fullName)}.`,
       paragraphs: [

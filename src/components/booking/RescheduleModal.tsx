@@ -68,6 +68,7 @@ export function RescheduleModal({
   const [submitting, setSubmitting] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [reason, setReason] = useState("")
+  const [requestSent, setRequestSent] = useState(false)
 
   const minDate = useMemo(() => defaultDateIso(), [])
   const maxDate = useMemo(() => {
@@ -82,6 +83,7 @@ export function RescheduleModal({
     setSelected(null)
     setError(null)
     setReason("")
+    setRequestSent(false)
   }, [open, currentSessionDate])
 
   useEffect(() => {
@@ -136,9 +138,18 @@ export function RescheduleModal({
           reason: reason.trim() || undefined,
         }),
       })
-      const payload = (await response.json().catch(() => null)) as { error?: string } | null
+      const payload = (await response.json().catch(() => null)) as {
+        error?: string
+        pendingApproval?: boolean
+      } | null
       if (!response.ok) {
         throw new Error(payload?.error ?? "Unable to reschedule")
+      }
+      if (payload?.pendingApproval) {
+        // Request-to-book sauna: the host has to approve. Say so before closing.
+        setRequestSent(true)
+        await onRescheduled?.()
+        return
       }
       setOpen(false)
       await onRescheduled?.()
@@ -159,11 +170,32 @@ export function RescheduleModal({
         )}
       </DialogTrigger>
       <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-md">
+        {requestSent ? (
+          <>
+            <DialogHeader>
+              <DialogTitle>Request sent</DialogTitle>
+              <DialogDescription>
+                This host approves changes, so we&apos;ve asked them about your new time and are holding it for you.
+                Your booking keeps its current time until they approve, and we&apos;ll email you when they answer.
+              </DialogDescription>
+            </DialogHeader>
+            <DialogFooter>
+              <Button
+                type="button"
+                onClick={() => setOpen(false)}
+                className="rounded-xl bg-[#C75B3A] text-white hover:bg-[#b44f31]"
+              >
+                Done
+              </Button>
+            </DialogFooter>
+          </>
+        ) : (
+        <>
         <DialogHeader>
           <DialogTitle>Reschedule session</DialogTitle>
           <DialogDescription>
             Pick a new time for <span className="font-medium text-[#1A1410]">{listingTitle}</span>. Same duration and
-            price — no extra charge.
+            price, no extra charge.
           </DialogDescription>
         </DialogHeader>
 
@@ -255,6 +287,8 @@ export function RescheduleModal({
             )}
           </Button>
         </DialogFooter>
+        </>
+        )}
       </DialogContent>
     </Dialog>
   )

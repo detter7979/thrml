@@ -3,6 +3,7 @@ import { NextRequest, NextResponse } from "next/server"
 import { shouldMarkBookingCompleted } from "@/lib/booking-session"
 import { requireAuth } from "@/lib/auth-check"
 import { rateLimit } from "@/lib/rate-limit"
+import { loadPendingRescheduleRequests } from "@/lib/bookings/reschedule-requests"
 import { createAdminClient } from "@/lib/supabase/admin"
 import {
   PUBLIC_PROFILE_NAME_AVATAR_COLUMNS,
@@ -256,6 +257,11 @@ export async function GET(req: NextRequest) {
     }
   }
 
+  const pendingReschedules = await loadPendingRescheduleRequests(
+    listingReader,
+    bookings.map((row) => row.id).filter((value): value is string => typeof value === "string")
+  )
+
   const payload = bookings.map((booking) => {
     const listingId = typeof booking.listing_id === "string" ? booking.listing_id : null
     const hostId = typeof booking.host_id === "string" ? booking.host_id : null
@@ -302,6 +308,7 @@ export async function GET(req: NextRequest) {
       listings: listingForBooking(listingId ? listingMap.get(listingId) ?? null : null, booking.status),
       host: hostId ? hostMap.get(hostId) ?? null : null,
       review: typeof booking.id === "string" ? reviewMap.get(booking.id) ?? null : null,
+      pending_reschedule: typeof booking.id === "string" ? pendingReschedules.get(booking.id) ?? null : null,
     }
   })
 

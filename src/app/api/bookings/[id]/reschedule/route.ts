@@ -108,5 +108,8 @@ export async function POST(req: NextRequest, { params }: { params: Promise<Param
     return NextResponse.json({ error: result.error }, { status: result.status })
   }
 
+  if (result.request) {
+    return NextResponse.json({ pendingApproval: true, request: result.request }, { status: 202 })
+  }
   return NextResponse.json({ booking: result.booking })
 }

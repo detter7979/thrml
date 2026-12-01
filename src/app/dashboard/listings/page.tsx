@@ -10,6 +10,7 @@ import {
   PUBLIC_PROFILE_NAME_AVATAR_COLUMNS,
   PUBLIC_PROFILES_TABLE,
 } from "@/lib/supabase/public-profiles"
+import { loadPendingRescheduleRequests, type RescheduleRequestSummary } from "@/lib/bookings/reschedule-requests"
 import { createAdminClient } from "@/lib/supabase/admin"
 import { createClient } from "@/lib/supabase/server"
 import { normalizeApprovalStatus } from "@/lib/host/listing-approval"
@@ -124,6 +125,10 @@ export default async function DashboardListingsPage({
     return [] as Record<string, unknown>[]
   }
   const bookingRows = await loadBookingRows()
+  const pendingReschedules = await loadPendingRescheduleRequests(
+    createAdminClient(),
+    bookingRows.map((row) => row.id).filter((value): value is string => typeof value === "string")
+  )
 
   const RECENT_BOOKING_SELECT_CANDIDATES = [
     "id, listing_id, session_date, start_time, end_time, duration_hours, guest_count, status, guest_id, host_review_submitted",
@@ -256,6 +261,7 @@ export default async function DashboardListingsPage({
     waiver_accepted_at: string | null
     access_code_sent_at: string | null
     host_review_submitted: boolean
+    pending_reschedule: RescheduleRequestSummary | null
     guest_review: {
       id: string
       rating_overall: number
@@ -292,6 +298,7 @@ export default async function DashboardListingsPage({
       waiver_accepted_at: typeof row.waiver_accepted_at === "string" ? row.waiver_accepted_at : null,
       access_code_sent_at: typeof row.access_code_sent_at === "string" ? row.access_code_sent_at : null,
       host_review_submitted: Boolean(row.host_review_submitted) || Boolean(guestReview),
+      pending_reschedule: pendingReschedules.get(id) ?? null,
       guest_review: guestReview,
     }
   }

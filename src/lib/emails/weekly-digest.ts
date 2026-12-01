@@ -2,6 +2,8 @@ import type { SupabaseClient } from "@supabase/supabase-js"
 
 import { formatMoney } from "@/lib/cancellations"
 import { renderThrmlEmail, buildPlainText } from "@/lib/emails/render-layout"
+import { guestBookingsOpen } from "@/lib/host/host-funnel"
+import { guestLaunchLabel } from "@/lib/launch-config"
 import { getServiceLabel } from "@/lib/feeds/get-listings-for-feed"
 import { listingPhotoThumbnailUrl } from "@/lib/listings/thumbnail-url"
 
@@ -229,34 +231,31 @@ function renderListingCardHtml(supabase: SupabaseClient, row: DigestListingRow):
   const price = escapeHtml(listingPriceLabel(row))
   const rating = ratingLine(row)
   const ratingHtml = rating
-    ? `<span style="color:#5B4A40;font-size:13px;">${escapeHtml(rating)}</span>`
+    ? `<span style="color:#7A6355;font-size:13px;font-weight:400;">${escapeHtml(rating)}</span>`
     : ""
-  const instant =
-    row.instant_book === true
-      ? `<span style="display:inline-block;margin-left:8px;padding:2px 8px;border-radius:999px;background:#E8F5E9;color:#1B5E20;font-size:11px;font-weight:700;letter-spacing:0.02em;">Instant book</span>`
-      : ""
+  const instant = row.instant_book === true ? ` &middot; Instant book` : ""
   const imgUrl = bestPhotoUrl(supabase, row)
   const imageBlock = imgUrl
     ? `<a href="${url}" style="text-decoration:none;color:inherit;display:block;line-height:0;font-size:0;">
-        <img src="${escapeHtml(imgUrl)}" alt="" width="532" height="332" style="display:block;width:100%;max-width:532px;height:332px;border:0;background:#E9DED4;" />
+        <img src="${escapeHtml(imgUrl)}" alt="" width="504" height="314" style="display:block;width:100%;max-width:504px;height:auto;border:0;background:#E9DED4;" />
       </a>`
-      : `<a href="${url}" style="display:block;text-decoration:none;background:linear-gradient(145deg,#3D2E26,#1A1410);height:332px;line-height:332px;font-size:0;">&nbsp;</a>`
+      : `<a href="${url}" style="display:block;text-decoration:none;background:#EDE8E2;height:240px;line-height:240px;font-size:0;">&nbsp;</a>`
 
   return `
-  <table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%" style="margin:0 0 18px;border-collapse:collapse;border:1px solid #FFE8DC;background:#fff;">
+  <table role="presentation" class="t-panel" cellpadding="0" cellspacing="0" border="0" width="100%" style="margin:0 0 18px;border-collapse:separate;border:1px solid #DDD4C8;border-radius:16px;overflow:hidden;background:#fff;">
     <tr>
       <td style="padding:0;line-height:0;font-size:0;">${imageBlock}</td>
     </tr>
     <tr>
       <td style="padding:18px 18px 20px;">
-        <p style="margin:0 0 6px;font-size:11px;font-weight:700;letter-spacing:0.12em;text-transform:uppercase;color:#8B6F5C;">${typeLabel}${instant}</p>
-        <h2 style="margin:0 0 8px;font-size:18px;line-height:1.25;font-weight:700;color:#1F1914;">
-          <a href="${url}" style="color:#1F1914;text-decoration:none;">${title}</a>
+        <p class="t-kicker" style="margin:0 0 8px;font-size:11px;font-weight:500;letter-spacing:0.16em;text-transform:uppercase;color:#A8472B;">${typeLabel}${instant}</p>
+        <h2 style="margin:0 0 6px;font-family:Georgia,'Times New Roman',serif;font-size:22px;line-height:1.2;font-weight:400;">
+          <a href="${url}" class="t-ink" style="color:#1A1410;text-decoration:none;">${title}</a>
         </h2>
-        <p style="margin:0 0 10px;font-size:14px;line-height:1.5;color:#5B4A40;">${location}</p>
-        <p style="margin:0;font-size:16px;font-weight:700;color:#1F1914;">${price}${ratingHtml ? ` · ${ratingHtml}` : ""}</p>
+        <p class="t-muted" style="margin:0 0 10px;font-size:14px;line-height:1.5;color:#7A6355;">${location}</p>
+        <p class="t-ink" style="margin:0;font-size:15px;font-weight:500;color:#1A1410;">${price}${ratingHtml ? ` &middot; ${ratingHtml}` : ""}</p>
         <p style="margin:14px 0 0;">
-          <a href="${url}" style="display:inline-block;font-size:14px;font-weight:700;color:#C4623A;text-decoration:none;">View space →</a>
+          <a href="${url}" class="t-ink" style="display:inline-block;font-size:14px;font-weight:500;color:#1A1410;text-decoration:underline;">View sauna</a>
         </p>
       </td>
     </tr>
@@ -279,19 +278,19 @@ export function renderListingCardCompactHtml(supabase: SupabaseClient, row: Dige
     ? `<a href="${url}" style="text-decoration:none;display:block;line-height:0;font-size:0;">
         <img src="${escapeHtml(imgUrl)}" alt="${title}" width="132" height="99" style="display:block;width:132px;height:99px;border:0;background:#E9DED4;" />
       </a>`
-    : `<a href="${url}" style="display:block;text-decoration:none;width:132px;height:99px;background:linear-gradient(145deg,#3D2E26,#1A1410);font-size:0;line-height:99px;">&nbsp;</a>`
+    : `<a href="${url}" style="display:block;text-decoration:none;width:132px;height:99px;background:#EDE8E2;font-size:0;line-height:99px;">&nbsp;</a>`
 
   return `
-  <table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%" style="margin:0 0 14px;border-collapse:collapse;border:1px solid #FFE8DC;background:#fff;">
+  <table role="presentation" class="t-panel" cellpadding="0" cellspacing="0" border="0" width="100%" style="margin:0 0 12px;border-collapse:separate;border:1px solid #DDD4C8;border-radius:16px;overflow:hidden;background:#fff;">
     <tr>
       <td width="132" style="padding:0;line-height:0;font-size:0;vertical-align:top;">${imageBlock}</td>
       <td style="padding:12px 16px;vertical-align:top;">
-        <p style="margin:0 0 4px;font-size:10px;font-weight:700;letter-spacing:0.12em;text-transform:uppercase;color:#8B6F5C;">${typeLabel}</p>
-        <p style="margin:0 0 4px;font-size:15px;line-height:1.3;font-weight:700;">
-          <a href="${url}" style="color:#1F1914;text-decoration:none;">${title}</a>
+        <p class="t-kicker" style="margin:0 0 4px;font-size:10px;font-weight:500;letter-spacing:0.16em;text-transform:uppercase;color:#A8472B;">${typeLabel}</p>
+        <p style="margin:0 0 4px;font-family:Georgia,'Times New Roman',serif;font-size:17px;line-height:1.25;font-weight:400;">
+          <a href="${url}" class="t-ink" style="color:#1A1410;text-decoration:none;">${title}</a>
         </p>
-        <p style="margin:0 0 6px;font-size:13px;line-height:1.4;color:#5B4A40;">${location}</p>
-        <p style="margin:0;font-size:14px;font-weight:700;color:#1F1914;">${price}${rating ? ` · <span style="color:#5B4A40;font-size:12px;font-weight:400;">${escapeHtml(rating)}</span>` : ""}</p>
+        <p class="t-muted" style="margin:0 0 6px;font-size:13px;line-height:1.4;color:#7A6355;">${location}</p>
+        <p class="t-ink" style="margin:0;font-size:14px;font-weight:500;color:#1A1410;">${price}${rating ? ` &middot; <span style="color:#7A6355;font-size:12px;font-weight:400;">${escapeHtml(rating)}</span>` : ""}</p>
       </td>
     </tr>
   </table>`
@@ -309,37 +308,37 @@ export async function buildWeeklyDigestEmail(args: {
   const { listings, newThisWeekCount, usedMarketFilter, marketCity, exploreUrl, unsubUrl } = args
   const metro = marketCity?.trim() ?? ""
 
-  const subject =
-    newThisWeekCount > 0
-      ? usedMarketFilter && metro
-        ? `${newThisWeekCount} new space${newThisWeekCount === 1 ? "" : "s"} in ${metro} this week`
-        : `${newThisWeekCount} new wellness space${newThisWeekCount === 1 ? "" : "s"} this week`
-      : usedMarketFilter && metro
-        ? `Wellness spaces in ${metro} — hand-picked for you`
-        : "Private wellness spaces you can book by the hour"
+  const open = guestBookingsOpen()
+  const launch = guestLaunchLabel()
+  const where = usedMarketFilter && metro ? ` in ${metro}` : ""
+  const n = newThisWeekCount
+  const subject = open
+    ? n > 0
+      ? `${n} new sauna${n === 1 ? "" : "s"}${where} this week`
+      : `Private saunas${where} you can book this week`
+    : n > 0
+      ? `${n} new sauna${n === 1 ? "" : "s"} on thrml this week`
+      : `A look at thrml before ${launch}`
 
-  const intro =
-    newThisWeekCount > 0
-      ? usedMarketFilter && metro
-        ? `Here are real spaces hosts just listed in <strong>${escapeHtml(metro)}</strong> — book a private sauna without a membership.`
-        : `Here are some of the newest spaces on Thrml this week — real listings you can book right now.`
-      : usedMarketFilter && metro
-        ? `Inventory changes fast. Here are active spaces in <strong>${escapeHtml(metro)}</strong> worth a look right now.`
-        : `Private saunas are live on Thrml. Here are a few standout listings.`
+  const intro = open
+    ? n > 0
+      ? `Here are the newest saunas on thrml${usedMarketFilter && metro ? ` in <strong>${escapeHtml(metro)}</strong>` : ""}. Book one by the session, no membership.`
+      : `A few private saunas${usedMarketFilter && metro ? ` in <strong>${escapeHtml(metro)}</strong>` : ""} worth a look this week.`
+    : `Bookings open ${launch}. Here are some of the saunas you'll be able to book, so you can save your favorites now.`
 
   const cardsHtml = listings.map((row) => renderListingCardHtml(args.supabase, row)).join("\n")
 
   const cardsOrFallback =
     listings.length > 0
       ? cardsHtml
-      : `<p style="font-size:15px;line-height:1.8;color:#3E3329;margin:0;">Browse live spaces on Thrml — new hosts join every week.</p>`
+      : `<p class="t-text" style="font-size:16px;line-height:1.6;color:#5A4A3F;margin:0;">See the saunas on thrml. New hosts join every week.</p>`
 
   const layout = {
     preview: subject,
-    kicker: "This week's spaces",
-    title: "Weekly spaces update",
-    contentHtml: `<p style="margin:0 0 26px;font-size:16px;line-height:1.65;color:#3E3329;">${intro}</p>${cardsOrFallback}`,
-    cta: { label: "Browse all spaces", href: exploreUrl },
+    kicker: "This week",
+    title: open ? "Saunas worth a look." : "Before we open.",
+    contentHtml: `<p class="t-text" style="margin:0 0 22px;font-size:16px;line-height:1.6;color:#5A4A3F;">${intro}</p>${cardsOrFallback}`,
+    cta: { label: open ? "See all saunas" : "Look around", href: exploreUrl },
     footnote: `Unsubscribe: ${unsubUrl}`,
   }
 
@@ -348,7 +347,7 @@ export async function buildWeeklyDigestEmail(args: {
   let text = buildPlainText(layout)
   for (const row of listings) {
     const loc = deriveLocation(row)
-    text += `\n• ${row.title ?? "Listing"} — ${loc} — ${listingPriceLabel(row)}\n  ${APP_URL}/listings/${row.id}`
+    text += `\n• ${row.title ?? "Listing"}, ${loc}, ${listingPriceLabel(row)}\n  ${APP_URL}/listings/${row.id}`
   }
   text += `\nExplore: ${exploreUrl}\nUnsubscribe: ${unsubUrl}`
 

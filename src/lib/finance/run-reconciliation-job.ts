@@ -34,7 +34,7 @@ ${failing.length ? `<p style="font-size:13px;color:#C0392B;margin-top:12px"><b>N
       const html = await renderThrmlEmail({
         preview: `thrml reconciliation ${month}: net ${usd(b.net)}`,
         kicker: "Finance",
-        title: `Monthly reconciliation — ${month}`,
+        title: `Monthly reconciliation: ${month}`,
         greeting: "Hi Dom,",
         contentHtml,
         cta: { label: statement ? "Open monthly statement" : "Open reconciliation sheet", href: statement?.url ?? sheet.url },

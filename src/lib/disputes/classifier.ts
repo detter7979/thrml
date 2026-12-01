@@ -87,13 +87,13 @@ export function applySafetyOverride(
     dispute_category: "safety_injury",
     confidence: "high",
     classification_reasoning:
-      "Safety-related language detected. Safety Override applied: automatic full refund with optional guest incident documentation — not gated on form completion.",
+      "Safety-related language detected. Safety Override applied: automatic full refund with optional guest incident documentation, not gated on form completion.",
     recommended_action: "full_refund",
     refund_pct: 100,
     host_penalty_pct: parsed.host_penalty_pct ?? 0,
     requires_human_review: false,
     human_review_reason: null,
-    suggested_reply: `Hi ${firstName}, we're truly sorry to hear about your experience. Your wellbeing matters to us. We've processed a full refund for your booking, which should appear on your statement within 5–10 business days. We've also sent a separate note with an optional link to share more detail if and when you're ready — there's no rush, and it's completely optional.`,
+    suggested_reply: `Hi ${firstName}, we're truly sorry to hear about your experience. Your wellbeing matters to us. We've processed a full refund for your booking, which usually shows on your statement within 5 to 10 business days. We've also sent a separate note with a link to share more detail if and when you're ready. There's no rush, and it's completely optional.`,
   }
 }
 
@@ -112,7 +112,7 @@ export async function classifyDispute(
 
   const systemPrompt = `You are a dispute resolution agent for thrml, a peer-to-peer wellness space marketplace.
 You evaluate guest and host disputes and recommend resolutions strictly based on the provided policy.
-You ALWAYS respond with valid JSON only — no preamble, no markdown, no explanation outside the JSON object.
+You ALWAYS respond with valid JSON only: no preamble, no markdown, no explanation outside the JSON object.
 
 POLICY DOCUMENT:
 ${policyText}
@@ -145,7 +145,7 @@ Return this exact JSON shape (no other text):
   "host_penalty_pct": <0-100>,
   "requires_human_review": <true|false>,
   "human_review_reason": "<reason string or null>",
-  "suggested_reply": "<polite, professional 2-3 paragraph reply to send to the user explaining what will happen>"
+  "suggested_reply": "<warm, plain-spoken 2-3 paragraph reply to send to the user explaining what will happen. Short sentences, no jargon, no em dashes, and write the brand as lowercase thrml>"
 }`
 
   const resolved = await resolveSkillText({
@@ -184,7 +184,7 @@ Return this exact JSON shape (no other text):
       {
         dispute_category: "unclear",
         confidence: "low",
-        classification_reasoning: "Agent failed to parse — flagged for human review.",
+        classification_reasoning: "Agent failed to parse; flagged for human review.",
         recommended_action: "flag_for_human",
         refund_pct: 0,
         host_penalty_pct: 0,

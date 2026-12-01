@@ -100,7 +100,7 @@ export async function GET(req: NextRequest) {
           inbox.briefs.length ? `${inbox.briefs.length} creative brief(s) to approve` : "",
           inbox.assetsToReview ? `${inbox.assetsToReview} concept(s) to review` : "",
           inbox.assetsReadyToLaunch ? `${inbox.assetsReadyToLaunch} approved concept(s) ready to launch` : "",
-          ...inbox.pausedDrafts.slice(0, 3).map((d) => `${d.label} — ${d.detail}`),
+          ...inbox.pausedDrafts.slice(0, 3).map((d) => `${d.label}: ${d.detail}`),
         ].filter(Boolean)
       : []
 
@@ -126,7 +126,7 @@ export async function GET(req: NextRequest) {
     }
 
     const alertsHtml = (alerts ?? []).length === 0
-      ? `<p style="color:#27AE60;font-size:14px">No alerts — all systems healthy.</p>`
+      ? `<p style="color:#27AE60;font-size:14px">No alerts. All systems healthy.</p>`
       : (alerts ?? []).map(a => `
         <div style="margin-bottom:8px;padding:8px 12px;background:#FCFAF7;border-left:3px solid ${a.severity === "CRITICAL" ? "#C0392B" : a.severity === "WARNING" ? "#E67E22" : "#27AE60"};border-radius:2px">
           ${badge(a.severity)} <span style="margin-left:8px;font-size:13px;color:#3E3329">[${a.category}] ${a.message}</span>
@@ -134,7 +134,7 @@ export async function GET(req: NextRequest) {
 
     const agentHtml = (agentRuns ?? []).map(r => {
       const icon = r.status === "success" ? "✅" : r.status === "error" ? "❌" : "⏳"
-      const duration = r.duration_ms ? `${(r.duration_ms / 1000).toFixed(1)}s` : "—"
+      const duration = r.duration_ms ? `${(r.duration_ms / 1000).toFixed(1)}s` : "n/a"
       return `<tr>
         <td style="padding:6px 8px;border-top:1px solid #EDE8E2;font-size:13px">${icon} ${r.agent_name}</td>
         <td style="padding:6px 8px;border-top:1px solid #EDE8E2;font-size:13px;color:#796A5E">${duration}</td>
@@ -154,7 +154,7 @@ export async function GET(req: NextRequest) {
 <!-- Stats row -->
 <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:24px">
   ${[
-    { label: "Yesterday Revenue", value: finance ? fmt(Number(finance.net_platform_revenue)) : "—" },
+    { label: "Yesterday Revenue", value: finance ? fmt(Number(finance.net_platform_revenue)) : "n/a" },
     { label: "New Bookings", value: String((newBookings ?? []).length) },
     { label: "Open Tickets", value: String(pendingTickets ?? 0) },
     { label: "Content Queued", value: String(pendingSocial ?? 0) },
@@ -203,7 +203,7 @@ ${(pendingTickets ?? 0) > 0 || criticals.length > 0 || failedRuns.length > 0 ? `
 `
 
     const html = await renderThrmlEmail({
-      preview: `thrml Digest — ${today}`,
+      preview: `thrml Digest: ${today}`,
       kicker: "Admin",
       title: "thrml Agent Digest",
       greeting: `Good morning, Dom · ${today}`,
@@ -226,7 +226,7 @@ ${(pendingTickets ?? 0) > 0 || criticals.length > 0 || failedRuns.length > 0 ? `
       to: "etter.dom@gmail.com",
       subject: `${subjectPrefix}thrml Digest${subjectRevenue}${alertSummary}`,
       html,
-      text: `thrml Agent Digest — ${today}\n\nAlerts: ${criticals.length} critical, ${warnings.length} warnings\nFailing agents: ${failedAgentNames.join(", ") || "none"}\nBookings: ${(newBookings ?? []).length} (${fmt(bookingRevenue)})\nOpen tickets: ${pendingTickets ?? 0}\nContent queued: ${pendingSocial ?? 0}${approvalLines.length ? `\n\nWaiting on your approval:\n${approvalLines.map((l) => `- ${l}`).join("\n")}\n${approvalsUrl}` : ""}`,
+      text: `thrml Agent Digest: ${today}\n\nAlerts: ${criticals.length} critical, ${warnings.length} warnings\nFailing agents: ${failedAgentNames.join(", ") || "none"}\nBookings: ${(newBookings ?? []).length} (${fmt(bookingRevenue)})\nOpen tickets: ${pendingTickets ?? 0}\nContent queued: ${pendingSocial ?? 0}${approvalLines.length ? `\n\nWaiting on your approval:\n${approvalLines.map((l) => `- ${l}`).join("\n")}\n${approvalsUrl}` : ""}`,
     })
 
     const shadow = await runDigestShadow(facts)

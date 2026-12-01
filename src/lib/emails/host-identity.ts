@@ -1,7 +1,7 @@
 import { sendThrmlLayoutEmail, THRML_APP_URL } from "@/lib/emails/transactional-send"
 import { createAdminClient } from "@/lib/supabase/admin"
 
-import { emailAlreadySent, logEmailSent } from "./email-log"
+import { emailAlreadySent, logEmailSent, nudgedRecently } from "./email-log"
 
 const APP_URL = THRML_APP_URL
 const ACCOUNT_IDENTITY_URL = `${APP_URL}/dashboard/account#identity`
@@ -42,18 +42,18 @@ export async function sendHostIdentityVerifiedEmail(args: {
     to: email,
     userId: args.profileId,
     preferenceKey: "new_booking",
-    subject: "You're verified — your Verified Host badge is live",
+    subject: "You're verified on thrml",
     layout: {
-      preview: "Your Verified Host badge is now live on your listings",
+      preview: "Your Verified Host badge is on your listings",
       kicker: "Identity verified",
       title: `You're verified, ${name}.`,
       paragraphs: [
-        "You completed government-issued ID verification through Stripe, our payments partner.",
-        "Your Verified Host badge now appears on your listings. It confirms your identity — it does not verify the safety, quality, or condition of your space.",
-        "Guests can hover the badge to see what verification means. Thank you for helping build trust on thrml.",
+        "You finished ID verification through Stripe, our payments partner. Any approved listing can now go live.",
+        "Your Verified Host badge shows on your listings. It confirms who you are. It doesn't speak to the safety, quality or condition of your sauna.",
+        "Thanks for helping guests book with confidence.",
       ],
-      cta: { label: "View your dashboard", href: `${APP_URL}/dashboard/listings` },
-      footnote: `Questions? Visit ${APP_URL}/faq or email hello@usethrml.com.`,
+      cta: { label: "Open my saunas", href: `${APP_URL}/dashboard/listings` },
+      footnote: "Questions? Just reply to this email.",
     },
   })
 
@@ -80,18 +80,18 @@ export async function sendHostIdentityRequiresInputEmail(args: {
     to: email,
     userId: args.profileId,
     preferenceKey: "new_booking",
-    subject: "Action needed — finish your identity verification",
+    subject: "One more step to verify your ID",
     layout: {
-      preview: "We need a bit more information to verify your identity",
+      preview: "Stripe needs a little more to finish",
       kicker: "Verification",
-      title: "We need a bit more information.",
+      title: "Stripe needs a little more.",
       greeting: `Hi ${name},`,
       paragraphs: [
-        "Stripe couldn't complete your identity verification with the details provided so far.",
-        "This usually takes just a few minutes — have your government-issued ID ready and use the same legal name as on your account.",
+        "Stripe couldn't finish verifying your ID with what it has so far.",
+        "It usually takes a few minutes. Have your government-issued ID ready, and use the same legal name as your account. Your listing goes live once you're verified.",
       ],
       cta: { label: "Continue verification", href: ACCOUNT_IDENTITY_URL },
-      footnote: "If you have trouble, reply to this email or contact hello@usethrml.com.",
+      footnote: "Having trouble? Just reply to this email.",
     },
   })
 
@@ -120,13 +120,13 @@ async function sendHostIdentityPendingFollowUp(args: {
     preferenceKey: "new_booking",
     subject: "Finish verifying your host identity",
     layout: {
-      preview: "Pick up where you left off — verify your identity",
+      preview: "Pick up where you left off",
       kicker: "Verification",
       title: "You're almost there.",
       greeting: `Hi ${name},`,
       paragraphs: [
-        "You started identity verification but didn't finish. Verified hosts get a trust badge on their listings.",
-        "It only takes a few minutes, and you can complete it on your phone.",
+        "You started ID verification but didn't finish. Your listing can't go live until you do.",
+        "It takes a few minutes, and you can do it on your phone.",
       ],
       cta: { label: "Continue verification", href: ACCOUNT_IDENTITY_URL },
     },
@@ -157,13 +157,13 @@ async function sendHostIdentityCanceledFollowUp(args: {
     preferenceKey: "new_booking",
     subject: "Finish verifying your host identity",
     layout: {
-      preview: "Complete identity verification to unlock your Verified Host badge",
+      preview: "Your listing goes live once you're verified",
       kicker: "Verification",
       title: "Your verification wasn't completed.",
       greeting: `Hi ${name},`,
       paragraphs: [
-        "Your last identity verification session didn't finish. When you're ready, you can start again from your account.",
-        "Verified hosts display a badge on their listings after government-issued ID verification through Stripe.",
+        "Your last ID check didn't finish. When you're ready, start again from your account.",
+        "We verify every host through Stripe so guests know who they're booking with, and your listing goes live once it's done.",
       ],
       cta: { label: "Verify your identity", href: ACCOUNT_IDENTITY_URL },
     },
@@ -193,6 +193,7 @@ export async function processHostIdentityFollowUps(): Promise<{ sent: number }> 
   for (const row of pendingHosts ?? []) {
     const id = typeof row.id === "string" ? row.id : null
     if (!id) continue
+    if (await nudgedRecently(id)) continue
     const result = await sendHostIdentityPendingFollowUp({
       profileId: id,
       fullName: typeof row.full_name === "string" ? row.full_name : null,
@@ -210,6 +211,7 @@ export async function processHostIdentityFollowUps(): Promise<{ sent: number }> 
   for (const row of canceledHosts ?? []) {
     const id = typeof row.id === "string" ? row.id : null
     if (!id) continue
+    if (await nudgedRecently(id)) continue
     const result = await sendHostIdentityCanceledFollowUp({
       profileId: id,
       fullName: typeof row.full_name === "string" ? row.full_name : null,

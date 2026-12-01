@@ -1,5 +1,5 @@
 import { formatMoney } from "@/lib/cancellations"
-import { formatBookingTime } from "@/lib/emails/send"
+import { formatBookingTime, formatTimeSpan } from "@/lib/emails/send"
 import { sendThrmlLayoutEmail, THRML_APP_URL } from "@/lib/emails/transactional-send"
 import type { SummaryRow } from "@/lib/emails/render-layout"
 
@@ -89,25 +89,27 @@ function firstName(fullName: string | null | undefined, fallback = "there") {
 
 function formatLongDate(date: string | null) {
   if (!date) return "Date TBD"
-  const parsed = new Date(`${date}T12:00:00`)
+  const parsed = new Date(`${date}T12:00:00Z`)
   if (Number.isNaN(parsed.getTime())) return "Date TBD"
   return new Intl.DateTimeFormat("en-US", {
     weekday: "long",
     month: "long",
     day: "numeric",
     year: "numeric",
+    timeZone: "UTC",
   }).format(parsed)
 }
 
 function formatTimeRange(sessionDate: string | null, startTime: string | null, endTime: string | null) {
   if (!sessionDate || !startTime || !endTime) return "Time TBD"
-  const start = new Date(`${sessionDate}T${startTime}`)
-  const end = new Date(`${sessionDate}T${endTime}`)
+  // Session times are Seattle wall-clock times; build them in UTC so the server's zone can't shift them.
+  const start = new Date(`${sessionDate}T${startTime.slice(0, 5)}:00Z`)
+  const end = new Date(`${sessionDate}T${endTime.slice(0, 5)}:00Z`)
   if (Number.isNaN(start.getTime()) || Number.isNaN(end.getTime())) return "Time TBD"
-  const formatter = new Intl.DateTimeFormat("en-US", { hour: "numeric", minute: "2-digit" })
-  return `${formatter.format(start)} - ${formatter.format(end)}`
+  return formatTimeSpan(start, end)
 }
 
+/** A real instant (e.g. a request deadline), shown in Seattle time. */
 function formatDateTime(value: string | null) {
   if (!value) return "within 24 hours"
   const parsed = new Date(value)
@@ -118,6 +120,7 @@ function formatDateTime(value: string | null) {
     day: "numeric",
     hour: "numeric",
     minute: "2-digit",
+    timeZone: "America/Los_Angeles",
   }).format(parsed)
 }
 
@@ -146,6 +149,58 @@ function normalizeAccessType(value: string | null | undefined) {
   return key
 }
 
+/**
+ * When the guest gets entry details, in words. Mirrors access-timing.ts: "on_confirm" sends with
+ * the booking, "24h_before" in the overnight run the day before, everything else (including
+ * "1h_before", lockbox/other and on-site hosts) in the overnight run on the day of the session.
+ */
+function accessTimingKey(accessType: string | null | undefined, timing: string | null | undefined) {
+  const type = normalizeAccessType(accessType)
+  if (type === "host_onsite") return "onsite"
+  const isCode = type === "code" || type === "lockbox"
+  if (isCode && timing === "on_confirm") return "now"
+  if (isCode && timing === "24h_before") return "day_before"
+  return "day_of"
+}
+
+function guestAccessTimingLine(accessType: string | null | undefined, timing: string | null | undefined) {
+  switch (accessTimingKey(accessType, timing)) {
+    case "onsite":
+      return "Your host will meet you when you arrive."
+    case "now":
+      return "Your entry details are in a separate email, sent with this one."
+    case "day_before":
+      return "Your entry details arrive by email the day before your session."
+    default:
+      return "Your entry details arrive by email early on the day of your session."
+  }
+}
+
+function hostAccessTimingLine(accessType: string | null | undefined, timing: string | null | undefined) {
+  switch (accessTimingKey(accessType, timing)) {
+    case "onsite":
+      return "You're meeting this guest in person. We'll send you both a reminder on the day."
+    case "now":
+      return "We've sent your guest the entry details. Nothing else to do."
+    case "day_before":
+      return "We send your guest the entry details the day before. Nothing else to do."
+    default:
+      return "We send your guest the entry details early on the day of the session. Nothing else to do."
+  }
+}
+
+/** For the reminder that goes out the day before a session. */
+function guestReminderAccessLine(accessType: string | null | undefined, timing: string | null | undefined) {
+  switch (accessTimingKey(accessType, timing)) {
+    case "now":
+      return "Your entry details were in your booking email. You'll find them under Bookings too."
+    case "day_before":
+      return "Your entry details are in a separate email today."
+    default:
+      return "Your entry details arrive by email early tomorrow."
+  }
+}
+
 function policyReminder(cancellationPolicy: string | null | undefined) {
   const key = (cancellationPolicy ?? "").trim().toLowerCase()
   if (key === "strict") return "Free cancellation up to 72 hours before your session."
@@ -158,28 +213,28 @@ export async function sendGuestCancellationConfirmation(
   refundAmount: number
 ) {
   if (!booking.guest_email) return { sent: false, error: "Missing guest email" }
-  const title = booking.listing_title ?? "Thrml session"
+  const title = booking.listing_title ?? "Your sauna session"
   const refundLine =
     refundAmount > 0
-      ? `A refund of ${formatUsd(refundAmount)} will appear on your statement within 5-10 business days.`
-      : "This booking was canceled within 48 hours of the session and is not eligible for a refund per our cancellation policy."
+      ? `Your refund of ${formatUsd(refundAmount)} is on its way. It usually shows on your statement within 5 to 10 business days.`
+      : "This cancellation came inside the listing's cancellation window, so it isn't eligible for a refund."
   const when = formatBookingWindow(booking.session_date, booking.start_time, booking.end_time)
 
   return sendThrmlLayoutEmail({
     to: booking.guest_email,
-    subject: `Booking canceled — ${title}`,
+    subject: `Booking canceled: ${title}`,
     userId: booking.guest_id ?? null,
     preferenceKey: "booking_cancelled",
     layout: {
-      preview: `Booking canceled — ${title}`,
+      preview: `Your booking at ${title} is canceled`,
       kicker: "Booking canceled",
-      title: "Your booking has been canceled.",
+      title: "Your booking is canceled.",
       summary: [
-        { label: "Listing", value: title },
+        { label: "Sauna", value: title },
         { label: "Date & time", value: when },
       ],
       paragraphs: [refundLine],
-      cta: { label: "Browse more spaces", href: `${APP_URL}/explore` },
+      cta: { label: "Find another sauna", href: `${APP_URL}/explore` },
     },
   })
 }
@@ -192,26 +247,26 @@ export async function sendHostCancellationNotice(
 ) {
   void _canceledBy
   if (!booking.host_email) return { sent: false, error: "Missing host email" }
-  const title = booking.listing_title ?? "Thrml session"
+  const title = booking.listing_title ?? "Your sauna session"
   const when = formatBookingWindow(booking.session_date, booking.start_time, booking.end_time)
 
   return sendThrmlLayoutEmail({
     to: booking.host_email,
-    subject: `Booking canceled by guest — ${formatLongDate(booking.session_date)}`,
+    subject: `A guest canceled: ${formatLongDate(booking.session_date)}`,
     userId: booking.host_id ?? null,
     push: true,
     preferenceKey: "booking_cancelled",
     layout: {
-      preview: `Guest canceled — ${title}`,
+      preview: `Your ${title} session is open again`,
       kicker: "Booking canceled",
-      title: "A guest has canceled their booking.",
+      title: "A guest canceled their booking.",
       summary: [
         { label: "Guest", value: booking.guest_name ?? "Guest" },
-        { label: "Listing", value: title },
+        { label: "Sauna", value: title },
         { label: "Date & time", value: when },
       ],
-      paragraphs: ["Your calendar has been updated and this slot is now available again."],
-      cta: { label: "View your calendar", href: `${APP_URL}/dashboard/calendar` },
+      paragraphs: ["That time is open on your calendar again, so another guest can book it."],
+      cta: { label: "View my saunas", href: `${APP_URL}/dashboard/listings` },
     },
   })
 }
@@ -221,53 +276,53 @@ export async function sendGuestHostCancelledNotice(
   refundAmount: number
 ) {
   if (!booking.guest_email) return { sent: false, error: "Missing guest email" }
-  const title = booking.listing_title ?? "Thrml session"
+  const title = booking.listing_title ?? "Your sauna session"
   const when = formatBookingWindow(booking.session_date, booking.start_time, booking.end_time)
 
   return sendThrmlLayoutEmail({
     to: booking.guest_email,
-    subject: "Your booking has been canceled by the host",
+    subject: "Your host canceled your booking",
     userId: booking.guest_id ?? null,
     push: true,
     preferenceKey: "booking_cancelled",
     layout: {
       preview: "Your host canceled this booking",
       kicker: "Booking canceled",
-      title: "We're sorry — your host has canceled this booking.",
+      title: "Your host had to cancel.",
       summary: [
-        { label: "Listing", value: title },
+        { label: "Sauna", value: title },
         { label: "Date & time", value: when },
       ],
       paragraphs: [
-        `You will receive a full refund of ${formatUsd(refundAmount)} including the platform fee within 5-10 business days.`,
+        `We're sorry. You'll get a full refund of ${formatUsd(refundAmount)}, including the service fee. It usually shows on your statement within 5 to 10 business days.`,
       ],
-      cta: { label: "Find another space", href: `${APP_URL}/explore` },
-      footnote: "If you have concerns about this cancellation, contact us at hello@usethrml.com.",
+      cta: { label: "Find another sauna", href: `${APP_URL}/explore` },
+      footnote: "Questions about this cancellation? Reply to this email.",
     },
   })
 }
 
 export async function sendHostCancellationConfirmation(booking: BookingEmailPayload) {
   if (!booking.host_email) return { sent: false, error: "Missing host email" }
-  const title = booking.listing_title ?? "Thrml session"
+  const title = booking.listing_title ?? "Your sauna session"
   const when = formatBookingWindow(booking.session_date, booking.start_time, booking.end_time)
 
   return sendThrmlLayoutEmail({
     to: booking.host_email,
-    subject: `Booking cancellation confirmed — ${booking.guest_name ?? "Guest"}`,
+    subject: `Cancellation confirmed: ${booking.guest_name ?? "your guest"}`,
     userId: booking.host_id ?? null,
     preferenceKey: "booking_cancelled",
     layout: {
       preview: "Your cancellation is confirmed",
       kicker: "Cancellation confirmed",
-      title: "Your cancellation has been processed.",
+      title: "Your cancellation is done.",
       summary: [
         { label: "Guest", value: booking.guest_name ?? "Guest" },
-        { label: "Listing", value: title },
+        { label: "Sauna", value: title },
         { label: "Date & time", value: when },
       ],
-      paragraphs: ["The guest has been notified and will receive a full refund."],
-      cta: { label: "View your listings", href: `${APP_URL}/dashboard/listings` },
+      paragraphs: ["We've let your guest know, and they get a full refund."],
+      cta: { label: "View my saunas", href: `${APP_URL}/dashboard/listings` },
     },
   })
 }
@@ -278,12 +333,12 @@ export async function sendHostNewBookingAlert(booking: BookingConfirmedEmailPayl
 
   return sendThrmlLayoutEmail({
     to: booking.host_email,
-    subject: `New booking — ${booking.guest_name ?? "Guest"} on ${formatLongDate(booking.session_date)}`,
+    subject: `New booking: ${booking.guest_name ?? "a guest"} on ${formatLongDate(booking.session_date)}`,
     userId: booking.host_id ?? null,
     push: true,
     preferenceKey: "new_booking",
     layout: {
-      preview: `New booking — ${booking.guest_name ?? "Guest"}`,
+      preview: `${booking.guest_name ?? "A guest"} booked your sauna`,
       kicker: "New booking",
       title: "You have a new booking.",
       summary: [
@@ -292,9 +347,9 @@ export async function sendHostNewBookingAlert(booking: BookingConfirmedEmailPayl
         { label: "Your payout", value: formatUsd(booking.host_payout ?? 0) },
       ],
       paragraphs: [
-        "Access details will be sent to your guest automatically 2 hours before their session. No action needed.",
+        hostAccessTimingLine(booking.listing_access_type, booking.listing_access_code_send_timing),
       ],
-      cta: { label: "View booking", href: `${APP_URL}/dashboard/bookings/${booking.booking_id}` },
+      cta: { label: "View booking", href: `${APP_URL}/dashboard/bookings` },
     },
   })
 }
@@ -309,34 +364,34 @@ export async function sendGuestBookingConfirmation(booking: BookingConfirmedEmai
   const accessType = normalizeAccessType(booking.listing_access_type)
   const accessPreview =
     accessType === "host_onsite"
-      ? "Your host will meet you on arrival."
-      : "Your access code will be sent 2 hours before your session."
+      ? "Your host will meet you when you arrive."
+      : guestAccessTimingLine(booking.listing_access_type, booking.listing_access_code_send_timing)
   const locationLabel =
     booking.listing_location_label?.trim() || "Address available in your booking details"
   const when = formatBookingWindow(booking.session_date, booking.start_time, booking.end_time)
 
   return sendThrmlLayoutEmail({
     to: booking.guest_email,
-    subject: `You're booked — ${title}`,
+    subject: `You're booked: ${title}`,
     userId: booking.guest_id ?? null,
     push: true,
     preferenceKey: "new_booking",
     layout: {
-      preview: `You're booked — ${title}`,
+      preview: `Your session at ${title} is confirmed`,
       art: "experience",
       kicker: "Booking confirmed",
       title: "Your booking is confirmed.",
       summary: [
-        { label: "Listing", value: `${serviceEmoji(booking.service_type)} ${title}` },
+        { label: "Sauna", value: `${serviceEmoji(booking.service_type)} ${title}` },
         { label: "Address", value: locationLabel },
         { label: "Date & time", value: when },
         { label: "Host", value: booking.host_name ?? "Host" },
         { label: "Total paid", value: formatUsd(booking.total_charged ?? 0) },
       ],
       paragraphs: [accessPreview, policyReminder(booking.listing_cancellation_policy)],
-      cta: { label: "View booking details", href: `${APP_URL}/dashboard/bookings/${booking.booking_id}` },
+      cta: { label: "View booking", href: `${APP_URL}/dashboard/bookings` },
       footnote:
-        "If you need to cancel or have questions, visit your dashboard or contact us at hello@usethrml.com.",
+        "Need to cancel or have a question? Manage it from your bookings, or reply to this email.",
     },
   })
 }
@@ -362,7 +417,7 @@ export async function sendHostNewReviewEmail(args: {
   if (!args.hostEmail) return { sent: false, error: "Missing host email" }
   const stars = "★".repeat(Math.max(1, Math.min(5, Math.round(args.ratingOverall))))
   const summary: SummaryRow[] = [
-    { label: "Listing", value: args.listingTitle },
+    { label: "Sauna", value: args.listingTitle },
     { label: "Rating", value: `${stars} (${Math.round(args.ratingOverall)}/5)` },
   ]
   if (args.comment) summary.push({ label: "Review", value: args.comment })
@@ -422,29 +477,29 @@ export async function sendHostPayoutSentEmail(args: {
 
   return sendThrmlLayoutEmail({
     to: args.hostEmail,
-    subject: `Session complete — payout scheduled for ${args.listingTitle}`,
+    subject: `Session complete: your payout for ${args.listingTitle}`,
     userId: args.hostId ?? null,
     push: true,
     preferenceKey: "payout_sent",
     layout: {
-      preview: `Payout scheduled — ${args.listingTitle}`,
+      preview: "Your payout is released about a day after the session",
       kicker: "Session complete",
       title: `Your session with ${args.guestFullName ?? "a guest"} is complete.`,
       summary: [
-        { label: "Listing", value: args.listingTitle },
+        { label: "Sauna", value: args.listingTitle },
         { label: "Session date", value: formatLongDate(args.sessionDate) },
         { label: "Payout", value: formatUsd(args.hostPayout) },
       ],
       paragraphs: [
         `Your payout of ${formatUsd(args.hostPayout)} is released to Stripe about 24 hours after the session ends, as long as no issue has been reported. Stripe then sends it to your bank, usually within 2 business days.`,
-        "If a guest reports a problem, we hold the payout while we look into it and let you know. You can check payout status any time in your Stripe Express dashboard.",
+        "If a guest reports a problem, we hold the payout while we look into it and let you know. You can check its status any time under Earnings.",
         ...(args.bookingId
           ? [
               `Something go wrong, like extra guests, a late finish or damage? Report it within 7 days: ${APP_URL}/report/${args.bookingId}`,
             ]
           : []),
       ],
-      cta: { label: "View payout status", href: `${APP_URL}/dashboard/payouts` },
+      cta: { label: "View earnings", href: `${APP_URL}/dashboard/earnings` },
     },
   })
 }
@@ -472,6 +527,7 @@ export async function sendPreArrivalReminderEmail(args: {
   startTime: string | null
   endTime: string | null
   accessType: string | null
+  accessTiming?: string | null
   accessCode: string | null
   entryInstructions: string | null
   bookingId: string
@@ -480,26 +536,26 @@ export async function sendPreArrivalReminderEmail(args: {
   const accessType = normalizeAccessType(args.accessType)
   const accessLine =
     accessType === "host_onsite"
-      ? "Your host will meet you on arrival."
-      : "Your access code will arrive 2 hours before your session."
+      ? "Your host will meet you when you arrive."
+      : guestReminderAccessLine(args.accessType, args.accessTiming ?? null)
   const when = formatBookingWindow(args.sessionDate, args.startTime, args.endTime)
 
   return sendThrmlLayoutEmail({
     to: args.guestEmail,
-    subject: `Your session tomorrow — ${args.listingTitle}`,
+    subject: `Tomorrow: your session at ${args.listingTitle}`,
     userId: args.guestId ?? null,
     push: true,
     preferenceKey: "new_booking",
     layout: {
-      preview: `Your session tomorrow — ${args.listingTitle}`,
+      preview: "Here's what to know before you go",
       kicker: "Reminder",
       title: "Your session is tomorrow.",
       summary: [
-        { label: "Listing", value: args.listingTitle },
+        { label: "Sauna", value: args.listingTitle },
         { label: "Date & time", value: when },
       ],
       paragraphs: [accessLine],
-      cta: { label: "View booking details", href: `${APP_URL}/dashboard/bookings/${args.bookingId}` },
+      cta: { label: "View booking", href: `${APP_URL}/dashboard/bookings` },
     },
   })
 }
@@ -512,6 +568,7 @@ export async function sendGuest24HourReminder(args: {
   startTime: string | null
   endTime: string | null
   accessType: string | null
+  accessTiming?: string | null
   bookingId: string
 }) {
   return sendPreArrivalReminderEmail({
@@ -524,6 +581,7 @@ export async function sendGuest24HourReminder(args: {
     startTime: args.startTime,
     endTime: args.endTime,
     accessType: args.accessType,
+    accessTiming: args.accessTiming ?? null,
     accessCode: null,
     entryInstructions: null,
     bookingId: args.bookingId,
@@ -546,26 +604,26 @@ export async function sendHost24HourReminder(args: {
   const startLabel = formatBookingWindow(args.sessionDate, args.startTime, args.endTime)
   const accessLine =
     accessType === "host_onsite"
-      ? `You're listed as on-site — please be ready to greet your guest at ${startLabel}.`
-      : "Your guest's access details are sent automatically before the session. No action needed."
+      ? `You're meeting this guest in person, so plan to be there at ${startLabel}.`
+      : "We send your guest the entry details automatically. Just have the sauna clean and ready."
 
   return sendThrmlLayoutEmail({
     to: args.hostEmail,
-    subject: `Guest arriving tomorrow — ${args.listingTitle}`,
+    subject: `Tomorrow: a guest at ${args.listingTitle}`,
     userId: args.hostId ?? null,
     push: true,
     preferenceKey: "new_booking",
     layout: {
-      preview: `Guest arriving tomorrow — ${args.listingTitle}`,
+      preview: "A quick reminder to get your sauna ready",
       kicker: "Reminder",
-      title: "You have a guest arriving tomorrow.",
+      title: "You have a guest tomorrow.",
       summary: [
         { label: "Guest", value: args.guestName ?? "Guest" },
-        { label: "Listing", value: args.listingTitle },
+        { label: "Sauna", value: args.listingTitle },
         { label: "Date & time", value: startLabel },
       ],
       paragraphs: [accessLine],
-      cta: { label: "View booking", href: `${APP_URL}/dashboard/bookings/${args.bookingId}` },
+      cta: { label: "View booking", href: `${APP_URL}/dashboard/bookings` },
     },
   })
 }
@@ -586,26 +644,26 @@ export async function sendHostTwoHourReminder(args: {
   const when = formatBookingWindow(args.sessionDate, args.startTime, args.endTime)
   const line =
     accessType === "host_onsite"
-      ? `You're listed as on-site — please be ready to greet your guest at ${when}.`
-      : "Access details are being sent to your guest automatically now. No action needed."
+      ? `You're meeting this guest in person, so plan to be there at ${when}.`
+      : "We've sent your guest the entry details. Nothing else to do."
 
   return sendThrmlLayoutEmail({
     to: args.hostEmail,
-    subject: `Host reminder — session starts soon at ${args.listingTitle}`,
+    subject: `Starting soon: a guest at ${args.listingTitle}`,
     userId: args.hostId ?? null,
     push: true,
     preferenceKey: "new_booking",
     layout: {
-      preview: `Session starts soon — ${args.listingTitle}`,
+      preview: "Your guest arrives soon",
       kicker: "Reminder",
       title: "Your guest is arriving soon.",
       summary: [
         { label: "Guest", value: args.guestName ?? "Guest" },
-        { label: "Listing", value: args.listingTitle },
+        { label: "Sauna", value: args.listingTitle },
         { label: "Date & time", value: when },
       ],
       paragraphs: [line],
-      cta: { label: "View booking", href: `${APP_URL}/dashboard/bookings/${args.bookingId}` },
+      cta: { label: "View booking", href: `${APP_URL}/dashboard/bookings` },
     },
   })
 }
@@ -628,15 +686,15 @@ export async function sendPostSessionReviewRequestEmail(args: {
     layout: {
       preview: `How was your session at ${args.listingTitle}?`,
       kicker: "Review request",
-      title: "Hope your session was exactly what you needed.",
+      title: "How was your session?",
       summary: [
-        { label: "Listing", value: args.listingTitle },
+        { label: "Sauna", value: args.listingTitle },
         { label: "Rate your session", value: "⭐ ⭐ ⭐ ⭐ ⭐" },
       ],
       paragraphs: [
-        "Reviews help other guests discover great spaces and help hosts improve. Takes 30 seconds.",
+        "A quick review helps other guests choose and helps your host improve. It takes about 30 seconds.",
       ],
-      cta: { label: "Leave a review", href: `${APP_URL}/dashboard/bookings/${args.bookingId}/review` },
+      cta: { label: "Leave a review", href: `${APP_URL}/review/${args.bookingId}` },
     },
   })
 }
@@ -665,7 +723,7 @@ export async function sendHostGuestReviewRequestEmail(args: {
 
   return sendThrmlLayoutEmail({
     to: args.hostEmail,
-    subject: `Rate ${guestFirstName} — how was your guest?`,
+    subject: `How was ${guestFirstName} as a guest?`,
     userId: args.hostId ?? null,
     push: true,
     preferenceKey: "new_review",
@@ -675,11 +733,11 @@ export async function sendHostGuestReviewRequestEmail(args: {
       title: `How was ${guestFirstName} as a guest?`,
       summary: [
         { label: "Guest", value: guestLabel },
-        { label: "Listing", value: args.listingTitle },
+        { label: "Sauna", value: args.listingTitle },
         { label: "Your rating", value: "⭐ ⭐ ⭐ ⭐ ⭐" },
       ],
       paragraphs: [
-        "Quick star ratings help other hosts know what to expect. Optional notes are only visible to hosts.",
+        "A quick star rating helps other hosts know what to expect. Any notes you add are only visible to hosts.",
       ],
       cta: { label: "Rate your guest", href: `${APP_URL}/review-guest/${args.bookingId}` },
     },
@@ -693,7 +751,7 @@ export async function sendHostBookingRequestEmail(booking: BookingRequestEmailPa
   const timeLabel = formatTimeRange(booking.session_date, booking.start_time, booking.end_time)
   const deadlineLabel = formatDateTime(booking.confirmation_deadline)
   const bookingUrl = `${APP_URL}/dashboard/listings?highlight=${booking.booking_id}`
-  const subject = `New booking request — ${title}`
+  const subject = `New booking request: ${title}`
 
   return sendThrmlLayoutEmail({
     to: booking.host_email,
@@ -707,7 +765,7 @@ export async function sendHostBookingRequestEmail(booking: BookingRequestEmailPa
       title: "You have a new booking request.",
       greeting: `Hi ${firstName(booking.host_name)},`,
       summary: [
-        { label: "Listing", value: title },
+        { label: "Sauna", value: title },
         { label: "Guest", value: booking.guest_name ?? "Guest" },
         { label: "Date", value: dateLabel },
         { label: "Time", value: timeLabel },
@@ -715,7 +773,7 @@ export async function sendHostBookingRequestEmail(booking: BookingRequestEmailPa
         { label: "You'd receive", value: formatMoney(Number(booking.host_payout ?? 0)) },
       ],
       paragraphs: [
-        `You have 24 hours to respond. Requests not confirmed by ${deadlineLabel} will be automatically canceled.`,
+        `Please respond by ${deadlineLabel}. If you don't, the request expires and your guest isn't charged.`,
       ],
       cta: { label: "Confirm booking", href: bookingUrl },
     },
@@ -733,13 +791,13 @@ export async function sendHostBookingRequestReminderEmail(
   const bookingUrl = `${APP_URL}/dashboard/listings?highlight=${booking.booking_id}`
   const urgencyLine =
     booking.urgency === "2h"
-      ? "Urgent: this request expires in about 2 hours."
+      ? "This request expires in about 2 hours."
       : booking.urgency === "12h"
-        ? "Reminder: this request still needs your confirmation."
-        : "Reminder: this booking request is awaiting your confirmation and expires within 24 hours."
+        ? "This request still needs your answer."
+        : "This request expires within a day."
   const subjectPrefix =
-    booking.urgency === "2h" ? "Urgent reminder" : booking.urgency === "12h" ? "Reminder" : "24-hour reminder"
-  const subject = `${subjectPrefix} — confirm booking request for ${title}`
+    booking.urgency === "2h" ? "Expiring soon" : booking.urgency === "12h" ? "Reminder" : "Within a day"
+  const subject = `${subjectPrefix}: a booking request for ${title}`
 
   return sendThrmlLayoutEmail({
     to: booking.host_email,
@@ -753,14 +811,14 @@ export async function sendHostBookingRequestReminderEmail(
       title: urgencyLine,
       greeting: `Hi ${firstName(booking.host_name)},`,
       summary: [
-        { label: "Listing", value: title },
+        { label: "Sauna", value: title },
         { label: "Guest", value: booking.guest_name ?? "Guest" },
         { label: "Date", value: dateLabel },
         { label: "Time", value: timeLabel },
         { label: "Guests", value: String(Number(booking.guest_count ?? 1)) },
         { label: "You'd receive", value: formatMoney(Number(booking.host_payout ?? 0)) },
       ],
-      paragraphs: [`Respond by ${deadlineLabel} to confirm and keep this booking.`],
+      paragraphs: [`Respond by ${deadlineLabel} to keep this booking.`],
       cta: { label: "Confirm booking", href: bookingUrl },
     },
   })
@@ -772,8 +830,8 @@ export async function sendGuestBookingRequestReceivedEmail(booking: BookingReque
   const dateLabel = formatLongDate(booking.session_date)
   const timeLabel = formatTimeRange(booking.session_date, booking.start_time, booking.end_time)
   const deadlineLabel = formatDateTime(booking.confirmation_deadline)
-  const bookingUrl = `${APP_URL}/dashboard/bookings/${booking.booking_id}`
-  const subject = `Booking request sent — ${title}`
+  const bookingUrl = `${APP_URL}/dashboard/bookings`
+  const subject = `Request sent: ${title}`
 
   return sendThrmlLayoutEmail({
     to: booking.guest_email,
@@ -783,10 +841,10 @@ export async function sendGuestBookingRequestReceivedEmail(booking: BookingReque
     layout: {
       preview: subject,
       kicker: "Request sent",
-      title: "Your booking request has been sent.",
+      title: "Your request is with the host.",
       greeting: `Hi ${firstName(booking.guest_name)},`,
       summary: [
-        { label: "Listing", value: title },
+        { label: "Sauna", value: title },
         { label: "Host", value: firstName(booking.host_name, "your host") },
         { label: "Date", value: dateLabel },
         { label: "Time", value: timeLabel },
@@ -794,8 +852,8 @@ export async function sendGuestBookingRequestReceivedEmail(booking: BookingReque
         { label: "Total", value: formatMoney(Number(booking.total_charged ?? 0)) },
       ],
       paragraphs: [
-        "Your card has been authorized but will not be charged until the host confirms.",
-        `Expected response by: ${deadlineLabel}`,
+        "We've placed a hold on your card. You're only charged if the host confirms.",
+        `You'll hear back by ${deadlineLabel}.`,
       ],
       cta: { label: "View request", href: bookingUrl },
     },
@@ -807,7 +865,7 @@ export async function sendGuestBookingRequestDeclinedEmail(booking: BookingReque
   const title = booking.listing_title ?? "your session"
   const dateLabel = formatLongDate(booking.session_date)
   const exploreUrl = `${APP_URL}/explore?service_type=${encodeURIComponent(booking.service_type ?? "sauna")}`
-  const subject = `Booking request declined — ${title}`
+  const subject = `Request declined: ${title}`
 
   return sendThrmlLayoutEmail({
     to: booking.guest_email,
@@ -818,14 +876,14 @@ export async function sendGuestBookingRequestDeclinedEmail(booking: BookingReque
     layout: {
       preview: subject,
       kicker: "Request declined",
-      title: "Your booking request was declined.",
+      title: "Your host couldn't take this one.",
       greeting: `Hi ${firstName(booking.guest_name)},`,
       paragraphs: [
-        `Unfortunately ${firstName(booking.host_name, "your host")} was unable to confirm your booking request for ${title} on ${dateLabel}.`,
+        `${firstName(booking.host_name, "Your host")} wasn't able to confirm your request for ${title} on ${dateLabel}.`,
         ...(booking.host_decline_reason ? [`Reason: ${booking.host_decline_reason}`] : []),
-        "Your card has not been charged and any authorization hold will be released within 5-7 business days depending on your bank.",
+        "You weren't charged. The hold on your card is released, which takes 5 to 7 business days depending on your bank.",
       ],
-      cta: { label: "Browse similar spaces", href: exploreUrl },
+      cta: { label: "Find another sauna", href: exploreUrl },
     },
   })
 }
@@ -835,7 +893,7 @@ export async function sendGuestBookingRequestExpiredEmail(booking: BookingReques
   const title = booking.listing_title ?? "your session"
   const dateLabel = formatLongDate(booking.session_date)
   const exploreUrl = `${APP_URL}/explore?service_type=${encodeURIComponent(booking.service_type ?? "sauna")}`
-  const subject = `Booking request expired — ${title}`
+  const subject = `Request expired: ${title}`
 
   return sendThrmlLayoutEmail({
     to: booking.guest_email,
@@ -846,13 +904,13 @@ export async function sendGuestBookingRequestExpiredEmail(booking: BookingReques
     layout: {
       preview: subject,
       kicker: "Request expired",
-      title: "Your booking request expired.",
+      title: "Your request expired.",
       greeting: `Hi ${firstName(booking.guest_name)},`,
       paragraphs: [
-        `Your booking request for ${title} on ${dateLabel} expired before the host responded.`,
-        "Your card has not been charged.",
+        `The host didn't respond to your request for ${title} on ${dateLabel} in time.`,
+        "You weren't charged, and the hold on your card is released.",
       ],
-      cta: { label: "Browse other spaces", href: exploreUrl },
+      cta: { label: "Find another sauna", href: exploreUrl },
     },
   })
 }
@@ -861,7 +919,7 @@ export async function sendGuestBookingPaymentCaptureFailedEmail(booking: Booking
   if (!booking.guest_email) return { sent: false, error: "Missing guest email" }
   const title = booking.listing_title ?? "your session"
   const dateLabel = formatLongDate(booking.session_date)
-  const subject = `Payment authorization expired — ${title}`
+  const subject = `We couldn't complete your booking: ${title}`
 
   return sendThrmlLayoutEmail({
     to: booking.guest_email,
@@ -875,8 +933,8 @@ export async function sendGuestBookingPaymentCaptureFailedEmail(booking: Booking
       title: "We couldn't complete your booking.",
       greeting: `Hi ${firstName(booking.guest_name)},`,
       paragraphs: [
-        `Your booking for ${title} on ${dateLabel} could not be completed because payment authorization could not be captured.`,
-        "No charge was made. Please book again with a valid payment method.",
+        `Your booking for ${title} on ${dateLabel} didn't go through because the payment couldn't be completed.`,
+        "You weren't charged. You can book again with another card.",
       ],
       cta: { label: "Book again", href: `${APP_URL}/listings/${booking.listing_id ?? ""}` },
     },
@@ -902,6 +960,7 @@ async function sendSessionReminderEmail(params: {
   userId: string | null
   preview: string
   greeting: string
+  title: string
   listingTitle: string
   lines: string[]
   ctaLabel: string
@@ -914,10 +973,10 @@ async function sendSessionReminderEmail(params: {
     preferenceKey: "new_booking",
     layout: {
       preview: params.preview,
-      kicker: "Session reminder",
-      title: params.listingTitle,
+      kicker: "Today",
+      title: params.title,
       greeting: params.greeting,
-      summary: summaryFromLines(params.lines),
+      summary: [{ label: "Sauna", value: params.listingTitle }, ...summaryFromLines(params.lines)],
       cta: { label: params.ctaLabel, href: params.ctaUrl },
     },
   })
@@ -934,23 +993,24 @@ export async function sendHostOnsiteReminder(args: {
   accessInstructions: string | null
 }) {
   if (!args.hostEmail) return { sent: false, error: "Missing host email" }
-  const subject = `Reminder - guest arriving in 2 hours at ${args.listingTitle}`
+  const subject = `Today: a guest at ${args.listingTitle}`
   return sendSessionReminderEmail({
     to: args.hostEmail,
     subject,
     userId: args.hostId,
-    preview: subject,
+    preview: `${args.guestName ?? "Your guest"} arrives at ${args.startTimeLabel}`,
     greeting: `Hi ${firstName(args.hostName, "there")},`,
+    title: "You have a guest today.",
     listingTitle: args.listingTitle,
     lines: [
-      `${args.guestName ?? "Your guest"} is arriving in about 2 hours.`,
-      `Session time: ${args.startTimeLabel}`,
+      `${args.guestName ?? "Your guest"} arrives today.`,
+      `Arrival: ${args.startTimeLabel}`,
       args.accessInstructions
-        ? `Guest arrival notes: ${args.accessInstructions}`
-        : "Be ready to greet your guest on arrival.",
+        ? `Arrival notes: ${args.accessInstructions}`
+        : "Plan to be there to welcome them.",
     ],
-    ctaLabel: "Open host booking",
-    ctaUrl: `${APP_URL}/dashboard/listings?highlight=${args.bookingId}`,
+    ctaLabel: "View booking",
+    ctaUrl: `${APP_URL}/dashboard/bookings`,
   })
 }
 
@@ -968,27 +1028,28 @@ export async function sendGuestOnsiteReminder(args: {
   bookingId: string
 }) {
   if (!args.to) return { sent: false, error: "Missing guest email" }
-  const subject = `Your session at ${args.listingTitle} is in 2 hours`
+  const subject = `Today: your session at ${args.listingTitle}`
   const contactLine =
     args.onsiteContactName && args.onsiteContactPhone
-      ? `Need help finding the space? Reach ${args.onsiteContactName} at ${args.onsiteContactPhone}.`
+      ? `Need help finding it? Call ${args.onsiteContactName} at ${args.onsiteContactPhone}.`
       : null
   return sendSessionReminderEmail({
     to: args.to,
     subject,
     userId: args.guestId ?? null,
-    preview: subject,
+    preview: "Here's everything you need for today",
     greeting: `Hi ${firstName(args.guestName)},`,
+    title: "Your session is today.",
     listingTitle: args.listingTitle,
     lines: [
       `Address: ${args.address}`,
-      `Session time: ${args.startTimeLabel} - ${args.endTimeLabel}`,
-      "Your host will meet you on arrival.",
+      `Time: ${args.startTimeLabel} to ${args.endTimeLabel}`,
+      "Your host will meet you when you arrive.",
       ...(args.accessInstructions ? [`Entry notes: ${args.accessInstructions}`] : []),
       ...(contactLine ? [contactLine] : []),
     ],
-    ctaLabel: "View booking details",
-    ctaUrl: `${APP_URL}/dashboard/bookings/${args.bookingId}`,
+    ctaLabel: "View booking",
+    ctaUrl: `${APP_URL}/dashboard/bookings`,
   })
 }
 
@@ -1004,21 +1065,22 @@ export async function sendGuestEntryInstructionsEmail(args: {
   bookingId: string
 }) {
   if (!args.to) return { sent: false, error: "Missing guest email" }
-  const subject = `Your session at ${args.listingTitle} is in 2 hours`
+  const subject = `Today: your session at ${args.listingTitle}`
   return sendSessionReminderEmail({
     to: args.to,
     subject,
     userId: args.guestId ?? null,
-    preview: subject,
+    preview: "Here's everything you need for today",
     greeting: `Hi ${firstName(args.guestName)},`,
+    title: "Your session is today.",
     listingTitle: args.listingTitle,
     lines: [
       `Address: ${args.address}`,
-      `Session time: ${args.startTimeLabel} - ${args.endTimeLabel}`,
+      `Time: ${args.startTimeLabel} to ${args.endTimeLabel}`,
       `Entry instructions: ${args.accessInstructions}`,
     ],
-    ctaLabel: "View booking details",
-    ctaUrl: `${APP_URL}/dashboard/bookings/${args.bookingId}`,
+    ctaLabel: "View booking",
+    ctaUrl: `${APP_URL}/dashboard/bookings`,
   })
 }
 

@@ -5,6 +5,8 @@ import {
   PRIVATE_ACCESS_LABEL,
   type HostApplicationInput,
 } from "@/lib/host/host-applications"
+import { guestBookingsOpen } from "@/lib/host/host-funnel"
+import { guestLaunchLabel } from "@/lib/launch-config"
 
 const APP_URL = THRML_APP_URL
 
@@ -60,15 +62,15 @@ export async function sendAdminNewApplicationEmail(input: HostApplicationInput) 
   const lines = [
     `${input.full_name ?? "(no name)"} · ${input.email}`,
     `Owns a sauna: ${OWNS_SAUNA_LABEL[input.owns_sauna]}`,
-    `Neighborhood: ${input.neighborhood ?? "—"}`,
+    `Neighborhood: ${input.neighborhood ?? "not given"}`,
   ]
   if (owner) {
     lines.push(
       `Sauna: ${input.sauna_type}`,
       `Guest access: ${PRIVATE_ACCESS_LABEL[input.private_access] ?? input.private_access}`,
       `Availability: ${AVAILABILITY_LABEL[input.availability] ?? input.availability}`,
-      input.phone ? `Phone: ${input.phone}` : "Phone: —",
-      input.notes ? `Notes: ${input.notes}` : "Notes: —"
+      input.phone ? `Phone: ${input.phone}` : "Phone: not given",
+      input.notes ? `Notes: ${input.notes}` : "Notes: none"
     )
   }
   if (input.utm_source || input.utm_campaign) {
@@ -145,7 +147,7 @@ export async function sendHostListingDecisionEmail(args: {
     return sendThrmlLayoutEmail({
       to: args.to,
       userId: args.userId,
-      subject: args.founding ? "You're a thrml founding host 🎉" : "Your thrml listing is live",
+      subject: args.founding ? "You're a thrml founding host" : guestBookingsOpen() ? "Your thrml listing is live" : "Your thrml listing is approved",
       layout: {
         preview: "Your listing was approved",
         kicker: args.founding ? "Founding host" : "Listing approved",
@@ -153,9 +155,11 @@ export async function sendHostListingDecisionEmail(args: {
         paragraphs: [
           args.founding
             ? "Welcome to the founding group. Your reduced founding host fee starts with your first paid booking."
-            : "Your listing passed review and guests can now find and book it.",
+            : guestBookingsOpen()
+              ? "Your listing passed review, and guests can find it now."
+              : `Your listing passed review. Guest bookings open ${guestLaunchLabel()}.`,
           ...(args.note ? [args.note] : []),
-          "Make sure payouts and ID verification are finished in your dashboard so bookings can go through.",
+          "Guests can book once payouts are connected, so check that's done in your dashboard.",
         ],
         cta: { label: "View your listing", href: listingUrl },
       },

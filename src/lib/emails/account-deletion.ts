@@ -12,6 +12,7 @@ export async function sendAccountDeletionRequestedEmail(args: {
     month: "long",
     day: "numeric",
     year: "numeric",
+    timeZone: "America/Los_Angeles",
   })
 
   return sendThrmlLayoutEmail({
@@ -19,7 +20,7 @@ export async function sendAccountDeletionRequestedEmail(args: {
     subject: "Your thrml account deletion request",
     userId: args.userId,
     layout: {
-      preview: "Account deletion scheduled — 30-day grace period",
+      preview: "Your account is scheduled for deletion in 30 days",
       kicker: "Account",
       title: `We received your deletion request, ${name}.`,
       paragraphs: [
@@ -27,7 +28,7 @@ export async function sendAccountDeletionRequestedEmail(args: {
         "Booking and transaction records may be retained up to 7 years for legal compliance. Your profile name, email, phone, and avatar will be anonymized after the grace period.",
       ],
       cta: { label: "Cancel deletion request", href: cancelUrl },
-      footnote: "If you did not request this, sign in immediately and cancel the deletion, then contact hello@usethrml.com.",
+      footnote: "Didn't ask for this? Sign in now to cancel it, then reply to this email.",
     },
   })
 }

@@ -27,18 +27,18 @@ export async function buildSafetyIncidentGuestEmail(data: {
   const safeTicket = escapeHtml(data.ticketNumber)
   const refundLine =
     data.refundAmount > 0
-      ? `We've processed a full refund of $${data.refundAmount.toFixed(2)} for your booking. It should appear on your statement within 5–10 business days.`
+      ? `We've processed a full refund of $${data.refundAmount.toFixed(2)} for your booking. It usually shows on your statement within 5 to 10 business days.`
       : "We've closed out your support request and documented your booking for our team."
 
   const layout = {
-    preview: "We're here to support you — optional details welcome",
+    preview: "We're here to help, and sharing more is optional",
     kicker: "Support",
     title: "We're sorry this happened.",
     greeting: `Hi ${safeName},`,
     paragraphs: [
       "Thank you for reaching out. We know experiences like this can be unsettling, and we want you to know we're taking your report seriously.",
       refundLine,
-      "If you're comfortable sharing a bit more about what happened — in your own words, and only what you feel ready to share — we've opened a private space where you can add details or upload photos or documents. This is completely optional and is not required for your refund.",
+      "If you'd like to share more about what happened, in your own words and only what you're ready to share, we've opened a private page where you can add details, photos or documents. It's completely optional and isn't needed for your refund.",
       `Your support reference is ${safeTicket} (booking ${bookingRef}).`,
     ],
     cta: { label: "Add optional details", href: incidentUrl },
@@ -50,7 +50,7 @@ export async function buildSafetyIncidentGuestEmail(data: {
   const text = buildPlainText(layout)
 
   return {
-    subject: "We're here to support you — optional details welcome",
+    subject: "We're here to support you",
     html,
     text,
   }
@@ -82,7 +82,7 @@ export async function buildSafetyIncidentAdminEmail(data: {
     ${
       data.incidentReportId
         ? `<p style="margin:0 0 4px;"><strong>Incident report:</strong> ${escapeHtml(data.incidentReportId)}</p>`
-        : `<p style="margin:0 0 4px;color:#C0392B;"><strong>Incident report:</strong> stub creation failed — follow up manually</p>`
+        : `<p style="margin:0 0 4px;color:#C0392B;"><strong>Incident report:</strong> stub creation failed, follow up manually</p>`
     }
     <p style="margin:0 0 14px;"><strong>Guest form:</strong> <a href="${incidentUrl}">${escapeHtml(incidentUrl)}</a></p>
     <p style="margin:0;padding:12px 14px;background:#FFF5F0;border-left:4px solid #C75B3A;font-size:14px;line-height:1.6;">
@@ -91,7 +91,7 @@ export async function buildSafetyIncidentAdminEmail(data: {
   `
 
   const layout = {
-    preview: `New safety incident — ${data.ticketNumber}`,
+    preview: `New safety incident: ${data.ticketNumber}`,
     kicker: "Incidents",
     title: "New safety incident for follow-up",
     paragraphs: [
@@ -105,7 +105,7 @@ export async function buildSafetyIncidentAdminEmail(data: {
   const text = buildPlainText(layout)
 
   return {
-    subject: `🛡️ Safety incident — ${data.ticketNumber} (human follow-up)`,
+    subject: `🛡️ Safety incident: ${data.ticketNumber} (human follow-up)`,
     html,
     text,
   }

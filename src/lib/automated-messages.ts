@@ -542,11 +542,11 @@ export async function processScheduledMessages() {
         const listingTitle = listing?.title ?? "your session"
         await sendThrmlLayoutEmail({
           to: guestEmail,
-          subject: `New host message — ${listingTitle}`,
+          subject: `A message from your host: ${listingTitle}`,
           userId: booking.guest_id,
           preferenceKey: "new_booking",
           layout: {
-            preview: `New message from your host — ${listingTitle}`,
+            preview: `Your host sent a message about ${listingTitle}`,
             kicker: "Host message",
             title: "New message from your host.",
             paragraphs: [

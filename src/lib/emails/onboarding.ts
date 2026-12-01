@@ -1,6 +1,6 @@
 import { sendThrmlLayoutEmail, THRML_APP_URL } from "@/lib/emails/transactional-send"
 import { guestBookingsOpen, hostSpaceTypesSentence } from "@/lib/host/host-funnel"
-import { isSaunasOnlyLaunch } from "@/lib/launch-config"
+import { guestLaunchLabel, isSaunasOnlyLaunch } from "@/lib/launch-config"
 import { createAdminClient } from "@/lib/supabase/admin"
 
 const APP_URL = THRML_APP_URL
@@ -17,26 +17,26 @@ export async function sendHostWelcomeEmail(args: {
 
   return sendThrmlLayoutEmail({
     to: args.email,
-    subject: `Welcome to thrml — let's get your space live`,
+    subject: "Welcome to thrml. Let's get your sauna listed.",
     userId: args.userId,
     preferenceKey: "new_booking",
     layout: {
-      preview: "Welcome to thrml — let's get your space live",
+      preview: "Three steps to your first booking",
       art: "choose",
       kicker: "Welcome",
       title: `Welcome to thrml, ${name}.`,
       paragraphs: [
         open
-          ? "You're set up as a host. Here's how to get your first booking:"
-          : "You're joining as one of our founding hosts in the Seattle area. Here's how to get ready before we open guest bookings:",
+          ? "You're set up as a host. Three steps to your first booking:"
+          : `You're one of our first hosts in Seattle. Guest bookings open ${guestLaunchLabel()}, and three steps get you ready:`,
       ],
       listItems: [
-        `List your space — a few photos (3+), your price per session and your hours. ${hostSpaceTypesSentence(isSaunasOnlyLaunch())}`,
-        "Verify your identity — it earns the Verified Host badge guests look for.",
-        "Connect Stripe payouts — so your earnings go straight to your bank account.",
+        `List your sauna: a few photos (3 or more), your price per session and your hours. ${hostSpaceTypesSentence(isSaunasOnlyLaunch())}`,
+        "Verify your ID through Stripe. It takes about two minutes, and your listing goes live once you're verified.",
+        "Connect payouts so your earnings go straight to your bank, about a day after each session.",
       ],
-      cta: { label: "List my space", href: listingUrl },
-      footnote: `Already listed? Connect payouts anytime at ${payoutsUrl}. Questions? Just reply to this email.`,
+      cta: { label: "List my sauna", href: listingUrl },
+      footnote: `Already listed? Connect payouts from your account: ${payoutsUrl}. Questions? Just reply to this email.`,
     },
   })
 }
@@ -49,27 +49,33 @@ export async function sendGuestWelcomeEmail(args: {
   const name = args.firstName ?? "there"
   const exploreUrl = `${APP_URL}/explore`
 
+  const open = guestBookingsOpen()
+  const launch = guestLaunchLabel()
+
   return sendThrmlLayoutEmail({
     to: args.email,
-    subject: `Welcome to thrml — your first session awaits`,
+    subject: open ? "Welcome to thrml. Your sauna is waiting." : `Welcome to thrml. Bookings open ${launch}.`,
     userId: args.userId,
     preferenceKey: "new_booking",
     layout: {
-      preview: "Private saunas near you, bookable by the hour",
+      preview: "Private saunas near you, booked by the session",
       art: "intro",
       kicker: "Welcome",
       title: `Welcome to thrml, ${name}.`,
-      paragraphs: [
-        "Private saunas near you, bookable by the hour. The whole space is yours for your session.",
-        "Here's how it works:",
-      ],
+      paragraphs: open
+        ? ["Private saunas near you, booked by the session. The whole sauna is yours for your time.", "How it works:"]
+        : [
+            `Private saunas near you, booked by the session. The whole sauna is yours for your time. Bookings open ${launch}.`,
+            "How it works:",
+          ],
       listItems: [
-        "Find a sauna — filter by location, price and availability.",
-        "Book instantly or send a request — some hosts confirm each booking first.",
-        "Read the house rules — every listing explains how to get in and what to bring.",
-        "Arrive and enjoy — your entry details arrive by email before your session.",
+        "Find a sauna by neighborhood, price and open times.",
+        "Book it, or send a request if the host confirms each booking.",
+        "Read the house rules. Every listing explains how to get in and what to bring.",
+        "Show up and unwind. Your entry details arrive by email before your session.",
       ],
-      cta: { label: "Find a sauna near you", href: exploreUrl },
+      cta: { label: open ? "Find a sauna near you" : "Look around", href: exploreUrl },
+      footnote: open ? undefined : "Tap the heart on any sauna you like, so it's easy to find on launch day.",
     },
   })
 }

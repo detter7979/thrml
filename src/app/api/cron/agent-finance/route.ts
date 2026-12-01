@@ -72,8 +72,8 @@ async function sendWeeklyReport(admin: ReturnType<typeof createAdminClient>) {
 <tr style="background:#FCFAF7"><td style="padding:8px">Platform Revenue (net)</td><td style="padding:8px;text-align:right">${fmt(twRevenue)}</td><td style="padding:8px;text-align:right">${fmt(lwRevenue)}</td></tr>
 <tr><td style="padding:8px;border-top:1px solid #EDE8E2">Refunds</td><td style="padding:8px;text-align:right;border-top:1px solid #EDE8E2">${fmt(twRefunds)}</td><td style="padding:8px;text-align:right;border-top:1px solid #EDE8E2">${fmt(sumField(lastWeek, "refunds_issued"))}</td></tr>
 <tr style="background:#FCFAF7"><td style="padding:8px">Promo credits applied</td><td style="padding:8px;text-align:right">${fmt(twCredits)}</td><td style="padding:8px;text-align:right">${fmt(sumField(lastWeek, "credits_applied"))}</td></tr>
-<tr><td style="padding:8px;border-top:1px solid #EDE8E2">Bookings</td><td style="padding:8px;text-align:right;border-top:1px solid #EDE8E2">${twBookings}</td><td style="padding:8px;text-align:right;border-top:1px solid #EDE8E2">—</td></tr>
-<tr style="background:#FCFAF7"><td style="padding:8px">New Users</td><td style="padding:8px;text-align:right">${twUsers}</td><td style="padding:8px;text-align:right">—</td></tr>
+<tr><td style="padding:8px;border-top:1px solid #EDE8E2">Bookings</td><td style="padding:8px;text-align:right;border-top:1px solid #EDE8E2">${twBookings}</td><td style="padding:8px;text-align:right;border-top:1px solid #EDE8E2">n/a</td></tr>
+<tr style="background:#FCFAF7"><td style="padding:8px">New Users</td><td style="padding:8px;text-align:right">${twUsers}</td><td style="padding:8px;text-align:right">n/a</td></tr>
 </table>
 
 <div style="background:#F5F0EA;padding:12px 16px;border-radius:8px;margin-bottom:16px;font-size:14px">
@@ -85,7 +85,7 @@ async function sendWeeklyReport(admin: ReturnType<typeof createAdminClient>) {
 
   const appUrl = process.env.NEXT_PUBLIC_APP_URL?.replace(/\/$/, "") ?? "https://usethrml.com"
   const html = await renderThrmlEmail({
-    preview: `thrml Weekly Finance — ${fmt(twRevenue)}`,
+    preview: `thrml Weekly Finance: ${fmt(twRevenue)}`,
     kicker: "Admin",
     title: "thrml Weekly Finance",
     contentHtml: financeContentHtml,
@@ -95,7 +95,7 @@ async function sendWeeklyReport(admin: ReturnType<typeof createAdminClient>) {
 
   await sendEmail({
     to: "etter.dom@gmail.com",
-    subject: `thrml Weekly Finance — ${fmt(twRevenue)} net revenue`,
+    subject: `thrml Weekly Finance: ${fmt(twRevenue)} net revenue`,
     html,
     text: `thrml Weekly Finance\nNet revenue: ${fmt(twRevenue)} (${revChange}% vs last week)\nGross: ${fmt(twGross)} · Refunds: ${fmt(twRefunds)} · Credits: ${fmt(twCredits)}\nBookings: ${twBookings} · New users: ${twUsers}\nRun rate: ${fmt(monthlyRunRate)}/mo`,
   })

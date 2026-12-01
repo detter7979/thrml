@@ -15,10 +15,10 @@ import {
 import { fetchFoundingHostSettings, foundingSpotsRemaining } from "@/lib/host/founding-host"
 import { loadLaunchReadiness } from "@/lib/launch/load-readiness"
 import { LAUNCH_CRITERIA } from "@/lib/launch/readiness"
-import { isSaunasOnlyLaunch } from "@/lib/launch-config"
+import { guestLaunchLabel, isSaunasOnlyLaunch } from "@/lib/launch-config"
 import { createAdminClient } from "@/lib/supabase/admin"
 
-import { emailAlreadySent, logEmailSent } from "./email-log"
+import { emailAlreadySent, logEmailSent, nudgedRecently } from "./email-log"
 
 const APP_URL = THRML_APP_URL
 
@@ -76,24 +76,24 @@ async function sendHostPoliciesEmail(profile: HostProfileRow): Promise<boolean> 
     to: email,
     userId: profile.id,
     preferenceKey: "new_booking",
-    subject: "Hosting on Thrml — our standards, your policies",
+    subject: "Hosting on thrml: what guests can count on",
     layout: {
-      preview: "What every Thrml host agrees to, and how policies protect you",
+      preview: "Four things every thrml host does",
       kicker: "Host standards",
-      title: "The standards behind every great session.",
+      title: "What makes a great session.",
       greeting: `Hi ${firstName(profile.full_name)},`,
       paragraphs: [
-        "Before your first guest arrives, here's what hosting on Thrml means — for you and for them:",
+        "Before your first guest arrives, here's what every thrml host does:",
       ],
       listItems: [
-        "Clean between every session — fresh towels if offered, wiped benches and handles, and a quick air-out.",
-        "Accurate listings — photos, access details, and amenities should match exactly what guests find.",
-        "Respect the schedule — honor confirmed bookings, and keep your calendar current to avoid cancellations.",
-        "Safety first — post usage guidance, keep equipment maintained, and complete your insurance attestation.",
+        "Clean between sessions: wipe the benches and handles, air it out, and put out fresh towels if you offer them.",
+        "Keep the listing accurate. Photos, entry details and amenities should match what guests find.",
+        "Honor confirmed bookings, and keep your calendar current so you don't have to cancel.",
+        "Put safety first: post usage guidance, keep the heater maintained and keep your insurance current.",
       ],
       cta: { label: "Review host policies", href: `${APP_URL}/legal` },
       footnote:
-        "Cancellations, refunds, and payout timing are covered in your host dashboard. Questions? Just reply to this email.",
+        "Cancellations, refunds and payout timing are in your host dashboard. Questions? Just reply to this email.",
     },
   })
 
@@ -111,21 +111,21 @@ async function sendListingBestPracticesEmail(profile: HostProfileRow): Promise<b
     to: email,
     userId: profile.id,
     preferenceKey: "new_booking",
-    subject: "The anatomy of a listing that books every weekend",
+    subject: "Five things that help a sauna listing book",
     layout: {
-      preview: "Photos, pricing, and access details that turn browsers into bookings",
-      kicker: "Listing playbook",
-      title: "Build a listing guests can't scroll past.",
+      preview: "Photos, price, entry details and open times",
+      kicker: "Listing tips",
+      title: "A listing guests want to book.",
       greeting: `Hi ${firstName(profile.full_name)},`,
-      paragraphs: ["The best-performing Thrml listings share five things:"],
+      paragraphs: ["Five things that help:"],
       listItems: [
-        "Lead with your best photo — bright, steam-on or lit at dusk. Listings with 5+ photos book significantly more.",
-        "Price for discovery — start slightly under comparable listings nearby, then raise as reviews come in.",
-        "Write access instructions like a friend would — parking, entry, what to bring, where the light switch is.",
-        "Open real availability — evenings and weekend mornings are when most guests want a sauna.",
-        "Set your session buffer — leave enough time between bookings to reset the space properly.",
+        "Lead with your best photo: bright, with the sauna warm and lit. More photos give guests a better feel for it.",
+        "Price to get your first reviews. Start a little under similar saunas nearby, then raise it as reviews come in.",
+        "Write entry details the way you'd tell a friend: parking, how to get in, what to bring, where the lights are.",
+        "Open the times people want. Evenings and weekend mornings are popular for a sauna.",
+        "Leave a buffer between sessions so you have time to reset the sauna.",
       ],
-      cta: { label: "Create or polish your listing", href: `${APP_URL}/dashboard/listings/new` },
+      cta: { label: "Open my saunas", href: `${APP_URL}/dashboard/listings` },
     },
   })
 
@@ -143,44 +143,43 @@ async function sendFirstListingLiveEmail(args: {
   const email = await emailForProfile(args.profile.id)
   if (!email) return false
 
-  const title = args.listingTitle ?? "Your space"
+  const title = args.listingTitle ?? "Your sauna"
   const open = guestBookingsOpen()
   const founding = args.profile.founding_host === true ? await fetchFoundingHostSettings(createAdminClient()) : null
   const result = await sendThrmlLayoutEmail({
     to: email,
     userId: args.profile.id,
     preferenceKey: "new_booking",
-    subject: `${title} is live on Thrml 🎉`,
+    subject: open ? `Getting your first booking for ${title}` : `Getting ${title} ready for launch day`,
     layout: {
-      preview: "Your first listing is live — here's what happens next",
+      preview: open ? "A few things that help a new listing" : `Guest bookings open ${guestLaunchLabel()}`,
       art: "intro",
-      kicker: "Listing live",
-      title: "Your space is officially bookable.",
+      kicker: open ? "Your first booking" : "Launch day",
+      title: open ? "Now, your first booking." : "Ready for day one.",
       greeting: `Hi ${firstName(args.profile.full_name)},`,
       paragraphs: open
         ? [
-            `${title} is now live and visible to guests near you. Nice work.`,
-            "Three things that help new listings get their first booking fast:",
+            `${title} is live and guests nearby can book it.`,
+            "Three things that help a new listing:",
           ]
         : [
             founding
-              ? `${title} is live — you're one of our founding hosts. Nice work. As a thank-you, your host fee is ${founding.feePercent}% instead of the usual rate for your first ${founding.windowDays} days of bookings (the clock starts at your first booking).`
-              : `${title} is live. Nice work.`,
-            "We're opening guest bookings once there's a strong mix of spaces across the Seattle area, and we'll email you before the first guests arrive. To be ready on day one:",
+              ? `${title} is approved, and as a founding host your fee is ${founding.feePercent}% for your first ${founding.windowDays} days of bookings. The clock starts at your first booking.`
+              : `${title} is approved.`,
+            `Guest bookings open ${guestLaunchLabel()}. To be ready on day one:`,
           ],
       listItems: open
         ? [
-            "Share your listing link — hosts who share to their network usually get their first booking within days.",
-            "Keep availability open for the next two weekends — that's when most first bookings land.",
-            "Verify your identity for the Verified Host badge — verified listings convert meaningfully better.",
+            "Share your listing link with friends and neighbors.",
+            "Keep the next two weekends open. That's when many people look for a sauna.",
+            "Make sure payouts are connected. Guests can't book until they are.",
           ]
         : [
-            "Connect Stripe payouts so your earnings go straight to your bank account.",
-            "Verify your identity for the Verified Host badge — verified listings convert meaningfully better.",
-            "Keep your calendar open a few weeks out so your space is bookable the day we launch.",
-            "Know someone with a home sauna? Send them our way — more spaces means a faster launch.",
+            "Connect payouts. Guests can't book your sauna until they're set up.",
+            "Keep your calendar open a few weeks out so your sauna is bookable on launch day.",
+            "Know someone with a home sauna? Send them our way. More saunas means a stronger launch.",
           ],
-      cta: { label: "View your live listing", href: `${APP_URL}/listings/${args.listingId}` },
+      cta: { label: "View my listing", href: `${APP_URL}/listings/${args.listingId}` },
     },
   })
 
@@ -203,24 +202,24 @@ async function sendStripeConnectReminder(args: {
     userId: args.profile.id,
     preferenceKey: "payout_sent",
     subject: second
-      ? "Don't leave payouts on the table — connect Stripe"
-      : "One step left before you can get paid",
+      ? "Guests can't book your sauna yet"
+      : "One step left: connect payouts",
     layout: {
-      preview: "Connect Stripe so you can get paid after each session",
+      preview: "Guests can book once payouts are connected",
       kicker: "Payouts",
-      title: second ? "Your listing is live. Your payouts aren't." : "Set up payouts before your first booking.",
+      title: second ? "Your listing is approved. Payouts aren't set up." : "Connect payouts to open bookings.",
       greeting: `Hi ${firstName(args.profile.full_name)},`,
       paragraphs: second
         ? [
-            "Your space is bookable, but without Stripe connected we can't pay you when sessions complete.",
-            "It takes about 3 minutes — bank details, a quick identity check, done. Your earnings are then paid out to your bank on Stripe's payout schedule.",
+            "Guests see your sauna, but they can't book it until payouts are connected, because we'd have nowhere to send your earnings.",
+            "It takes about 3 minutes through Stripe: your name, date of birth, address, the last 4 of your SSN and your bank. You don't need a business.",
           ]
         : [
-            "Your listing is live — the last step is connecting Stripe so payouts have somewhere to go.",
-            "Connecting now means you're ready the moment bookings come in, and your first payout arrives right on time.",
+            "Your listing is approved. The last step is connecting payouts through Stripe, our payments partner.",
+            "Guests can book your sauna as soon as it's done, and your earnings reach your bank about a day after each session.",
           ],
-      cta: { label: "Connect Stripe payouts", href: `${APP_URL}/dashboard/account#payout-settings` },
-      footnote: "Stripe is our payments partner. Thrml never sees or stores your bank credentials.",
+      cta: { label: "Connect payouts", href: `${APP_URL}/dashboard/account#payout-settings` },
+      footnote: "thrml never sees or stores your bank details. Stripe handles them.",
     },
   })
 
@@ -233,11 +232,11 @@ const NO_LISTING_COPY: Record<
   { subject: string; preview: string; title: string; paragraphs: string[]; cta: string }
 > = {
   host_no_listing_nudge_1: {
-    subject: "Your space is about 10 minutes from live",
-    preview: "Photos, a price and your hours — that's all it takes to list",
-    title: "Let's get your space listed.",
+    subject: "Your sauna is about 10 minutes from listed",
+    preview: "Photos, a price and your hours. That's it.",
+    title: "Let's get your sauna listed.",
     paragraphs: [
-      "You signed up to host on thrml but haven't listed your space yet. It takes about 10 minutes: a few photos, a price per session and the hours you're open.",
+      "You signed up to host on thrml but haven't listed your sauna yet. It takes about 10 minutes: a few photos, a price per session and the hours you're open.",
       `${hostSpaceTypesSentence(isSaunasOnlyLaunch())} One space is plenty to start.`,
     ],
     cta: "List my space",
@@ -247,8 +246,8 @@ const NO_LISTING_COPY: Record<
     preview: "Reply and we'll walk through it with you",
     title: "We're happy to help you list.",
     paragraphs: [
-      "Not sure what to charge, what to photograph or how guests get in? Just reply to this email — we'll answer directly, or set up a quick 15-minute call and get your space live together.",
-      "We're onboarding a small group of founding hosts in the Seattle area before opening guest bookings, and we'd love yours to be one of them.",
+      "Not sure what to charge, what to photograph or how guests get in? Reply to this email and we'll answer, or we can set up a 15-minute call and list it together.",
+      "We're starting with a small group of hosts in Seattle, and we'd love your sauna to be one of them.",
     ],
     cta: "Finish my listing",
   },
@@ -257,8 +256,8 @@ const NO_LISTING_COPY: Record<
     preview: "Your account is ready whenever you are",
     title: "Your host account is ready when you are.",
     paragraphs: [
-      "This is our last reminder about listing your space. Listing is free, you set your own price and hours, and you can pause anytime.",
-      "If hosting isn't for you right now, no problem — we won't keep nudging. If something stopped you, reply and let us know; it genuinely helps.",
+      "This is our last reminder about listing your sauna. Listing is free, you set your price and hours, and you can pause any time.",
+      "If hosting isn't for you right now, no problem. We won't keep asking. If something stopped you, a quick reply really helps us.",
     ],
     cta: "List my space",
   },
@@ -296,17 +295,17 @@ async function sendDraftReminder(args: {
     preferenceKey: "new_booking",
     subject: second ? "Your listing draft is still saved" : `Your listing is ${percent}% done`,
     layout: {
-      preview: "Everything you entered is saved — pick up where you left off",
+      preview: "Everything you entered is saved",
       kicker: "Finish your listing",
       title: second ? "Your draft is right where you left it." : `You're ${percent}% of the way there.`,
       greeting: `Hi ${firstName(args.profile.full_name)},`,
       paragraphs: [
         photoCount > 0
-          ? `Your details and ${photoCount} photo${photoCount === 1 ? "" : "s"} are saved. Finish the remaining steps and your space goes live.`
-          : "Everything you entered is saved. Finish the remaining steps and your space goes live.",
+          ? `Your details and ${photoCount} photo${photoCount === 1 ? "" : "s"} are saved. Finish the last steps and we'll review it.`
+          : "Everything you entered is saved. Finish the last steps and we'll review it.",
         second
           ? "Stuck on pricing, photos or access details? Reply to this email and we'll help you finish it."
-          : "Most hosts finish in under 10 minutes once they're back in.",
+          : "It usually takes a few more minutes.",
       ],
       cta: { label: "Finish my listing", href: `${APP_URL}/dashboard/host/new` },
     },
@@ -332,13 +331,13 @@ async function sendIdentityStartReminder(args: {
     preferenceKey: "new_booking",
     subject: second ? "Guests look for the Verified Host badge" : "Get your Verified Host badge",
     layout: {
-      preview: "A quick ID check through Stripe — about 2 minutes",
+      preview: "A quick ID check through Stripe, about 2 minutes",
       kicker: "Verify your identity",
       title: "Show guests they're booking with a real person.",
       greeting: `Hi ${firstName(args.profile.full_name)},`,
       paragraphs: [
-        "Guests are booking time in your private space, so trust matters. Verifying your identity adds the Verified Host badge to your profile and listing.",
-        "It's a quick ID check through Stripe — about 2 minutes. thrml never sees or stores your ID document.",
+        "Guests are booking time at your home, so trust matters. Verifying your identity adds the Verified Host badge to your profile and listing.",
+        "It's a quick ID check through Stripe and takes about 2 minutes. thrml never sees or stores your ID.",
       ],
       cta: { label: "Verify my identity", href: `${APP_URL}/dashboard/account#identity` },
     },
@@ -404,18 +403,18 @@ async function sendHostTipsEmail(args: {
       listItems: cleanliness
         ? [
             "Wipe benches, handles, and controls with a sauna-safe cleaner after every session.",
-            "Swap or restock towels, and stage them the same way every time — consistency reads as care.",
+            "Restock towels and set them out the same way every time. Guests notice the care.",
             "Check the heater and thermometer before each guest window so the sauna is up to temperature on arrival.",
-            "Do a 30-second nose check — the space should smell like cedar or nothing at all.",
+            "Do a quick smell check. The sauna should smell like cedar, or nothing at all.",
             "Photograph your 'reset state' once and match it before every booking.",
           ]
         : [
-            "Open evenings (6–10pm) and weekend mornings — that's when wellness sessions peak.",
-            "Use buffers between sessions so you never rush a turnover.",
-            "Block personal time in advance instead of declining requests — declines hurt your ranking.",
-            "Enable instant book once your routine is dialed in — it lifts conversion noticeably.",
+            "Open evenings, roughly 6 to 10 PM, and weekend mornings. Those are popular sauna times.",
+            "Leave a buffer between sessions so you never rush a reset.",
+            "Block your personal time ahead, so you don't have to decline requests.",
+            "Turn on instant book once your routine feels easy. Guests can book without waiting on you.",
           ],
-      cta: { label: "Open your dashboard", href: `${APP_URL}/dashboard/listings` },
+      cta: { label: "Open my saunas", href: `${APP_URL}/dashboard/listings` },
       footnote: `You're receiving host tips because product updates are enabled. Manage preferences: ${APP_URL}/dashboard/account#notifications`,
     },
   })
@@ -477,6 +476,8 @@ export async function processHostLifecycle(): Promise<{ sent: number }> {
   }
 
   for (const host of hosts) {
+    // One automated email per person per day across all jobs (see nudgedRecently).
+    if (await nudgedRecently(host.id)) continue
     const age = daysSince(host.created_at, now)
     const listing = firstListingByHost.get(host.id)
     const payoutsReady = Boolean(host.stripe_payouts_enabled)
@@ -633,18 +634,18 @@ export async function processHostProgressUpdates(now = new Date()): Promise<{ se
         title: `${live} of ${target} spaces are live.`,
         greeting: `Hi ${firstName(host.full_name)},`,
         paragraphs: [
-          `Here's where things stand: ${report.liveCount} space${report.liveCount === 1 ? " is" : "s are"} live across ${report.areaCount} area${report.areaCount === 1 ? "" : "s"} of Seattle. We open bookings to guests once there's a strong mix of spaces across the city — we'll email you before the first guests can book.`,
+          `Here's where things stand: ${report.liveCount} space${report.liveCount === 1 ? " is" : "s are"} live across ${report.areaCount} area${report.areaCount === 1 ? "" : "s"} of Seattle. Guest bookings open ${guestLaunchLabel()}.`,
           completed === total
             ? "Your setup is complete, so you're ready for day one. Thank you!"
             : `Your setup: ${completed} of ${total} steps done.${next ? ` Next up: ${next.label.toLowerCase()}.` : ""}`,
           spotsLeft > 0
-            ? `Know someone with a home sauna? Send them to usethrml.com/become-a-host — ${spotsLeft} founding host spot${spotsLeft === 1 ? " is" : "s are"} left, with a ${foundingSettings.feePercent}% host fee for their first ${foundingSettings.windowDays} days of bookings.`
-            : "Know someone with a home sauna? Send them to usethrml.com/become-a-host — more spaces means a faster launch.",
+            ? `Know someone with a home sauna? Send them to usethrml.com/become-a-host. ${spotsLeft} founding host spot${spotsLeft === 1 ? " is" : "s are"} left, with a ${foundingSettings.feePercent}% host fee for their first ${foundingSettings.windowDays} days of bookings.`
+            : "Know someone with a home sauna? Send them to usethrml.com/become-a-host. More saunas means a stronger launch.",
         ],
         cta: next
           ? { label: next.cta === "Start" ? "List my space" : `${next.cta} now`, href: `${APP_URL}${next.href}` }
           : { label: "View my dashboard", href: `${APP_URL}/dashboard` },
-        footnote: "Questions or feedback? Just reply — this goes straight to the people building thrml.",
+        footnote: "Questions or feedback? Just reply. It goes straight to Dom and Casie.",
       },
     })
 

@@ -1,9 +1,11 @@
 import { buildPlainText, renderThrmlEmail, type ThrmlEmailLayoutProps } from "@/lib/emails/render-layout"
 import { sendEmail } from "@/lib/emails/send"
 import { sendThrmlLayoutEmail, THRML_APP_URL } from "@/lib/emails/transactional-send"
+import { guestBookingsOpen } from "@/lib/host/host-funnel"
+import { guestLaunchLabel } from "@/lib/launch-config"
 import { createAdminClient } from "@/lib/supabase/admin"
 
-import { emailAlreadySent, logEmailSent } from "./email-log"
+import { emailAlreadySent, logEmailSent, nudgedRecently } from "./email-log"
 import { DIGEST_SELECT, renderListingCardCompactHtml, type DigestListingRow } from "./weekly-digest"
 
 const APP_URL = THRML_APP_URL
@@ -63,6 +65,7 @@ export async function processBookAgainNudges(): Promise<{ sent: number }> {
     const bookingId = booking.id as string
     if (guestsWithUpcoming.has(guestId) || nudgedThisRun.has(guestId)) continue
     if (await emailAlreadySent(guestId, EMAIL_BOOK_AGAIN, bookingId)) continue
+    if (await nudgedRecently(guestId)) continue
 
     const [{ data: profile }, { data: listing }] = await Promise.all([
       admin.from("profiles").select("full_name").eq("id", guestId).maybeSingle(),
@@ -82,18 +85,18 @@ export async function processBookAgainNudges(): Promise<{ sent: number }> {
       to: email,
       userId: guestId,
       preferenceKey: "marketing_offers",
-      subject: "Ready for round two?",
+      subject: "Ready for another session?",
       layout: {
-        preview: `It's been a week since ${listingTitle} — keep the streak going`,
+        preview: `It's been about a week since ${listingTitle}`,
         kicker: "Book again",
-        title: "One session feels good. A rhythm feels better.",
+        title: "One session is good. A habit is better.",
         greeting: `Hi ${firstName(profile?.full_name as string | null)},`,
         paragraphs: [
           `It's been about a week since your session at ${listingTitle}.`,
-          "Regular heat and cold exposure is where the benefits compound — most regulars go weekly or biweekly.",
+          "A lot of people make it a weekly or every-other-week ritual. Your next one is a few taps away.",
         ],
         cta: { label: "Book your next session", href: rebookUrl },
-        footnote: `Prefer somewhere new? Browse spaces near you: ${APP_URL}/explore`,
+        footnote: `Want to try somewhere new? Browse saunas near you: ${APP_URL}/explore`,
       },
     })
 
@@ -149,6 +152,7 @@ export async function processSavedNoBookingReminders(): Promise<{ sent: number }
   for (const [userId, listingIds] of savedByUser) {
     if (usersWithBookings.has(userId)) continue
     if (await emailAlreadySent(userId, EMAIL_SAVED_NO_BOOKING)) continue
+    if (await nudgedRecently(userId)) continue
 
     const email = await emailForProfile(userId)
     if (!email) continue
@@ -176,18 +180,26 @@ export async function processSavedNoBookingReminders(): Promise<{ sent: number }
 
     const cardsHtml = listings.map((l) => renderListingCardCompactHtml(admin, l)).join("\n")
 
+    const open = guestBookingsOpen()
+    const several = savedSummary.length > 1
     const baseLayout: ThrmlEmailLayoutProps = {
-      preview: "The spaces you saved are ready to book",
-      kicker: "Your saved spaces",
-      title: "Your saved saunas are ready when you are.",
+      preview: open ? "Your saved saunas are open to book" : `Bookings open ${guestLaunchLabel()}`,
+      kicker: "Saved saunas",
+      title: open ? "Your saved saunas are ready when you are." : "Your saved saunas are waiting.",
       greeting: `Hi ${firstName(profile?.full_name as string | null)},`,
       paragraphs: [
-        savedSummary.length > 1
-          ? `You saved ${savedSummary.length} spaces on Thrml but haven't booked a session yet:`
-          : "You saved a space on Thrml but haven't booked a session yet:",
+        open
+          ? several
+            ? `You saved ${savedSummary.length} saunas on thrml but haven't booked yet:`
+            : "You saved a sauna on thrml but haven't booked yet:"
+          : several
+            ? `You saved ${savedSummary.length} saunas on thrml. Bookings open ${guestLaunchLabel()}, and they'll be here:`
+            : `You saved a sauna on thrml. Bookings open ${guestLaunchLabel()}, and it'll be here:`,
       ],
-      cta: { label: "Book a saved space", href: `${APP_URL}/dashboard/saved` },
-      footnote: `Popular time slots go first — weekend mornings fill up early. Manage email preferences: ${APP_URL}/dashboard/account#notifications`,
+      cta: { label: "See my saved saunas", href: `${APP_URL}/dashboard/saved` },
+      footnote: open
+        ? `Weekend mornings tend to go first. Manage email preferences: ${APP_URL}/dashboard/account#notifications`
+        : `Manage email preferences: ${APP_URL}/dashboard/account#notifications`,
       appUrl: APP_URL,
     }
 
@@ -199,7 +211,7 @@ export async function processSavedNoBookingReminders(): Promise<{ sent: number }
       to: email,
       userId,
       preferenceKey: "marketing_offers",
-      subject: `${firstSaved.title ?? "A space you saved"} is still waiting for you`,
+      subject: `${firstSaved.title ?? "A sauna you saved"} is still waiting for you`,
       html,
       text,
     })
@@ -214,10 +226,9 @@ export async function processSavedNoBookingReminders(): Promise<{ sent: number }
 }
 
 export async function processGuestLifecycle(): Promise<{ sent: number }> {
-  const [bookAgain, savedNoBooking] = await Promise.allSettled([
-    processBookAgainNudges(),
-    processSavedNoBookingReminders(),
-  ])
+  // Sequential so the one-email-per-day check sees the first job's sends.
+  const [bookAgain] = await Promise.allSettled([processBookAgainNudges()])
+  const [savedNoBooking] = await Promise.allSettled([processSavedNoBookingReminders()])
 
   const sent =
     (bookAgain.status === "fulfilled" ? bookAgain.value.sent : 0) +

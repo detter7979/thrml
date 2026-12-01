@@ -29,20 +29,17 @@ export function AccessCodeEmail(props: AccessCodeEmailProps) {
   return (
     <ThrmlEmailLayout
       preview={props.preview}
-      kicker="Access details"
+      kicker="Entry details"
       title="Here's how to get in."
       greeting={`Hi ${props.guestFirstName},`}
       summary={[
-        { label: "Space", value: props.listingTitle },
+        { label: "Sauna", value: props.listingTitle },
         { label: "When", value: props.dateTimeLabel },
-        ...(props.showAccessCode && props.accessCode
-          ? [{ label: "Access code", value: props.accessCode }]
-          : []),
       ]}
       appUrl={props.appUrl}
-      paragraphs={["Here are your access details for your upcoming session."]}
-      cta={{ label: "View booking details", href: props.bookingUrl }}
-      footnote={`Having trouble? Message ${props.hostFirstName} directly in the app.`}
+      paragraphs={["Everything you need for your session is below."]}
+      cta={{ label: "View my bookings", href: props.bookingUrl }}
+      footnote={`Trouble getting in? Message ${props.hostFirstName} in the app.`}
     >
       {props.showAccessCode && props.accessCode ? (
         <Section className="t-panel" style={codeSection}>
@@ -61,7 +58,7 @@ export function AccessCodeEmail(props: AccessCodeEmailProps) {
         {rulesBlock}
         {props.customRulesNote ? (
           <Section className="t-panel" style={customNote}>
-            <Text className="t-text" style={customNoteTitle}>Additional notes from your host:</Text>
+            <Text className="t-text" style={customNoteTitle}>A note from your host:</Text>
             <Text className="t-text" style={customNoteBody}>{props.customRulesNote}</Text>
           </Section>
         ) : null}
@@ -84,8 +81,8 @@ const codeSection = {
 const codeLabel = {
   margin: "0 0 8px",
   fontSize: "11px",
-  fontWeight: 700,
-  letterSpacing: "0.1em",
+  fontWeight: 500,
+  letterSpacing: "0.14em",
   textTransform: "uppercase" as const,
   color: THRML_EMAIL_COLORS.muted,
 }
@@ -105,9 +102,9 @@ const instructionsSection = {
 
 const instructionsBody = {
   margin: 0,
-  fontSize: "15px",
-  lineHeight: "1.65",
-  color: THRML_EMAIL_COLORS.body,
+  fontSize: "16px",
+  lineHeight: "1.6",
+  color: THRML_EMAIL_COLORS.text,
 }
 
 const rulesSection = {
@@ -118,7 +115,7 @@ const ruleRow = {
   margin: "0 0 8px",
   fontSize: "14px",
   lineHeight: "1.55",
-  color: THRML_EMAIL_COLORS.body,
+  color: THRML_EMAIL_COLORS.text,
 }
 
 const ruleBullet = {
@@ -137,20 +134,20 @@ const customNoteTitle = {
   margin: "0 0 6px",
   fontSize: "13px",
   fontWeight: 600,
-  color: THRML_EMAIL_COLORS.body,
+  color: THRML_EMAIL_COLORS.text,
 }
 
 const customNoteBody = {
   margin: 0,
   fontSize: "13px",
   lineHeight: "1.5",
-  color: THRML_EMAIL_COLORS.body,
+  color: THRML_EMAIL_COLORS.text,
 }
 
 const defaultRules = {
   margin: "8px 0 0",
-  fontSize: "11px",
-  textAlign: "center" as const,
+  fontSize: "12px",
+  textAlign: "left" as const,
   color: THRML_EMAIL_COLORS.muted,
 }
 

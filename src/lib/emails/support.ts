@@ -59,30 +59,25 @@ export async function buildSupportConfirmationEmail(data: {
   const supportUrl = `${APP_URL}/support`
 
   const contentHtml = `
-    <div style="margin:0 0 18px;padding:14px 16px;background:#FFF5F0;border:1px solid #FFE8DC;text-align:center;">
-      <div style="font-size:12px;letter-spacing:0.08em;text-transform:uppercase;color:#7A6355;">Ticket number</div>
-      <div style="margin-top:6px;font-size:30px;font-weight:800;letter-spacing:0.03em;color:#C75B3A;">${safeTicket}</div>
-    </div>
-    <div style="margin:0 0 16px;padding:14px 16px;border:1px solid #FFE8DC;background:#FFF5F0;font-size:14px;line-height:1.6;">
-      <div><strong>Topic:</strong> ${safeSubject}</div>
-      ${bookingRef ? `<div><strong>Booking reference:</strong> ${escapeHtml(bookingRef)}</div>` : ""}
-    </div>
-    <blockquote style="margin:0 0 18px;padding:14px 16px;border-left:4px solid #C75B3A;background:#FFF5F0;color:#3E3329;font-size:14px;line-height:1.6;">
-      ${safeMessage}
-    </blockquote>`
+    <div class="t-panel" style="margin:4px 0 22px;padding:18px 20px;background:#FFFFFF;border:1px solid #DDD4C8;border-radius:16px;">
+      <div class="t-muted" style="font-size:11px;font-weight:500;letter-spacing:0.14em;text-transform:uppercase;color:#7A6355;">Ticket</div>
+      <div class="t-ink" style="margin:4px 0 14px;font-family:Georgia,'Times New Roman',serif;font-size:26px;line-height:1.2;color:#1A1410;">${safeTicket}</div>
+      <div class="t-muted" style="font-size:11px;font-weight:500;letter-spacing:0.14em;text-transform:uppercase;color:#7A6355;">Topic</div>
+      <div class="t-ink" style="margin:4px 0 0;font-size:15px;line-height:1.5;color:#1A1410;">${safeSubject}${bookingRef ? ` &middot; booking ${escapeHtml(bookingRef)}` : ""}</div>
+      <div class="t-text" style="margin:14px 0 0;padding:12px 0 0;border-top:1px solid #EDE8E2;font-size:14px;line-height:1.6;color:#5A4A3F;">${safeMessage}</div>
+    </div>`
 
   const layout: ThrmlEmailLayoutProps = {
-    preview: `We received your message — ${data.ticketNumber}`,
+    preview: `Your ticket number is ${data.ticketNumber}`,
     kicker: "Support",
     title: "We received your message.",
     greeting: `Hi ${data.name},`,
     paragraphs: [
-      "We received your message and will get back to you as soon as possible.",
-      `We typically respond ${responseWindow}.`,
-      "Reply to this email to add more detail to your request.",
+      `Thanks for reaching out. We usually reply ${responseWindow}.`,
+      "Want to add anything? Just reply to this email and it joins your ticket.",
     ],
     contentHtml,
-    cta: { label: "Visit Support Center", href: supportUrl },
+    cta: { label: "Visit support", href: supportUrl },
   }
 
   const html = await renderThrmlEmail(layout)
@@ -101,13 +96,13 @@ export async function buildSupportConfirmationEmail(data: {
     `Expected response time: ${responseWindow}.`,
     "Reply to this email to add more detail to your request.",
     `Visit Support Center: ${supportUrl}`,
-    "Thrml · usethrml.com",
+    "thrml · usethrml.com",
   ]
     .filter(Boolean)
     .join("\n")
 
   return {
-    subject: `We received your message — ${data.ticketNumber}`,
+    subject: `We got your message: ${data.ticketNumber}`,
     html,
     text,
   }
@@ -156,7 +151,7 @@ export async function buildSupportInternalAlertEmail(data: {
   `
 
   const html = await renderThrmlEmail({
-    preview: `New support ticket — ${data.ticketNumber}`,
+    preview: `New support ticket: ${data.ticketNumber}`,
     kicker: "Internal",
     title: "New support ticket",
     contentHtml,
@@ -178,7 +173,7 @@ export async function buildSupportInternalAlertEmail(data: {
   ].join("\n")
 
   return {
-    subject: `${priorityFlag(data.priority)}${data.ticketNumber} — ${data.subject}`,
+    subject: `${priorityFlag(data.priority)}${data.ticketNumber}: ${data.subject}`,
     html,
     text,
   }
@@ -237,7 +232,7 @@ export async function buildHumanReviewEscalationEmail(data: {
   `
 
   const html = await renderThrmlEmail({
-    preview: `Human review — ${data.ticketNumber}`,
+    preview: `Human review: ${data.ticketNumber}`,
     kicker: "Disputes",
     title: "Human review required",
     paragraphs: [
@@ -248,7 +243,7 @@ export async function buildHumanReviewEscalationEmail(data: {
   })
 
   const text = [
-    "Human review required — dispute agent escalation",
+    "Human review required: dispute agent escalation",
     `Review: ${reviewUrl}`,
     "",
     `Ticket: ${data.ticketNumber}`,
@@ -274,7 +269,7 @@ export async function buildHumanReviewEscalationEmail(data: {
     (data.humanReviewReason ?? "").toLowerCase().includes("safety")
 
   return {
-    subject: `${urgent ? "🔴 URGENT " : ""}[Human review] ${data.ticketNumber} — ${data.subject}`,
+    subject: `${urgent ? "🔴 URGENT " : ""}[Human review] ${data.ticketNumber}: ${data.subject}`,
     html,
     text,
   }

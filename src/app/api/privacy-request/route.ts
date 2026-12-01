@@ -158,7 +158,7 @@ export async function POST(req: NextRequest) {
     void sendEmail({
       from: fromAddress,
       to: supportRecipient,
-      subject: `[Privacy] ${ticketNumber} — ${privacyRequestTypeLabel(requestType)}`,
+      subject: `[Privacy] ${ticketNumber}: ${privacyRequestTypeLabel(requestType)}`,
       html: `<p><strong>${subject}</strong></p><p>From: ${name} &lt;${email}&gt;</p><pre>${message}</pre><p>Submitted: ${submittedAt}</p>`,
       text: `${subject}\nFrom: ${name} <${email}>\n\n${message}\n\nSubmitted: ${submittedAt}`,
       replyTo: email,

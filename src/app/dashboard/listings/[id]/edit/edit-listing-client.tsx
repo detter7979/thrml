@@ -384,7 +384,7 @@ export function EditListingClient({
         price_solo: Number(form.priceSolo || 0),
         capacity: Number(form.capacity || 1),
         cancellation_policy: form.cancellationPolicy,
-        is_instant_book: form.instantBook,
+        instant_book: form.instantBook,
         min_duration_override_minutes: Math.max(30, Number(form.timeSlotIncrement || 30)),
         fixed_session_minutes: Math.max(30, Number(form.timeSlotIncrement || 30)),
         service_duration_min: form.serviceDurationMin ? Number(form.serviceDurationMin) : null,

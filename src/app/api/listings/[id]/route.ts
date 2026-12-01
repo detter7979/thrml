@@ -97,6 +97,12 @@ export async function PATCH(
   if (typeof updatePayload.fixed_session_minutes === "number") {
     updatePayload.fixed_session_minutes = Math.max(30, Number(updatePayload.fixed_session_minutes))
   }
+  // The column is `instant_book`. Older clients sent `is_instant_book`, which doesn't exist and was
+  // silently dropped below, so unchecking Instant book "saved" without changing anything.
+  if ("is_instant_book" in updatePayload) {
+    if (!("instant_book" in updatePayload)) updatePayload.instant_book = Boolean(updatePayload.is_instant_book)
+    delete updatePayload.is_instant_book
+  }
   delete updatePayload.id
   delete updatePayload.host_id
   delete updatePayload.created_at
@@ -161,6 +167,7 @@ export async function PATCH(
     if (!missingColumn || !(missingColumn in updatePayload)) {
       return NextResponse.json({ error: message || "Unable to update listing" }, { status: 500 })
     }
+    console.warn("[listings/patch] Dropping unknown column from update", { listingId: id, column: missingColumn })
     delete updatePayload[missingColumn]
   }
 

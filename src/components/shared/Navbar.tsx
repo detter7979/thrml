@@ -267,20 +267,12 @@ export function Navbar() {
         ) : null}
 
         <nav className="hidden items-center gap-7 md:flex">
+          {/* One dashboard link for everyone signed in. Guests already see "Become a host" in the
+              account menu and on the home page, so a third copy here read as pushy. */}
           {loggedIn && viewerRole !== "loading" ? (
-            isHost ? (
-              <Link href="/dashboard" className={`text-sm font-medium ${desktopLinkColor}`}>
-                Host dashboard
-              </Link>
-            ) : (
-              <Link
-                href="/become-a-host"
-                className={`text-sm ${desktopLinkColor}`}
-                onClick={() => trackBecomeHostClick("/become-a-host")}
-              >
-                Become a host
-              </Link>
-            )
+            <Link href="/dashboard" className={`text-sm font-medium ${desktopLinkColor}`}>
+              My dashboard
+            </Link>
           ) : null}
           {loggedIn ? (
             <DropdownMenu open={isUserMenuOpen} onOpenChange={setIsUserMenuOpen}>
@@ -301,7 +293,7 @@ export function Navbar() {
                 <DropdownMenuSeparator />
                 <DropdownMenuItem asChild>
                   <Link href="/dashboard" onClick={closeUserMenu}>
-                    {isHost ? "Host dashboard" : "Overview"}
+                    My dashboard
                   </Link>
                 </DropdownMenuItem>
                 <DropdownMenuItem asChild>

@@ -69,6 +69,10 @@ export async function GET(req: NextRequest, { params }: { params: Promise<Params
     policy_applied: preview.policyApplied,
     timeline,
     hours_until_session: sessionStart ? Math.max(0, Math.floor(preview.hoursUntilSession)) : null,
-    policy_reminder: serializePolicyReminder(policy, sessionStart),
+    policy_reminder: serializePolicyReminder(
+      policy,
+      sessionStart,
+      cancelledBy === "guest" && sessionStart ? preview.hoursUntilSession : null
+    ),
   })
 }

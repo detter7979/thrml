@@ -28,7 +28,13 @@ export function MessagesInboxClient({
       const response = await fetch("/api/conversations")
       if (!response.ok) return
       const payload = (await response.json()) as { conversations: ConversationItem[] }
-      setConversations(payload.conversations ?? [])
+      // Hide threads with no messages yet (e.g. a booking whose automated message failed to send),
+      // except the one open right now, which may be a new thread the person is about to write in.
+      setConversations(
+        (payload.conversations ?? []).filter(
+          (conversation) => Boolean(conversation.last_message) || conversation.id === activeConversationId
+        )
+      )
     } finally {
       setLoading(false)
     }

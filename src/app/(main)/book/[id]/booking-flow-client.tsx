@@ -59,6 +59,17 @@ interface BookingFlowClientProps {
   cancellationPolicy: string | null
 }
 
+interface CheckoutCharge {
+  /** Booking total before any credit, in cents. */
+  totalCents: number
+  /** Credit taken off this booking (referral + account credit), in cents. */
+  creditAppliedCents: number
+  /** What the card is charged, in cents. */
+  dueCents: number
+  /** Credit the guest had available when checkout started, in cents. */
+  walletCents: number
+}
+
 interface CheckoutPayload {
   listingId: string
   guestCount: number
@@ -125,6 +136,7 @@ function PaymentStep({
   onLegalAccepted,
   instantBook,
   cancellationPolicy,
+  charge,
 }: {
   payload: CheckoutPayload
   bookingId: string
@@ -137,6 +149,7 @@ function PaymentStep({
   onLegalAccepted: () => Promise<void>
   instantBook: boolean
   cancellationPolicy: string | null
+  charge: CheckoutCharge
 }) {
   const stripe = useStripe()
   const elements = useElements()
@@ -232,6 +245,29 @@ function PaymentStep({
             }}
           />
           {paymentUiError ? <p className="text-sm text-destructive">{paymentUiError}</p> : null}
+          {charge.creditAppliedCents > 0 ? (
+            <div className="rounded-lg border border-[#E5DDD6] p-4 text-sm">
+              <div className="flex justify-between">
+                <span className="text-muted-foreground">Booking total</span>
+                <span>{formatMoney(charge.totalCents / 100)}</span>
+              </div>
+              <div className="mt-1 flex justify-between text-[#2F7D4F]">
+                <span>Account credit</span>
+                <span>-{formatMoney(charge.creditAppliedCents / 100)}</span>
+              </div>
+              <div className="mt-2 flex justify-between border-t pt-2 font-semibold text-[#1A1410]">
+                <span>You pay</span>
+                <span>{formatMoney(charge.dueCents / 100)}</span>
+              </div>
+              {charge.walletCents > charge.creditAppliedCents ? (
+                <p className="mt-2 text-xs text-muted-foreground">
+                  Credit can cover thrml&apos;s fees on each booking. The remaining{" "}
+                  {formatMoney((charge.walletCents - charge.creditAppliedCents) / 100)} stays in your account for
+                  your next session.
+                </p>
+              ) : null}
+            </div>
+          ) : null}
           <div className="mb-4 rounded-lg border border-[#E5DDD6] p-4">
             <div className="mb-2">
               <span className="text-sm font-medium">Cancellation policy</span>
@@ -288,7 +324,11 @@ function PaymentStep({
           {legalError ? <p className="text-sm text-destructive">{legalError}</p> : null}
           {error ? <p className="text-sm text-destructive">{error}</p> : null}
           <Button type="submit" className="btn-primary w-full" disabled={!stripe || isSubmitting}>
-            {isSubmitting ? "Processing..." : instantBook ? "Confirm & Pay" : "Request to book"}
+            {isSubmitting
+              ? "Processing..."
+              : instantBook
+                ? `Confirm and pay ${formatMoney(charge.dueCents / 100)}`
+                : "Request to book"}
           </Button>
           {!instantBook ? (
             <p className="text-xs text-muted-foreground">
@@ -343,7 +383,9 @@ export function BookingFlowClient({
   /** Combined referral + Thrml wallet (see /api/referral/stats). */
   const [referralWalletCents, setReferralWalletCents] = useState(0)
   const [applyReferralCredit, setApplyReferralCredit] = useState(false)
+  const referralWalletCentsRef = useRef(0)
   const referralStatsLoadedRef = useRef(false)
+  const [checkoutCharge, setCheckoutCharge] = useState<CheckoutCharge | null>(null)
   const checkoutInitInFlightRef = useRef(false)
 
   useEffect(() => {
@@ -411,6 +453,7 @@ export function BookingFlowClient({
     referralStatsLoadedRef.current = true
     const j = (await res.json()) as { walletBalanceCents?: number }
     const w = Number(j.walletBalanceCents ?? 0)
+    referralWalletCentsRef.current = w
     setReferralWalletCents(w)
     setApplyReferralCredit((current) => current || w > 0)
   }, [])
@@ -463,6 +506,9 @@ export function BookingFlowClient({
       const data = (await response.json()) as {
         clientSecret?: string
         bookingId?: string
+        appliedReferralCreditCents?: number
+        appliedUserCreditCents?: number
+        guestTotalAfterCredit?: number
         error?: string
         details?: {
           fieldErrors?: Record<string, string[] | undefined>
@@ -490,6 +536,19 @@ export function BookingFlowClient({
         throw new Error(detailedMessage)
       }
 
+      const creditAppliedCents =
+        Math.max(0, Number(data.appliedReferralCreditCents ?? 0)) +
+        Math.max(0, Number(data.appliedUserCreditCents ?? 0))
+      const dueCents =
+        typeof data.guestTotalAfterCredit === "number"
+          ? Math.round(data.guestTotalAfterCredit * 100)
+          : Math.round(totals.guestTotal * 100) - creditAppliedCents
+      setCheckoutCharge({
+        totalCents: dueCents + creditAppliedCents,
+        creditAppliedCents,
+        dueCents,
+        walletCents: referralWalletCentsRef.current,
+      })
       setClientSecret(data.clientSecret)
       setBookingId(data.bookingId)
       console.log("[booking-flow] checkout initialized", {
@@ -511,7 +570,7 @@ export function BookingFlowClient({
       }
       setIsLoadingPayment(false)
     }
-  }, [ensureReferralWalletLoaded, payload])
+  }, [ensureReferralWalletLoaded, payload, totals.guestTotal])
 
   useEffect(() => {
     console.log("[booking-flow] step=3 effect evaluation", {
@@ -755,8 +814,8 @@ export function BookingFlowClient({
                   onCheckedChange={(checked) => setApplyReferralCredit(Boolean(checked))}
                 />
                 <span className="text-[13px] leading-5 text-[#1A1410]">
-                  Apply {formatMoney(referralWalletCents / 100)} account credit at checkout — referral balance is used
-                  first, then Thrml credits (up to Stripe minimums and host payout limits).
+                  Use my {formatMoney(referralWalletCents / 100)} account credit on this booking. Credit covers
+                  thrml&apos;s fees, and anything left over stays in your account.
                 </span>
               </label>
             ) : null}
@@ -808,6 +867,14 @@ export function BookingFlowClient({
                 onLegalAccepted={persistLegalAcceptance}
                 instantBook={instantBook}
                 cancellationPolicy={cancellationPolicy}
+                charge={
+                  checkoutCharge ?? {
+                    totalCents: Math.round(totals.guestTotal * 100),
+                    creditAppliedCents: 0,
+                    dueCents: Math.round(totals.guestTotal * 100),
+                    walletCents: referralWalletCents,
+                  }
+                }
               />
             </Elements>
           ) : acceptedWaiverVersion && !acceptedDisclaimers ? (

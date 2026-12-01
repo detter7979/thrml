@@ -5,7 +5,7 @@ import { requireAuth } from "@/lib/auth-check"
 import { isBlockedBetween } from "@/lib/moderation/server"
 import { rateLimit } from "@/lib/rate-limit"
 import { sanitizeText } from "@/lib/sanitize"
-import { sendPushToUser } from "@/lib/push/send"
+import { notifyNewMessage } from "@/lib/emails/new-message"
 import { createAdminClient } from "@/lib/supabase/admin"
 import { restrictedResponseIfBanned } from "@/lib/account-restrictions"
 
@@ -103,17 +103,15 @@ export async function POST(req: NextRequest) {
 
   await admin.from("conversations").update({ last_message_at: new Date().toISOString() }).eq("id", conversationId)
 
-  // Phone notification for the other person (iOS app only; no-op otherwise).
+  // Phone notification every time, email for the first unread message in a run.
   const recipientId = conversation.guest_id === session.user.id ? conversation.host_id : conversation.guest_id
   if (recipientId) {
-    const { data: sender } = await admin.from("profiles").select("full_name").eq("id", session.user.id).maybeSingle()
-    const senderFirstName = (sender?.full_name ?? "").trim().split(/\s+/)[0] || "Someone"
-    await sendPushToUser(recipientId, {
-      title: `New message from ${senderFirstName}`,
-      body: body.length > 140 ? `${body.slice(0, 137)}…` : body,
-      url: `/dashboard/messages/${conversationId}`,
-      threadId: conversationId,
-      preferenceKey: "new_message",
+    await notifyNewMessage({
+      conversationId,
+      messageId: message.id as string,
+      senderId: session.user.id,
+      recipientId,
+      body,
     })
   }
 

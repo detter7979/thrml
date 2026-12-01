@@ -2,6 +2,7 @@ import { formatMoney } from "@/lib/cancellations"
 import { formatBookingTime, formatTimeSpan } from "@/lib/emails/send"
 import { sendThrmlLayoutEmail, THRML_APP_URL } from "@/lib/emails/transactional-send"
 import type { SummaryRow } from "@/lib/emails/render-layout"
+import { loadBookingConfirmationExtras } from "@/lib/emails/booking-confirmation-extras"
 
 const APP_URL = THRML_APP_URL
 
@@ -369,6 +370,11 @@ export async function sendGuestBookingConfirmation(booking: BookingConfirmedEmai
   const locationLabel =
     booking.listing_location_label?.trim() || "Address available in your booking details"
   const when = formatBookingWindow(booking.session_date, booking.start_time, booking.end_time)
+  const extras = await loadBookingConfirmationExtras(booking.booking_id)
+  const hostFirstName = (booking.host_name ?? "").trim().split(/\s+/)[0] || "Your host"
+  const inboxUrl = extras.conversationId
+    ? `${APP_URL}/dashboard/messages/${extras.conversationId}`
+    : `${APP_URL}/dashboard/messages`
 
   return sendThrmlLayoutEmail({
     to: booking.guest_email,
@@ -377,8 +383,10 @@ export async function sendGuestBookingConfirmation(booking: BookingConfirmedEmai
     push: true,
     preferenceKey: "new_booking",
     layout: {
-      preview: `Your session at ${title} is confirmed`,
-      art: "experience",
+      preview: extras.hostNote
+        ? `Your session at ${title} is confirmed, and ${hostFirstName} sent you a message`
+        : `Your session at ${title} is confirmed`,
+      ...(extras.photoUrl ? { photo: { src: extras.photoUrl, alt: title } } : { art: "experience" as const }),
       kicker: "Booking confirmed",
       title: "Your booking is confirmed.",
       summary: [
@@ -389,9 +397,19 @@ export async function sendGuestBookingConfirmation(booking: BookingConfirmedEmai
         { label: "Total paid", value: formatUsd(booking.total_charged ?? 0) },
       ],
       paragraphs: [accessPreview, policyReminder(booking.listing_cancellation_policy)],
+      ...(extras.hostNote
+        ? {
+            note: {
+              label: `Message from ${hostFirstName}`,
+              body: extras.hostNote,
+              link: { label: "Reply in your thrml inbox", href: inboxUrl },
+            },
+          }
+        : {}),
       cta: { label: "View booking", href: `${APP_URL}/dashboard/bookings` },
-      footnote:
-        "Need to cancel or have a question? Manage it from your bookings, or reply to this email.",
+      footnote: extras.hostNote
+        ? `Messages with ${hostFirstName} live in your thrml inbox, and we'll email you when a new one arrives. To cancel, use your bookings page.`
+        : "Questions for your host go through your thrml inbox. To cancel, use your bookings page.",
     },
   })
 }

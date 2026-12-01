@@ -27,6 +27,7 @@ import {
 import { BookingReviewDialog } from "@/components/booking/BookingReviewDialog"
 import { CancelModal } from "@/components/booking/CancelModal"
 import { RescheduleModal } from "@/components/booking/RescheduleModal"
+import { RescheduleRequestBanner } from "@/components/booking/RescheduleRequestBanner"
 import { BookingCardSkeleton } from "@/components/dashboard/dashboard-loading-skeletons"
 import { Button } from "@/components/ui/button"
 import { guestCompletedTabBooking } from "@/lib/booking-session"
@@ -59,6 +60,14 @@ type BookingRecord = {
   review_submitted?: boolean | null
   confirmation_deadline?: string | null
   host_decline_reason?: string | null
+  pending_reschedule?: {
+    id: string
+    session_date: string
+    start_time: string
+    end_time: string
+    reason: string | null
+    expires_at: string
+  } | null
   listings: {
     id: string
     title: string | null
@@ -680,6 +689,16 @@ export function DashboardBookingsClient({ userRole = "guest" }: { userRole?: "gu
                           <MapPin className="size-3.5" />
                           {location}
                         </p>
+                        {booking.pending_reschedule && activeTab === "upcoming" ? (
+                          <div className="pt-2" onClick={(event) => event.stopPropagation()}>
+                            <RescheduleRequestBanner
+                              bookingId={booking.id}
+                              request={booking.pending_reschedule}
+                              viewer="guest"
+                              onChanged={loadBookings}
+                            />
+                          </div>
+                        ) : null}
                       </div>
 
                       <div className="flex flex-col items-start gap-2 md:h-full md:items-end">

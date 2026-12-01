@@ -8,6 +8,7 @@ import {
   loadListingAvailability,
   validateRescheduleTimes,
 } from "@/lib/bookings/reschedule-slots"
+import { createRescheduleRequest, type RescheduleRequestSummary } from "@/lib/bookings/reschedule-requests"
 import { sendBookingRescheduledEmails } from "@/lib/emails/reschedule"
 
 const RESCHEDULABLE_STATUSES = new Set(["confirmed", "pending_host"])
@@ -26,14 +27,18 @@ export type RescheduleBookingParams = {
   startTime: string
   endTime: string
   reason?: string
+  /** Set when a host approves a guest's request: apply it now, skipping the guest notice rule. */
+  approvedByHost?: boolean
 }
 
 export type RescheduleBookingResult =
-  | { ok: true; booking: Record<string, unknown> }
+  | { ok: true; booking: Record<string, unknown>; request?: undefined }
+  /** Request-to-book saunas: the guest's new time is held and waits for the host. */
+  | { ok: true; booking?: undefined; request: RescheduleRequestSummary }
   | { ok: false; status: number; error: string }
 
 export async function rescheduleBooking(params: RescheduleBookingParams): Promise<RescheduleBookingResult> {
-  const { admin, bookingId, actorUserId, requestedBy, sessionDate, startTime, endTime, reason } = params
+  const { admin, bookingId, actorUserId, requestedBy, sessionDate, startTime, endTime, reason, approvedByHost } = params
 
   const { data: booking, error: bookingError } = await admin.from("bookings").select("*").eq("id", bookingId).single()
   if (bookingError || !booking) {
@@ -63,7 +68,7 @@ export async function rescheduleBooking(params: RescheduleBookingParams): Promis
   }
 
   const hoursUntil = hoursUntilSession(currentStart)
-  if (requestedBy === "guest" && hoursUntil < 24) {
+  if (requestedBy === "guest" && !approvedByHost && hoursUntil < 24) {
     return {
       ok: false,
       status: 409,
@@ -114,6 +119,29 @@ export async function rescheduleBooking(params: RescheduleBookingParams): Promis
   const slotOk = options.some((slot) => slot.startTime === startTime && slot.endTime === endTime)
   if (!slotOk) {
     return { ok: false, status: 409, error: "This time slot is no longer available" }
+  }
+
+  // Request-to-book saunas: a guest moving a confirmed booking asks the host first. Instant book
+  // saunas apply straight away, the same way an open time on the calendar takes a new booking.
+  if (requestedBy === "guest" && !approvedByHost && status === "confirmed") {
+    const { data: listingFlags } = await admin
+      .from("listings")
+      .select("instant_book")
+      .eq("id", listingId)
+      .maybeSingle()
+    if (listingFlags && listingFlags.instant_book === false) {
+      const request = await createRescheduleRequest({
+        admin,
+        booking: booking as Record<string, unknown>,
+        guestUserId: actorUserId,
+        sessionDate,
+        startTime,
+        endTime,
+        reason,
+      })
+      if (!request.ok) return { ok: false, status: request.status, error: request.error }
+      return { ok: true, request: request.value }
+    }
   }
 
   const updatePayload: Record<string, unknown> = {
@@ -182,6 +210,7 @@ export async function rescheduleBooking(params: RescheduleBookingParams): Promis
     .from("booked_slots")
     .select("id")
     .eq("booking_id", bookingId)
+    .is("reschedule_request_id", null)
     .maybeSingle()
 
   if (existingSlot?.id) {
@@ -227,6 +256,7 @@ export async function rescheduleBooking(params: RescheduleBookingParams): Promis
       previousSessionDate: (booking.session_date as string | null) ?? null,
       previousStartTime: (booking.start_time as string | null) ?? null,
       previousEndTime: (booking.end_time as string | null) ?? null,
+      approvedByHost: Boolean(approvedByHost),
     })
   } catch (emailError) {
     console.error("[reschedule] notification email failed", emailError)

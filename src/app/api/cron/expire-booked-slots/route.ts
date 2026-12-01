@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server"
 
+import { expireRescheduleRequests } from "@/lib/bookings/reschedule-requests"
 import { stripe } from "@/lib/stripe"
 import { createAdminClient } from "@/lib/supabase/admin"
 
@@ -89,6 +90,9 @@ export async function GET(req: NextRequest) {
     cancelledBookings += 1
   }
 
+  // Reschedule requests the host never answered: release the held time, tell the guest.
+  const rescheduleRequests = await expireRescheduleRequests(supabase)
+
   if (skipped.length) {
     console.warn("[cron/expire-booked-slots] Unpaid bookings left as pending", skipped)
   }
@@ -96,6 +100,7 @@ export async function GET(req: NextRequest) {
   return NextResponse.json({
     expired: Array.isArray(data) ? data.length : 0,
     cancelledBookings,
+    expiredRescheduleRequests: rescheduleRequests.expired,
     skipped,
     cutoff,
   })

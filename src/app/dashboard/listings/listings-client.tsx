@@ -8,6 +8,7 @@ import { Check, ChevronDown, ChevronUp, Copy, Star } from "lucide-react"
 import { CancelModal } from "@/components/booking/CancelModal"
 import { GuestReputationBadge } from "@/components/booking/GuestReputationBadge"
 import { GuestReviewDialog, type GuestReviewSuccess } from "@/components/booking/GuestReviewDialog"
+import { RescheduleRequestBanner } from "@/components/booking/RescheduleRequestBanner"
 import { RescheduleModal } from "@/components/booking/RescheduleModal"
 import { RatingSummary } from "@/components/reviews/RatingSummary"
 import { ReviewCard } from "@/components/reviews/ReviewCard"
@@ -52,6 +53,14 @@ type ListingRow = {
     host_payout: number | null
     waiver_accepted: boolean
     waiver_accepted_at: string | null
+    pending_reschedule?: {
+      id: string
+      session_date: string
+      start_time: string
+      end_time: string
+      reason: string | null
+      expires_at: string
+    } | null
   }>
   recent_bookings: Array<{
     id: string
@@ -862,6 +871,15 @@ export function DashboardListingsClient({
                                 highlightedBookingId === booking.id ? "border-[#C75B3A] ring-2 ring-[#C75B3A]/20" : "border-[#E9DFD3]"
                               }`}
                             >
+                              {booking.pending_reschedule ? (
+                                <RescheduleRequestBanner
+                                  bookingId={booking.id}
+                                  request={booking.pending_reschedule}
+                                  viewer="host"
+                                  guestName={booking.guest_name}
+                                  onChanged={() => router.refresh()}
+                                />
+                              ) : null}
                               <div className="flex flex-col gap-3 md:flex-row md:items-start md:justify-between">
                                 <div className={`min-w-0 max-w-full flex-1 ${showAccessCode ? "flex min-h-[74px] flex-col justify-between" : ""}`}>
                                   <div>

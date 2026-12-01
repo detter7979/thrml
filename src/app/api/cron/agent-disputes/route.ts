@@ -37,10 +37,10 @@ export async function GET(req: NextRequest) {
 
   if (!policyRow?.is_active) {
     if (runId) await supabase.from("agent_runs").update({ status: "skipped", completed_at: new Date().toISOString() }).eq("id", runId)
-    return NextResponse.json({ ok: true, message: "Dispute agent is disabled — skipping run" })
+    return NextResponse.json({ ok: true, message: "Dispute agent is disabled; skipping run" })
   }
 
-  const policyText = policyRow.content ?? "No policy found — flag all for human review."
+  const policyText = policyRow.content ?? "No policy found. Flag all for human review."
 
   const { data: tickets } = await supabase
     .from("support_requests")

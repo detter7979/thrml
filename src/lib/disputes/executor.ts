@@ -122,7 +122,7 @@ export async function executeResolution(
               )
             }
           } else if (alreadyRefundedCents + refundAmountCents > maxRefundableCents) {
-            executionError = "Refund would exceed total charged — queued for manual processing"
+            executionError = "Refund would exceed total charged; queued for manual processing"
             actionTaken = "refund_needs_manual"
             await supabase
               .from("support_requests")
@@ -136,7 +136,7 @@ export async function executeResolution(
             }
           }
         } else {
-          executionError = "No payment intent found for booking — refund queued for manual processing"
+          executionError = "No payment intent found for booking; refund queued for manual processing"
           actionTaken = "refund_needs_manual"
           await supabase
             .from("support_requests")
@@ -239,7 +239,7 @@ export async function executeResolution(
 
         const emailResult = await sendEmail({
           to: toAddress,
-          subject: `Your request has been resolved — ${ticketNumber}`,
+          subject: `Resolved: ${ticketNumber}`,
           html,
           text,
         }).catch((err): { sent: false; error: string } => {
@@ -283,20 +283,20 @@ function buildResolutionLayout(name: string, ticket: string, c: ClassificationRe
     .replace(/\n/g, "<br/>")
 
   return {
-    preview: `Your request has been resolved — ${ticket}`,
+    preview: `Your request ${ticket} is resolved`,
     kicker: "Support",
-    title: "Your request has been resolved.",
+    title: "Your request is resolved.",
     greeting: `Hi ${name},`,
-    paragraphs: [`Your support ticket ${ticket} has been reviewed and resolved.`],
+    paragraphs: [`We've looked into ticket ${ticket}. Here's our reply:`],
     contentHtml: `
-      <blockquote style="margin:0 0 16px;padding:14px 16px;border-left:4px solid #C75B3A;background:#FFF5F0;color:#3E3329;font-size:14px;line-height:1.7;">
+      <div class="t-panel t-text" style="margin:4px 0 18px;padding:16px 20px;background:#FFFFFF;border:1px solid #DDD4C8;border-radius:16px;color:#5A4A3F;font-size:15px;line-height:1.6;">
         ${safeReply}
-      </blockquote>
+      </div>
       ${
         c.refund_amount > 0
-          ? `<p style="margin:0 0 16px;padding:12px 16px;background:#FFF5F0;border:1px solid #FFE8DC;color:#1A1410;font-weight:600;">Refund of $${c.refund_amount.toFixed(2)} has been issued. Please allow 5–10 business days to appear on your statement.</p>`
+          ? `<p class="t-ink" style="margin:0 0 16px;font-size:15px;line-height:1.6;color:#1A1410;font-weight:500;">We've issued a refund of $${c.refund_amount.toFixed(2)}. It usually shows on your statement within 5 to 10 business days.</p>`
           : ""
       }`,
-    cta: { label: "Visit support center", href: `${APP_URL}/support` },
+    cta: { label: "Visit support", href: `${APP_URL}/support` },
   }
 }

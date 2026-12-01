@@ -18,7 +18,7 @@ export async function launchWaitlistWelcome({
   launchLabel,
 }: NewsletterWelcomeEmailData & { launchLabel: string }) {
   const { unsubscribeUrl } = getNewsletterLinks(email)
-  const subject = `You're on the list — bookings open ${launchLabel}`
+  const subject = `You're on the list. Bookings open ${launchLabel}.`
 
   const layout = {
     preview: `Private saunas in Seattle, bookable ${launchLabel}`,
@@ -40,23 +40,22 @@ export async function launchWaitlistWelcome({
 
 export async function newsletterWelcomeVariantA({ email }: NewsletterWelcomeEmailData) {
   const { exploreUrl, unsubscribeUrl } = getNewsletterLinks(email)
-  const subject = "Welcome to Thrml 🌿"
+  const subject = "Welcome to thrml"
 
   const layout = {
-    preview: "Welcome to Thrml",
+    preview: "Private saunas near you, booked by the session",
     kicker: "Newsletter",
     title: "You're in.",
     paragraphs: [
-      "Welcome to Thrml — the easiest way to find and book private saunas near you.",
-      "Book by the hour, no membership required.",
-      "Here's what to expect from us:",
+      "thrml is the easy way to find and book a private sauna near you, by the session. No membership.",
+      "What you'll get from us:",
     ],
     listItems: [
-      "New spaces in your area",
-      "Wellness tips and protocols",
-      "Exclusive early access and offers",
+      "New saunas near you",
+      "Sauna tips and how-tos",
+      "Early access and the occasional offer",
     ],
-    cta: { label: "Explore spaces near you", href: exploreUrl },
+    cta: { label: "Find a sauna near you", href: exploreUrl },
     footnote: `You're receiving this because you signed up at usethrml.com. Unsubscribe: ${unsubscribeUrl}`,
   }
 

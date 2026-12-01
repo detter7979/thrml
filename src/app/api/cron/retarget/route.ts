@@ -6,7 +6,8 @@ import {
   weeklyDigestCooldownMs,
 } from "@/lib/emails/newsletter-digest"
 import { processHostIdentityFollowUps } from "@/lib/emails/host-identity"
-import { processGuestRetargeting, processHostRetargeting } from "@/lib/emails/retargeting"
+import { isBiweeklyNewsletterDay } from "@/lib/emails/newsletter-biweekly"
+import { processGuestRetargeting } from "@/lib/emails/retargeting"
 import { sendEmail } from "@/lib/emails/send"
 import {
   buildWeeklyDigestEmail,
@@ -27,6 +28,9 @@ function authGuard(req: NextRequest): boolean {
 }
 
 async function sendNewsletterDigest(): Promise<{ sent: number; skipped: number; skipped_recent: number }> {
+  // The biweekly Dispatch goes out at 8 AM on its Wednesdays; hold the digest a day so
+  // subscribers don't get two newsletters the same morning.
+  if (isBiweeklyNewsletterDay()) return { sent: 0, skipped: 0, skipped_recent: 0 }
   const admin = createAdminClient()
   const cooldownCutoff = new Date(Date.now() - weeklyDigestCooldownMs()).toISOString()
   const { data: subscribers, error: subError } = await admin
@@ -127,8 +131,9 @@ export async function GET(req: NextRequest) {
   // Loaded before the digest runs so this run's digest recipients count as "due".
   const recentDigestEmails = await loadRecentDigestEmails(admin)
 
-  const [hostResult, guestResult, newsletterResult, identityFollowUpResult] = await Promise.allSettled([
-    processHostRetargeting({ skipEmails: recentDigestEmails }),
+  // Host sign-ups without a listing are covered by the host lifecycle emails (7 AM), so there is
+  // no separate host retargeting email here.
+  const [guestResult, newsletterResult, identityFollowUpResult] = await Promise.allSettled([
     processGuestRetargeting({ skipEmails: recentDigestEmails }),
     sendNewsletterDigest(),
     processHostIdentityFollowUps(),
@@ -136,7 +141,6 @@ export async function GET(req: NextRequest) {
 
   return NextResponse.json({
     ok: true,
-    host_retarget: hostResult.status === "fulfilled" ? hostResult.value : { error: String(hostResult.reason) },
     guest_retarget: guestResult.status === "fulfilled" ? guestResult.value : { error: String(guestResult.reason) },
     newsletter: newsletterResult.status === "fulfilled" ? newsletterResult.value : { error: String(newsletterResult.reason) },
     host_identity_followup:

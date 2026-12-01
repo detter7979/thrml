@@ -10,7 +10,7 @@ export function mockPropsForVariant(variant: MockVariant): ThrmlEmailLayoutProps
   switch (variant) {
     case "guest-confirm":
       return {
-        preview: "Your booking is confirmed — Cedar Sauna on Saturday",
+        preview: "Your booking is confirmed: Cedar Sauna on Saturday",
         kicker: "Booking confirmed",
         title: "You're booked.",
         greeting: "Hi Alex,",
@@ -31,7 +31,7 @@ export function mockPropsForVariant(variant: MockVariant): ThrmlEmailLayoutProps
 
     case "host-booking":
       return {
-        preview: "New booking — Alex K. on Saturday",
+        preview: "New booking: Alex K. on Saturday",
         kicker: "New booking",
         title: "You have a new confirmed booking.",
         greeting: "Hi Jordan,",
@@ -50,7 +50,7 @@ export function mockPropsForVariant(variant: MockVariant): ThrmlEmailLayoutProps
 
     case "access-code":
       return {
-        preview: "Your access details — Cedar Sauna",
+        preview: "Your access details: Cedar Sauna",
         kicker: "Access details",
         title: "Here's how to get in.",
         greeting: "Hi Alex,",
@@ -61,7 +61,7 @@ export function mockPropsForVariant(variant: MockVariant): ThrmlEmailLayoutProps
         ],
         paragraphs: [
           "Enter through the side gate and use the keypad on the sauna door. Towels are in the bench cubby.",
-          "Please arrive on time — your session ends promptly at 3:00 PM.",
+          "Please arrive on time: your session ends promptly at 3:00 PM.",
         ],
         cta: { label: "View booking details", href: `${APP}/dashboard/bookings/mock-booking-id` },
         footnote: "Having trouble? Message Jordan directly in the app.",

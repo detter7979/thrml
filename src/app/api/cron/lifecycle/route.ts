@@ -20,12 +20,14 @@ export async function GET(req: NextRequest) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 })
   }
 
-  const [hostResult, guestResult, supportResult, progressResult] = await Promise.allSettled([
-    processHostLifecycle(),
-    processGuestLifecycle(),
-    processSupportFollowUps(),
-    processHostProgressUpdates(),
-  ])
+  // Order matters for the one-automated-email-per-day rule (nudgedRecently): the dated
+  // founding-host update goes first, then host and guest lifecycle see it and wait a day.
+  // Support follow-ups are replies to open tickets and run alongside.
+  const supportPromise = Promise.allSettled([processSupportFollowUps()])
+  const [progressResult] = await Promise.allSettled([processHostProgressUpdates()])
+  const [hostResult] = await Promise.allSettled([processHostLifecycle()])
+  const [guestResult] = await Promise.allSettled([processGuestLifecycle()])
+  const [supportResult] = await supportPromise
 
   return NextResponse.json({
     ok: true,

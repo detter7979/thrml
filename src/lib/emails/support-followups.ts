@@ -31,18 +31,18 @@ export async function sendSupportPendingFollowUp(row: SupportRequestRow): Promis
 
   const result = await sendThrmlLayoutEmail({
     to: row.email,
-    subject: `Still on it — ${ticket}`,
+    subject: `Still on it: ${ticket}`,
     layout: {
       preview: `Your support request ${ticket} is still being worked on`,
       kicker: "Support update",
       title: "We haven't forgotten about you.",
       greeting: `Hi ${displayName(row.name)},`,
       paragraphs: [
-        `Your request (${ticket}${row.subject ? ` — ${row.subject}` : ""}) is still open with our team.`,
-        "Some requests take a little longer to resolve properly — especially anything involving payments or bookings. You don't need to do anything; we'll follow up as soon as there's an update.",
-        "If anything has changed on your end, just reply to this email and it will be added to your ticket.",
+        `Your request (${ticket}${row.subject ? `, ${row.subject}` : ""}) is still open with our team.`,
+        "Some requests take a little longer to get right, especially anything involving payments or bookings. You don't need to do anything. We'll follow up as soon as there's news.",
+        "If anything has changed on your end, just reply and it joins your ticket.",
       ],
-      cta: { label: "Visit Support Center", href: `${APP_URL}/support` },
+      cta: { label: "Visit support", href: `${APP_URL}/support` },
     },
   })
 
@@ -56,18 +56,18 @@ export async function sendSupportEscalatedEmail(row: SupportRequestRow): Promise
 
   const result = await sendThrmlLayoutEmail({
     to: row.email,
-    subject: `Your request has been escalated — ${ticket}`,
+    subject: `A person is reviewing your request: ${ticket}`,
     layout: {
-      preview: `Ticket ${ticket} has been escalated for senior review`,
+      preview: `Ticket ${ticket} is with our team for a closer look`,
       kicker: "Support update",
       title: "Your request is getting extra attention.",
       greeting: `Hi ${displayName(row.name)},`,
       paragraphs: [
-        `We've escalated your request (${ticket}${row.subject ? ` — ${row.subject}` : ""}) to a senior member of our team.`,
-        "This usually means your case needs a closer look — a payment review, a policy decision, or coordination with a host. Escalated requests are prioritized and reviewed by a person, not an automated system.",
-        "We'll email you directly with the outcome. Reply anytime to add context.",
+        `We've passed your request (${ticket}${row.subject ? `, ${row.subject}` : ""}) to a person on our team for a closer look.`,
+        "That usually means it needs a payment review, a policy decision or a word with the host. A person handles it from here, not an automated system.",
+        "We'll email you with the outcome. Reply any time to add context.",
       ],
-      cta: { label: "Visit Support Center", href: `${APP_URL}/support` },
+      cta: { label: "Visit support", href: `${APP_URL}/support` },
     },
   })
 

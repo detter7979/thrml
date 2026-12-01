@@ -205,9 +205,9 @@ export async function sendAccessCode(
       Array.isArray(listing.house_rules) ? listing.house_rules : null,
       listing.house_rules_custom ?? null
     )
-    const bookingUrl = `${process.env.NEXT_PUBLIC_APP_URL ?? "http://localhost:3000"}/dashboard/bookings/${booking.id}`
+    const bookingUrl = `${process.env.NEXT_PUBLIC_APP_URL ?? "http://localhost:3000"}/dashboard/bookings`
     const wasAlreadySent = Boolean(booking.access_code_sent_at)
-    const subject = `Your access details — ${listing.title ?? "your booking"} on ${dateLabel}`
+    const subject = `How to get in: ${listing.title ?? "your sauna"} on ${dateLabel}`
     const html = await render(
       AccessCodeEmail({
         preview: subject,
@@ -228,7 +228,7 @@ export async function sendAccessCode(
     const text = [
       `Hi ${guestFirstName},`,
       "",
-      "Here are your access details for your upcoming session.",
+      "Here's how to get in for your session.",
       `${listing.title ?? "Your booking"}`,
       `${dateLabel} · ${timeLabel} · ${durationLabel}`,
       accessConfig.supportsCode && resolvedCode ? `Your access code: ${resolvedCode}` : null,

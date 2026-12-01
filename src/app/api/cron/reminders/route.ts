@@ -107,6 +107,7 @@ function formatDeadlineLabel(value: string | null) {
     day: "numeric",
     hour: "numeric",
     minute: "2-digit",
+    timeZone: "America/Los_Angeles",
   }).format(parsed)
 }
 
@@ -195,6 +196,7 @@ export async function GET(request: NextRequest) {
           startTime: booking.start_time,
           endTime: booking.end_time,
           accessType: listing.access_type ?? null,
+          accessTiming: listing.access_code_send_timing ?? null,
           bookingId: booking.id,
         }),
         sendHost24HourReminder({

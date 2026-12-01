@@ -162,6 +162,11 @@ const nextConfig: NextConfig = {
   },
   async redirects() {
     return [
+      // Links in older emails pointed at pages that don't exist.
+      { source: "/dashboard/bookings/:id/review", destination: "/review/:id", permanent: false },
+      { source: "/dashboard/bookings/:id", destination: "/dashboard/bookings", permanent: false },
+      { source: "/dashboard/payouts", destination: "/dashboard/earnings", permanent: false },
+      { source: "/dashboard/calendar", destination: "/dashboard/listings", permanent: false },
       {
         source: "/listing/:id",
         destination: "/listings/:id",

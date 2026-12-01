@@ -76,16 +76,16 @@ export async function sendLegalUpdateBroadcast(args: LegalUpdateBroadcastArgs): 
         replyTo: null,
         subject: `We've updated our ${meta.label}`,
         layout: {
-          preview: `Updates to the Thrml ${meta.label}, effective ${args.effectiveDate}`,
+          preview: `Updates to the thrml ${meta.label}, effective ${args.effectiveDate}`,
           kicker: "Policy update",
           title: `Our ${meta.label} is changing.`,
           paragraphs: [
-            `We're updating the Thrml ${meta.label}, effective ${args.effectiveDate}. Here's a summary of what's changing:`,
+            `We're updating the thrml ${meta.label}, effective ${args.effectiveDate}. Here's a summary of what's changing:`,
           ],
           listItems: args.changes,
           cta: { label: `Read the updated ${meta.label}`, href: meta.url },
           footnote:
-            "Continuing to use Thrml after the effective date means you accept the updated terms. If you have questions, reply to this email or contact hello@usethrml.com. This is a required service notice and is sent regardless of email preferences.",
+            "Continuing to use thrml after the effective date means you accept the updated terms. If you have questions, reply to this email or contact hello@usethrml.com. This is a required service notice and is sent regardless of email preferences.",
         },
       })
 

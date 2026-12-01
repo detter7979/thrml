@@ -420,7 +420,7 @@ export async function uploadCreativeAsset(buffer: Buffer, briefId: string, forma
 async function sendReadyEmail(count: number, brief: CreativeBriefRow) {
   const appUrl = process.env.NEXT_PUBLIC_APP_URL ?? "http://localhost:3000"
   const reviewUrl = `${appUrl}/admin/agents?tab=creative`
-  const subject = `${count} new creative variations ready for review — ${brief.hook ?? "Static creative"}`
+  const subject = `${count} new creative variations ready for review: ${brief.hook ?? "Static creative"}`
 
   await sendThrmlLayoutEmail({
     to: CREATIVE_REVIEW_RECIPIENT,

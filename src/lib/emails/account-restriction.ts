@@ -40,7 +40,7 @@ export async function sendAccountRestoredEmail(args: { to: string; userId: strin
         "Thanks for your patience while we looked into it.",
       ],
       cta: { label: "Go to thrml", href: THRML_APP_URL },
-      footnote: "Questions? Email hello@usethrml.com.",
+      footnote: "Questions? Just reply to this email.",
     },
   })
 }

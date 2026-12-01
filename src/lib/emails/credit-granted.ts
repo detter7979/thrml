@@ -13,25 +13,24 @@ export async function sendCreditGrantedEmail(args: {
   reason: string
 }) {
   const amountLabel = formatUsd(args.amountCents)
-  const dashboardUrl = `${APP_URL}/dashboard`
 
   return sendThrmlLayoutEmail({
     to: args.to,
-    subject: "You have new Thrml credit",
+    subject: "You have new thrml credit",
     userId: args.userId,
     preferenceKey: "credit_grants",
     layout: {
-      preview: `You've received ${amountLabel} in Thrml credit`,
+      preview: `${amountLabel} in thrml credit, ready for your next booking`,
       kicker: "Account credit",
-      title: "You've received Thrml credit",
+      title: "You have credit to use.",
       creditHighlight: {
         headline: amountLabel,
         subline: args.reason.trim(),
       },
       paragraphs: [
-        "We've added this to your Thrml wallet. At checkout, enable “Apply account credit” to use it on eligible bookings (combined with any referral balance, up to platform limits).",
+        "It's in your thrml account. At checkout, turn on \"Apply account credit\" to use it, along with any referral balance, on eligible bookings.",
       ],
-      cta: { label: "Explore sessions", href: dashboardUrl },
+      cta: { label: "Find a sauna", href: `${APP_URL}/explore` },
     },
   })
 }

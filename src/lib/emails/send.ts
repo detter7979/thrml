@@ -39,28 +39,42 @@ export type SendEmailParams = {
 
 export type SendEmailResult = { sent: boolean; error?: string }
 
+/**
+ * "Saturday, January 16, 2027 · 6:00 to 7:30 PM" from a session's local date and times
+ * ("2027-01-16T18:00:00"). Session times are Seattle wall-clock times, so they're formatted as
+ * written; the server's own timezone (UTC on Vercel) must not shift them or label them.
+ */
 export function formatBookingTime(startTime: string, endTime: string): string {
-  const start = new Date(startTime)
-  const end = new Date(endTime)
-  if (Number.isNaN(start.getTime()) || Number.isNaN(end.getTime())) return "Time TBD"
+  const parse = (value: string) => {
+    const match = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})/.exec(value)
+    if (!match) return null
+    const [, y, mo, d, h, mi] = match.map(Number)
+    return new Date(Date.UTC(y, mo - 1, d, h, mi))
+  }
+  const start = parse(startTime)
+  const end = parse(endTime)
+  if (!start || !end) return "Time TBD"
 
   const dateStr = start.toLocaleDateString("en-US", {
     weekday: "long",
     month: "long",
     day: "numeric",
     year: "numeric",
+    timeZone: "UTC",
   })
-  const startStr = start.toLocaleTimeString("en-US", {
-    hour: "numeric",
-    minute: "2-digit",
-    timeZoneName: "short",
-  })
-  const endStr = end.toLocaleTimeString("en-US", {
-    hour: "numeric",
-    minute: "2-digit",
-    timeZoneName: "short",
-  })
-  return `${dateStr} · ${startStr} - ${endStr}`
+  return `${dateStr} · ${formatTimeSpan(start, end)}`
+}
+
+/** "6:00 to 7:30 PM", or "11:00 AM to 12:30 PM" when the span crosses noon. Dates built in UTC. */
+export function formatTimeSpan(start: Date, end: Date): string {
+  const parts = (d: Date) => {
+    const text = d.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit", timeZone: "UTC" })
+    const [time, period] = text.split(" ")
+    return { time, period }
+  }
+  const a = parts(start)
+  const b = parts(end)
+  return a.period === b.period ? `${a.time} to ${b.time} ${b.period}` : `${a.time} ${a.period} to ${b.time} ${b.period}`
 }
 
 export async function sendEmail(params: SendEmailParams): Promise<SendEmailResult> {

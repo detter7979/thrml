@@ -30,28 +30,37 @@ export async function sendBookingRescheduledEmails(args: {
   )
   const oldWhen = sessionSummary(args.previousSessionDate, args.previousStartTime, args.previousEndTime)
   const title = args.listingTitle
-  const initiator = args.requestedBy === "host" ? "Your host" : "Your guest"
   const bookingUrl = `${APP_URL}/dashboard/bookings?booking=${encodeURIComponent(bookingId)}`
   const subject = `Rescheduled: ${title}`
 
-  const layout = {
-    preview: subject,
-    kicker: "Rescheduled",
-    title: "Booking rescheduled",
-    paragraphs: [`${initiator} moved your session for ${title}.`],
-    summary: [
-      { label: "Was", value: oldWhen },
-      { label: "Now", value: newWhen },
-    ],
-    cta: { label: "View booking", href: bookingUrl },
+  // Each side gets its own wording: "You moved..." for whoever rescheduled, "Your host/guest
+  // moved..." for the other person.
+  const layoutFor = (recipient: "guest" | "host") => {
+    const byRecipient = args.requestedBy === recipient
+    const mover = byRecipient ? "You" : args.requestedBy === "host" ? "Your host" : "Your guest"
+    return {
+      preview: `${title}: ${newWhen}`,
+      kicker: "Rescheduled",
+      title: "Your session has a new time.",
+      paragraphs: [`${mover} moved the session at ${title}.`],
+      summary: [
+        { label: "Was", value: oldWhen },
+        { label: "Now", value: newWhen },
+      ],
+      cta: { label: "View booking", href: bookingUrl },
+    }
   }
 
   const sends: Promise<unknown>[] = []
   if (args.guestEmail) {
-    sends.push(sendThrmlLayoutEmail({ to: args.guestEmail, subject, layout, preferenceKey: "new_booking" }))
+    sends.push(
+      sendThrmlLayoutEmail({ to: args.guestEmail, subject, layout: layoutFor("guest"), preferenceKey: "new_booking" })
+    )
   }
   if (args.hostEmail) {
-    sends.push(sendThrmlLayoutEmail({ to: args.hostEmail, subject, layout, preferenceKey: "new_booking" }))
+    sends.push(
+      sendThrmlLayoutEmail({ to: args.hostEmail, subject, layout: layoutFor("host"), preferenceKey: "new_booking" })
+    )
   }
   await Promise.allSettled(sends)
 }

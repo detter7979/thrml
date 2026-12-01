@@ -6,6 +6,8 @@ import { THRML_APP_URL } from "@/lib/emails/transactional-send"
 import { createAdminClient } from "@/lib/supabase/admin"
 
 import { emailAlreadySent, logEmailSent } from "./email-log"
+import { guestBookingsOpen } from "@/lib/host/host-funnel"
+import { guestLaunchLabel } from "@/lib/launch-config"
 
 const APP_URL = THRML_APP_URL
 const EMAIL_TYPE = "biweekly_newsletter"
@@ -28,107 +30,107 @@ export type NewsletterEdition = {
  */
 export const NEWSLETTER_EDITIONS: NewsletterEdition[] = [
   {
-    subject: "Why 20 minutes of heat changes your whole week",
-    heroHeadline: "Sweat. Recover. Repeat.",
-    heroSubline: "The case for making sauna a weekly ritual, not a treat.",
+    subject: "Why a weekly sauna sticks",
+    heroHeadline: "Heat. Rest. Repeat.",
+    heroSubline: "Making sauna a weekly ritual, not a once-a-year treat.",
     paragraphs: [
-      "Regular sauna use is one of the best-studied wellness habits in the world — and the research keeps getting better.",
+      "The people who love sauna most tend to go often. Once a week turns it from an outing into a ritual.",
     ],
     facts: [
-      "Finnish cohort studies associate 2–3 sauna sessions per week with meaningfully lower cardiovascular risk.",
-      "A single 20-minute session at 175°F+ can elevate heart rate similar to moderate exercise.",
-      "Heat exposure triggers heat-shock proteins — your cells' own repair crew.",
+      "Most sessions run 15 to 20 minutes in the heat, with a cool-down in between rounds.",
+      "Two or three rounds is plenty. Listen to your body and leave when you're ready.",
+      "Drink water before and after. You'll sweat more than you think.",
     ],
   },
   {
-    subject: "Cold plunge, explained: what 3 minutes actually does",
-    heroHeadline: "Three minutes. Total reset.",
-    heroSubline: "What cold water immersion really does to your brain and body.",
+    subject: "Your first private sauna: what to expect",
+    heroHeadline: "First time? Start here.",
+    heroSubline: "A simple guide to your first session.",
     paragraphs: [
-      "The gasp, the clarity, the calm afterwards — cold immersion has a physiology all its own.",
+      "A private sauna is yours alone for your session, so there's no one to keep up with. Go at your own pace.",
     ],
     facts: [
-      "Cold water immersion can raise norepinephrine and dopamine significantly — the post-plunge mood lift is chemical, not placebo.",
-      "Most protocols land between 2–5 minutes at 50–59°F. Longer isn't better; consistent is better.",
-      "Contrast therapy — heat then cold — is how Nordic bathers have done it for centuries.",
+      "Bring a towel to sit on, water and flip-flops. Many hosts provide towels, and the listing says which.",
+      "Start low on the bench, where it's cooler, and move up if you want more heat.",
+      "Step out to cool off between rounds. A cool shower or fresh air feels great.",
     ],
   },
   {
-    subject: "The sleep upgrade hiding in your evening sauna",
-    heroHeadline: "Better nights start with heat.",
-    heroSubline: "How an evening session sets up deeper sleep.",
+    subject: "An evening sauna, then sleep",
+    heroHeadline: "Wind down warm.",
+    heroSubline: "Why an evening session is a favorite.",
     paragraphs: [
-      "The post-sauna cooldown mimics the natural temperature drop that signals your body it's time to sleep.",
+      "Plenty of people book their sauna in the evening and say they sleep better after. The cool-down afterward is part of the ritual.",
     ],
     facts: [
-      "Core body temperature naturally falls at night — a sauna 1–2 hours before bed amplifies that drop.",
-      "Sauna users commonly report falling asleep faster and waking less often on session days.",
-      "Pair with a cool shower to accelerate the cooldown effect.",
+      "Try finishing a session an hour or two before bed.",
+      "End with a cool shower, then something calm.",
+      "Evenings are popular, so book a little ahead.",
     ],
   },
   {
-    subject: "Sauna is social — and that's the point",
+    subject: "Sauna is better together",
     heroHeadline: "Bring someone.",
-    heroSubline: "Shared heat is a Finnish tradition for a reason.",
+    heroSubline: "Shared heat is a long tradition for a reason.",
     paragraphs: [
-      "In Finland, the sauna is where conversations happen — no phones, no distractions, just heat and time.",
-      "Most Thrml spaces host 2–4 guests. Same price, split the session.",
+      "In Finland, the sauna is where conversations happen: no phones, no distractions, just heat and time.",
+      "Many thrml saunas fit 2 to 4 people. One booking, split however you like.",
     ],
     facts: [
-      "There are more saunas than cars in Finland — roughly 3 million for 5.5 million people.",
-      "Group heat exposure is linked to stronger reported social bonding — sweat is a social lubricant.",
+      "Finland has around 3 million saunas for 5.5 million people.",
+      "Check the listing for how many guests the sauna fits before you invite the group.",
     ],
   },
   {
-    subject: "Muscle recovery: what the pros know about heat",
-    heroHeadline: "Train hard. Recover hot.",
-    heroSubline: "Why athletes book the sauna after the gym, not instead of it.",
+    subject: "Sauna after a workout",
+    heroHeadline: "Train, then heat.",
+    heroSubline: "Why a lot of people book the sauna after the gym.",
     paragraphs: [
-      "Post-training heat increases blood flow to worked muscles and may support growth-hormone response.",
+      "A warm session after training is a favorite way to wind down. Go easy if you're already tired or dehydrated.",
     ],
     facts: [
-      "Post-exercise sauna sessions increase plasma volume — a legal, natural endurance aid.",
-      "Heat after lifting supports circulation to recovering muscle tissue.",
-      "Keep cold plunges 4+ hours away from strength training to protect hypertrophy gains.",
+      "Drink water first. A hard workout and a hot sauna both take it out of you.",
+      "Keep the first round short and see how you feel.",
+      "Feeling lightheaded? Step out, sit down and cool off.",
     ],
   },
   {
-    subject: "Stress, cortisol, and the quietest room you'll find",
+    subject: "The quietest room you'll find",
     heroHeadline: "The original off switch.",
-    heroSubline: "Heat as a nervous-system downshift.",
+    heroSubline: "Twenty minutes with nowhere else to be.",
     paragraphs: [
-      "A sauna is one of the last places you physically can't bring your laptop. That constraint is the feature.",
+      "A sauna is one of the few places you can't bring a laptop. That's the point.",
     ],
     facts: [
-      "Regular sauna bathing is associated with lower cortisol levels after sessions.",
-      "Slow breathing in heat compounds the parasympathetic (rest-and-digest) response.",
-      "Even one weekly session is a measurable stress-hygiene habit — start where you can.",
+      "Leave your phone outside. It doesn't like the heat anyway.",
+      "Try slow breathing for the first few minutes.",
+      "Even one session a week is a good start.",
     ],
   },
   {
-    subject: "Your skin on sauna: the glow is real",
-    heroHeadline: "Sweat is skincare.",
-    heroSubline: "What regular heat does for your body's biggest organ.",
+    subject: "Sauna etiquette for private sessions",
+    heroHeadline: "Good guests, great hosts.",
+    heroSubline: "A few small habits that make every session better.",
     paragraphs: [
-      "Deep sweating rinses the skin from the inside out and boosts surface circulation.",
+      "Booking someone's home sauna is a bit like staying at a friend's place. A little care goes a long way.",
     ],
     facts: [
-      "Sauna bathing increases skin blood flow and hydration of the outer skin layer.",
-      "Post-sauna, pores flush sweat, oil, and grime — rinse with cool water to finish the job.",
-      "Hydrate before and after: a full session can sweat out more than a pound of water.",
+      "Read the house rules and entry details before you arrive.",
+      "Arrive on time and finish on time. The next guest may be right behind you.",
+      "Sit on a towel, wipe up after yourself, and leave it as you found it.",
     ],
   },
   {
-    subject: "Winter is sauna season — here's how to do it right",
-    heroHeadline: "Embrace the heat gap.",
-    heroSubline: "Cold months are when heat therapy earns its keep.",
+    subject: "Winter is sauna season",
+    heroHeadline: "Lean into the cold.",
+    heroSubline: "The colder it is outside, the better the heat feels.",
     paragraphs: [
-      "The bigger the gap between outside and inside temperature, the better a session feels — winter is peak sauna.",
+      "Winter is peak sauna season. Stepping out into the cold between rounds is half the fun.",
     ],
     facts: [
-      "Nordic tradition pairs winter sauna with snow rolls or cold dips — contrast is the point.",
-      "Regular winter sessions are associated with fewer reported common colds in some studies.",
-      "Book a morning slot: heat first thing sets your circadian rhythm and mood for the day.",
+      "Dress warm for the walk in and out. Bring a robe if you have one.",
+      "Morning sessions are a great way to start a gray day.",
+      "Weekend slots go first in winter, so book ahead.",
     ],
   },
 ]
@@ -137,6 +139,12 @@ export const NEWSLETTER_EDITIONS: NewsletterEdition[] = [
 export function fortnightIndex(now: Date = new Date()): number {
   const weeks = Math.floor((now.getTime() - FORTNIGHT_EPOCH_UTC) / WEEK_MS)
   return Math.floor(weeks / 2)
+}
+
+/** True on the Wednesday (Pacific) the biweekly newsletter goes out. */
+export function isBiweeklyNewsletterDay(now: Date = new Date()): boolean {
+  const weekday = new Intl.DateTimeFormat("en-US", { weekday: "short", timeZone: "America/Los_Angeles" }).format(now)
+  return weekday === "Wed" && isBiweeklySendWeek(now)
 }
 
 /** True on "send weeks" (every other week relative to the epoch). */
@@ -160,17 +168,18 @@ export async function buildBiweeklyNewsletterEmail(args: {
   const { edition } = args
   const { html, text } = await renderThrmlEmailPair({
     preview: edition.heroSubline,
-    kicker: "The Thrml Dispatch",
+    kicker: "The thrml Dispatch",
     title: edition.subject,
     hero: {
       headline: edition.heroHeadline,
       subline: edition.heroSubline,
-      cta: { label: "Book today", href: `${APP_URL}/explore` },
     },
     paragraphs: edition.paragraphs,
     listItems: edition.facts,
-    cta: { label: "Find a space near you", href: `${APP_URL}/explore` },
-    footnote: `You're receiving the Thrml Dispatch every two weeks. Unsubscribe: ${args.unsubscribeUrl}`,
+    cta: guestBookingsOpen()
+      ? { label: "Find a sauna", href: `${APP_URL}/explore` }
+      : { label: `Look around before ${guestLaunchLabel()}`, href: `${APP_URL}/explore` },
+    footnote: `You're getting the thrml Dispatch every two weeks. Unsubscribe: ${args.unsubscribeUrl}`,
     appUrl: APP_URL,
   })
   return { subject: edition.subject, html, text }

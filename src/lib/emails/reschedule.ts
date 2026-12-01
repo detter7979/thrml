@@ -47,7 +47,13 @@ export async function sendBookingRescheduledEmails(args: {
         { label: "Was", value: oldWhen },
         { label: "Now", value: newWhen },
       ],
-      cta: { label: "View booking", href: bookingUrl },
+      cta: {
+        label: "View booking",
+        href:
+          recipient === "host"
+            ? `${APP_URL}/dashboard/listings?booking=${encodeURIComponent(bookingId)}`
+            : bookingUrl,
+      },
     }
   }
 

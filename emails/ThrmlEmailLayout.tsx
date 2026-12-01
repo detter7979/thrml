@@ -128,6 +128,10 @@ export type ThrmlEmailLayoutProps = {
   appUrl?: string
   /** Optional onboarding illustration above the content (welcomes, confirmations, milestones). */
   art?: EmailArt
+  /** A message quoted in a panel, e.g. a note from the host. Shown after the paragraphs. */
+  note?: { label: string; body: string; link?: { label: string; href: string } }
+  /** A real photo in the same header frame (e.g. the booked sauna). Takes the place of `art`. */
+  photo?: { src: string; alt: string }
 }
 
 function resolveAppUrl(appUrl?: string) {
@@ -152,6 +156,8 @@ export function ThrmlEmailLayout({
   footerExtra,
   appUrl,
   art,
+  photo,
+  note,
 }: ThrmlEmailLayoutProps) {
   const base = resolveAppUrl(appUrl)
   const notificationsUrl = `${base}/dashboard/account#notifications`
@@ -176,7 +182,13 @@ export function ThrmlEmailLayout({
               </Link>
             </Section>
 
-            {art ? (
+            {photo ? (
+              <Section className="t-content" style={styles.artWrap}>
+                <Section className="t-art" style={styles.artFrame}>
+                  <Img src={photo.src} width="100%" alt={photo.alt} style={styles.photoImg} />
+                </Section>
+              </Section>
+            ) : art ? (
               <Section className="t-content" style={styles.artWrap}>
                 <Section className="t-art" style={styles.artFrame}>
                   <Img
@@ -242,6 +254,18 @@ export function ThrmlEmailLayout({
               ))}
 
               {children}
+
+              {note ? (
+                <Section className="t-panel" style={styles.noteBox}>
+                  <Text className="t-muted" style={styles.noteLabel}>{note.label}</Text>
+                  {note.body.split(/\n+/).filter(Boolean).map((line, i) => (
+                    <Text key={i} className="t-ink" style={styles.noteBody}>{line}</Text>
+                  ))}
+                  {note.link ? (
+                    <Link href={note.link.href} style={styles.noteLink}>{note.link.label}</Link>
+                  ) : null}
+                </Section>
+              ) : null}
 
               {contentHtml ? <div dangerouslySetInnerHTML={{ __html: contentHtml }} /> : null}
 
@@ -334,6 +358,14 @@ const styles = {
     borderRadius: "20px",
     overflow: "hidden" as const,
   },
+  photoImg: {
+    display: "block",
+    width: "100%",
+    height: "auto",
+    border: 0,
+    borderRadius: "20px",
+    backgroundColor: "#E9DED4",
+  },
   artImg: {
     display: "block",
     width: "100%",
@@ -420,6 +452,34 @@ const styles = {
     fontSize: "14px",
     lineHeight: "1.55",
     color: THRML_EMAIL_COLORS.text,
+  },
+  noteBox: {
+    margin: "4px 0 22px",
+    padding: "16px 20px",
+    backgroundColor: THRML_EMAIL_COLORS.white,
+    borderRadius: "16px",
+    border: `1px solid ${THRML_EMAIL_COLORS.line}`,
+    borderLeft: `3px solid ${THRML_EMAIL_COLORS.orange}`,
+  },
+  noteLabel: {
+    margin: "0 0 6px",
+    fontSize: "12px",
+    lineHeight: "1.4",
+    letterSpacing: "0.04em",
+    textTransform: "uppercase" as const,
+    color: THRML_EMAIL_COLORS.muted,
+  },
+  noteBody: {
+    margin: "0 0 8px",
+    fontSize: "15px",
+    lineHeight: "1.55",
+    color: THRML_EMAIL_COLORS.ink,
+  },
+  noteLink: {
+    fontSize: "14px",
+    fontWeight: 600,
+    color: THRML_EMAIL_COLORS.eyebrow,
+    textDecoration: "underline",
   },
   summaryBox: {
     margin: "4px 0 22px",

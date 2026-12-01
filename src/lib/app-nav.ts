@@ -42,7 +42,7 @@ export function showAppTabBar(pathname: string): boolean {
   if (pathname.startsWith("/admin")) return false
   if (pathname.startsWith("/login") || pathname.startsWith("/signup") || pathname.startsWith("/auth")) return false
   // Listing pages keep their own reserve bar along the bottom.
-  if (pathname.startsWith("/listing/")) return false
+  if (pathname.startsWith("/listing/") || pathname.startsWith("/listings/")) return false
   return true
 }
 

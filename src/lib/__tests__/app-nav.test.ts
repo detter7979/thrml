@@ -34,6 +34,7 @@ describe("app tab bar", () => {
   it("hides during checkout and account creation", () => {
     expect(showAppTabBar("/book/abc")).toBe(false)
     expect(showAppTabBar("/listing/abc")).toBe(false)
+    expect(showAppTabBar("/listings/abc")).toBe(false)
     expect(showAppTabBar("/signup")).toBe(false)
     expect(showAppTabBar("/explore")).toBe(true)
   })

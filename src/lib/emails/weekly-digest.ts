@@ -1,6 +1,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js"
 
 import { formatMoney } from "@/lib/cancellations"
+import { resolveListingStorageUrl } from "@/lib/emails/listing-photo"
 import { renderThrmlEmail, buildPlainText } from "@/lib/emails/render-layout"
 import { guestBookingsOpen } from "@/lib/host/host-funnel"
 import { guestLaunchLabel } from "@/lib/launch-config"
@@ -80,16 +81,6 @@ function listingPriceLabel(row: DigestListingRow): string {
   if (!Number.isFinite(n) || n <= 0) return "See listing"
   if (isFixed) return `${formatMoney(n)} / session`
   return `${formatMoney(n)} / hr`
-}
-
-function resolveListingStorageUrl(supabase: SupabaseClient, raw: unknown): string | null {
-  if (typeof raw !== "string") return null
-  const trimmed = raw.trim()
-  if (!trimmed) return null
-  if (trimmed.startsWith("http://") || trimmed.startsWith("https://")) return trimmed
-  const normalizedPath = trimmed.replace(/^\/+/, "").replace(/^listing-photos\//, "")
-  const { data } = supabase.storage.from("listing-photos").getPublicUrl(normalizedPath)
-  return data.publicUrl || null
 }
 
 function bestPhotoUrl(

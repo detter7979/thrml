@@ -51,6 +51,13 @@ export function buildPlainText(props: ThrmlEmailLayoutProps): string {
     lines.push("")
   }
 
+  if (props.note) {
+    lines.push(`${props.note.label}:`)
+    lines.push(props.note.body)
+    if (props.note.link) lines.push(`${props.note.link.label}: ${props.note.link.href}`)
+    lines.push("")
+  }
+
   if (props.listItems?.length) {
     props.listItems.forEach((item, index) => lines.push(`${index + 1}. ${item}`))
     lines.push("")

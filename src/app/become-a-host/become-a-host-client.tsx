@@ -467,7 +467,12 @@ export function BecomeAHostClient({
                       </p>
                     </div>
                     <p className="border-t border-neutral-100 pt-3 text-xs text-neutral-400">
-                      By agreeing, you also accept Thrml&apos;s{" "}
+                      This is a summary. Read the full{" "}
+                      <Link href="/legal/host-terms" target="_blank" className="underline">
+                        Host Agreement
+                      </Link>
+                      , which also covers payouts, cancellations and safety standards. By agreeing,
+                      you also accept Thrml&apos;s{" "}
                       <Link href="/legal/terms" target="_blank" className="underline">
                         Terms of Service
                       </Link>{" "}

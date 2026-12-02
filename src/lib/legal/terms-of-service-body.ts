@@ -1,5 +1,5 @@
 /**
- * Full Terms of Service text — shared by /terms and the /legal/terms fallback.
+ * Full Terms of Service text — used as the /legal/terms fallback (/terms redirects there).
  * The published copy is the active `terms_of_service` row in legal_documents (v1.3).
  * To change the Terms: edit this text, insert a new legal_documents row with a new
  * version, and bump LEGAL_VERSIONS.TERMS so acceptances record the right version.

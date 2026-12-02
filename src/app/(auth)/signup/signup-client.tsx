@@ -458,7 +458,7 @@ function SignupForm() {
                 />
                 <span className="text-[13px] leading-5 text-[#1A1410]">
                   I agree to thrml&apos;s{" "}
-                  <Link href="/terms" target="_blank" rel="noopener noreferrer" className="text-[#C75B3A] hover:underline">
+                  <Link href="/legal/terms" target="_blank" rel="noopener noreferrer" className="text-[#C75B3A] hover:underline">
                     Terms of Service
                   </Link>{" "}
                   and{" "}

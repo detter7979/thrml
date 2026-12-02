@@ -173,6 +173,12 @@ const nextConfig: NextConfig = {
         permanent: true,
       },
       {
+        // One Terms page: /legal/terms shows the active version and date from the database.
+        source: "/terms",
+        destination: "/legal/terms",
+        permanent: true,
+      },
+      {
         source: "/legal/privacy",
         destination: "/privacy",
         permanent: true,

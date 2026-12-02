@@ -283,7 +283,7 @@ function PaymentStep({
                 <Checkbox checked={acceptedTerms} onCheckedChange={(checked) => onAcceptedTermsChange(Boolean(checked))} />
                 <span className="text-[13px] leading-5 text-[#1A1410]">
                   I agree to thrml&apos;s{" "}
-                  <Link href="/terms" target="_blank" rel="noopener noreferrer" className="underline">
+                  <Link href="/legal/terms" target="_blank" rel="noopener noreferrer" className="underline">
                     Terms of Service
                   </Link>{" "}
                   and acknowledge this booking is a direct agreement between me and the space owner.

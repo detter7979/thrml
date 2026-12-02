@@ -176,7 +176,7 @@ export function WaiverModal({
               <Checkbox checked={checked} onCheckedChange={(value) => setChecked(Boolean(value))} />
               <span className="text-[13px] leading-5 text-[#1A1410]">
                 I have read and agree to the above Assumption of Risk, Thrml&apos;s{" "}
-                <Link href="/terms" target="_blank" rel="noopener noreferrer" className="underline">
+                <Link href="/legal/terms" target="_blank" rel="noopener noreferrer" className="underline">
                   Terms of Service
                 </Link>
                 ,{" "}

@@ -51,7 +51,7 @@ function countExpensesOfType(type: string, start: string, end: string) {
 /** Fixed Costs plan, prorated over the period (used until real recurring charges are logged). */
 export function prorateFixedMonthly(start: string, end: string = PERIODS.today) {
   return fx(
-    `IFERROR(SUMPRODUCT('Fixed Costs'!C2:C50)*(${end}-${start}+1)/${PERIODS.daysInMonth},0)`
+    `IFERROR(SUMIF('Fixed Costs'!A2:A50,"<>TOTAL*",'Fixed Costs'!C2:C50)*(${end}-${start}+1)/${PERIODS.daysInMonth},0)`
   )
 }
 

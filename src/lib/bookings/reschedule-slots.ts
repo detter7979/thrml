@@ -1,3 +1,5 @@
+import { effectiveMinNoticeHours } from "@/lib/bookings/min-notice"
+import { sessionInstant } from "@/lib/session-time"
 import type { SupabaseClient } from "@supabase/supabase-js"
 
 import {
@@ -45,7 +47,11 @@ function normalizeBookedRows(
 
 export async function loadListingAvailability(admin: SupabaseClient, listingId: string) {
   const [{ data: listing }, { data: availabilityRows }] = await Promise.all([
-    admin.from("listings").select("availability, min_duration_override_minutes, fixed_session_minutes, session_type").eq("id", listingId).maybeSingle(),
+    admin
+      .from("listings")
+      .select("availability, min_duration_override_minutes, fixed_session_minutes, session_type, min_notice_hours")
+      .eq("id", listingId)
+      .maybeSingle(),
     admin.from("availability").select("day_of_week, start_time, end_time, is_available").eq("listing_id", listingId),
   ])
 
@@ -64,7 +70,10 @@ export async function loadListingAvailability(admin: SupabaseClient, listingId: 
   const durationMinutes = isFixed && fixedMins > 0 ? fixedMins : minOverride > 0 ? minOverride : 60
   const slotIncrement = roundUpTo30(durationMinutes)
 
-  return { availability, durationMinutes, slotIncrement, minMins: durationMinutes }
+  // Reschedules respect the listing's minimum notice like new bookings do.
+  const minNoticeHours = effectiveMinNoticeHours(listing?.min_notice_hours)
+
+  return { availability, durationMinutes, slotIncrement, minMins: durationMinutes, minNoticeHours }
 }
 
 export async function loadBookedIntervalsForDate(
@@ -119,8 +128,6 @@ export function buildRescheduleSlotOptions(params: {
   if (!windows.length) return []
 
   const now = new Date()
-  const isSameDay = normalizedDate === `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`
-  const nowMins = now.getHours() * 60 + now.getMinutes()
   const minLead = params.minLeadMinutes ?? 120
 
   const overlapsBooked = (slotStart: number, slotEnd: number) =>
@@ -142,10 +149,9 @@ export function buildRescheduleSlotOptions(params: {
       if (slotEnd > window.endMinutes) continue
       if (window.endMinutes - slotStart < params.minMins) continue
 
-      if (isSameDay && slotStart <= nowMins) continue
-
-      const newSessionStart = new Date(`${normalizedDate}T${fromMinutes(slotStart)}`)
-      if (newSessionStart.getTime() < now.getTime() + minLead * 60 * 1000) continue
+      // Seattle wall-clock time; `new Date("...T10:00")` would read it in the server's zone (UTC).
+      const newSessionStart = sessionInstant(normalizedDate, fromMinutes(slotStart))
+      if (!newSessionStart || newSessionStart.getTime() < now.getTime() + minLead * 60 * 1000) continue
 
       if (overlapsBooked(slotStart, slotEnd)) continue
 

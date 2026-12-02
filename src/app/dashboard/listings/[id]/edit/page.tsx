@@ -88,6 +88,7 @@ export default async function EditListingPage({
             ? listing.cancellation_policy
             : getCancellationPolicy(null).label.toLowerCase(),
         instantBook: Boolean(listing.instant_book),
+        minNoticeHours: Number(listing.min_notice_hours ?? 4),
         isActive: Boolean(listing.is_active),
         parentListingId: parentId,
         version: Number(listing.version ?? 1),

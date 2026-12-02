@@ -9,6 +9,7 @@ import {
   PUBLIC_PROFILES_TABLE,
 } from "@/lib/supabase/public-profiles"
 import type { PricingTiers } from "@/lib/pricing"
+import { effectiveMinNoticeHours } from "@/lib/bookings/min-notice"
 import { roundUpTo30 } from "@/lib/slots"
 import { getServiceTypes } from "@/lib/supabase/queries"
 import { createClient } from "@/lib/supabase/server"
@@ -340,7 +341,7 @@ export default async function ListingDetailPage({
     admin
       .from("listings")
       .select(
-        "id, host_id, title, description, service_type, sauna_type, is_active, approval_status, location_city, location_state, city, state, country, capacity, price_solo, fixed_session_price, price_2, price_3, price_4plus, min_duration_override_minutes, max_duration_override_minutes, fixed_session_minutes, service_attributes, service_duration_min, service_duration_max, service_duration_unit, amenities, house_rules, cancellation_policy, availability, listing_photos(url, order_index), listing_blackout_dates(blackout_date)"
+        "id, host_id, title, description, service_type, sauna_type, is_active, approval_status, location_city, location_state, city, state, country, capacity, price_solo, fixed_session_price, price_2, price_3, price_4plus, min_duration_override_minutes, max_duration_override_minutes, fixed_session_minutes, service_attributes, service_duration_min, service_duration_max, service_duration_unit, amenities, house_rules, cancellation_policy, min_notice_hours, availability, listing_photos(url, order_index), listing_blackout_dates(blackout_date)"
       )
       .eq("id", id)
       .eq("is_deleted", false)
@@ -700,6 +701,7 @@ export default async function ListingDetailPage({
         canReserve={Boolean(listing.is_active)}
         hostPayoutsReady={Boolean(isMockHost || (host?.stripe_account_id && host?.stripe_payouts_enabled))}
         cancellationPolicy={typeof listing.cancellation_policy === "string" ? listing.cancellation_policy : null}
+        minNoticeHours={effectiveMinNoticeHours(listing.min_notice_hours)}
         backToResultsPath={backToResultsPath}
       />
     </>

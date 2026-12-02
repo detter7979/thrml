@@ -1,6 +1,6 @@
 /**
  * Full Terms of Service text — used as the /legal/terms fallback (/terms redirects there).
- * The published copy is the active `terms_of_service` row in legal_documents (v1.3).
+ * The published copy is the active `terms_of_service` row in legal_documents (v1.4).
  * To change the Terms: edit this text, insert a new legal_documents row with a new
  * version, and bump LEGAL_VERSIONS.TERMS so acceptances record the right version.
  */
@@ -37,15 +37,16 @@ All descriptions, photos, amenities, pricing, and availability are accurate and 
 You maintain any required business licenses, health permits, or certifications
 The space is safe, clean, and properly maintained at all times
 You will provide the agreed access code or entry method to confirmed Guests
+You have completed identity verification through thrml's payments partner before your listing is published
 
 5.2 Host Responsibilities
 Hosts are solely responsible for:
 The safety and condition of their wellness space
 Compliance with applicable health, safety, and zoning regulations
-Maintaining valid liability insurance appropriate for hosting paid guests. Hosts warrant that such coverage is in place when they list and remains in place for as long as their listing is available for booking. thrml reserves the right to request proof of coverage at any time, and any false warranty, lapse in coverage, or failure to provide requested proof is grounds for immediate listing suspension or removal.
+Maintaining valid liability insurance appropriate for hosting paid guests, as described in the Host Agreement. Hosts warrant that such coverage is in place when they list and remains in place for as long as their listing is available for booking. thrml reserves the right to request proof of coverage at any time, and any false warranty, lapse in coverage, or failure to provide requested proof is grounds for immediate listing suspension or removal.
 Responding to Guest inquiries and messages in a timely manner
 Honoring confirmed bookings
-Managing their own tax obligations arising from hosting income
+Managing their own tax obligations arising from hosting income, except any taxes thrml is required by law to collect and pay on bookings
 
 5.3 Prohibited Listings
 Hosts may not list spaces that:
@@ -55,7 +56,11 @@ Violate any applicable law or regulation
 Present known health or safety hazards
 
 5.4 Host Payouts
-Hosts receive payment through Stripe Connect. thrml retains a platform service fee from each transaction. Hosts are responsible for completing Stripe's identity verification and onboarding requirements before receiving payouts. thrml is not responsible for delays caused by Stripe's verification processes or banking systems.
+Hosts receive payment through Stripe Connect. thrml deducts the host fee shown in the Host dashboard from each payout. Hosts are responsible for completing Stripe's identity verification and onboarding requirements before receiving payouts. thrml is not responsible for delays caused by Stripe's verification processes or banking systems.
+thrml collects payment from the Guest at booking and releases the Host's payout, less the host fee, approximately 24 hours after the session ends. thrml may hold a payout while a support request, incident report, chargeback or account review related to the booking is open, and will release it, or the portion not refunded to the Guest, once the matter is resolved, and in any case within 60 days unless the law or a payment network requires longer. If thrml refunds a Guest after a payout has been released, or a Guest wins a chargeback, thrml may recover the Host's proportional share from the Host's Stripe account or future payouts.
+
+5.5 Host Agreement
+Hosts must also accept the thrml Host Agreement when they create a listing. If the Host Agreement and these Terms conflict on a hosting matter, the Host Agreement controls.
 
 6. Guest Terms
 6.1 Booking and Access
@@ -66,6 +71,8 @@ Follow all Host-provided instructions, protocols, and access requirements
 Arrive and depart within the booked time slot
 Not exceed the stated maximum guest capacity
 Not bring unauthorized guests
+Not use the wellness space while under the influence of alcohol or drugs
+Make sure everyone in their group has read the booking's safety terms and waiver and is at least 18 years old
 
 6.2 Health Responsibility
 Guests acknowledge that wellness modalities such as sauna, cold plunge, infrared therapy, float tanks, hyperbaric oxygen therapy, and related services carry inherent physical risks. By booking through thrml, Guests represent that they:
@@ -75,7 +82,7 @@ Assume full personal responsibility for any health-related outcomes
 See the Disclaimers section of this document for further detail.
 
 6.3 Property Damage
-Guests are responsible for any damage caused to a Host's space or equipment during their booking. thrml reserves the right to charge the Guest's payment method on file for documented damages reported by the Host.
+Guests are responsible for any damage caused to a Host's space or equipment during their booking. thrml may help the Host recover documented damages through its resolution process described in §8.
 
 7. Disclaimers
 
@@ -96,19 +103,23 @@ Information you provide about your health is handled as described in our Privacy
 
 8. Payments, Fees, and Refunds
 8.1 Pricing
-Pricing is set by Hosts and displayed on each listing. thrml adds a platform service fee at checkout which is shown transparently before payment is confirmed.
+Pricing is set by Hosts and displayed on each listing. thrml adds a platform service fee at checkout which is shown transparently before payment is confirmed. The service fee is non-refundable except where these Terms say otherwise (for example, when a Host cancels).
 
 8.2 Payment Processing
 All payments are processed through Stripe. By making a payment you agree to Stripe's Terms of Service. thrml does not store credit card information.
 
 8.3 Cancellations and Refunds
-Cancellation and refund terms are determined by the Host's cancellation policy displayed on each listing. thrml's general platform cancellation policy is:
+Cancellation and refund terms are determined by the Host's cancellation policy displayed on each listing. Each Host chooses one of the following policies:
 
-Cancellations made more than 48 hours before the session start time: full refund minus the platform service fee.
-Cancellations made within 48 hours of the session start time: no refund, unless the Host cancels or the situation falls under thrml's resolution policy below.
-Host cancellations: full refund to the Guest, including the platform service fee.
+Flexible: full refund of the booking subtotal if the Guest cancels at least 24 hours before the session start time; 50% if the Guest cancels within 24 hours.
+Moderate: full refund of the booking subtotal if the Guest cancels at least 48 hours before the session start time; 50% if the Guest cancels within 48 hours.
+Strict: full refund of the booking subtotal if the Guest cancels at least 72 hours before the session start time; no refund within 72 hours.
+Under every policy: the service fee is not refunded when a Guest cancels; there is no refund for a no-show or once the session has started; and if the Host cancels, the Guest gets a full refund including the service fee.
 
 In addition, thrml operates a resolution process that may issue full or partial refunds, account credits, or other remedies in cases including access failures, spaces materially not as described, billing errors, documented safety concerns, or Host non-compliance. Where a Guest reports a safety incident or injury, thrml's policy is to prioritize the Guest's wellbeing, which may include an immediate refund pending review. thrml reserves the right to resolve disputes in the Guest's or Host's favor at its reasonable discretion consistent with this policy.
+
+8.4 Rescheduling
+A Guest may move a confirmed booking to another available time up to 24 hours before the session. For listings that require Host approval, the Host must approve the new time. A rescheduled booking keeps the cancellation terms of the original session time: refunds are measured from the originally booked start time, not the new one.
 
 9. Access Codes and Keyless Entry
 Where a listing uses access codes for entry, thrml provides an automatically generated access code to the Guest upon booking confirmation. Guests must:
@@ -167,7 +178,8 @@ These Terms shall be governed by and construed in accordance with the laws of th
 thrml reserves the right to modify these Terms at any time. We will notify users of material changes via email or prominent notice on the platform. Continued use of the platform after changes are posted constitutes acceptance of the revised Terms.
 
 19. Termination
-thrml reserves the right to suspend or terminate any user account at its sole discretion, with or without notice, for violations of these Terms or conduct deemed harmful to the platform or its users. We may suspend or terminate your account immediately if you break section 13 or 13A, including after a report by another user.
+thrml reserves the right to suspend or terminate any user account at its sole discretion for violations of these Terms or conduct deemed harmful to the platform or its users. We may suspend or terminate your account immediately if you break section 13 or 13A, including after a report by another user.
+When we suspend or terminate an account we will tell you by email and, unless the law or safety requires otherwise, explain how to ask for a review. You may request a review within 30 days. While an account is suspended, its listings are hidden, pending payouts may be held, and existing bookings are reviewed individually.
 
 20. Severability
 If any provision of these Terms is held invalid or unenforceable by a court of competent jurisdiction, that provision shall be modified to the minimum extent necessary to make it enforceable, or if it cannot be so modified, severed, and the remaining provisions shall continue in full force and effect.

@@ -101,7 +101,16 @@ export default async function ReviewPage({
       !Number.isNaN(requestedAt.getTime()) &&
       nowMs - requestedAt.getTime() > 14 * 24 * 60 * 60 * 1000
   )
-  const missingRequestedAt = !fromDashboard && !requestedAt
+  // A link with no recorded send time isn't old, it just wasn't stamped. Let the guest review and
+  // start the 14-day clock now.
+  if (!fromDashboard && !requestedAt && bookingStatus === "completed") {
+    await createAdminClient()
+      .from("bookings")
+      .update({ review_requested_at: new Date().toISOString() })
+      .eq("id", bookingId)
+      .eq("guest_id", user.id)
+      .is("review_requested_at", null)
+  }
 
   const [{ data: review }, { data: listing }, { data: photo }, { data: hostProfile }] = await Promise.all([
     supabase.from("listing_reviews").select("id").eq("booking_id", bookingId).maybeSingle(),
@@ -124,14 +133,14 @@ export default async function ReviewPage({
     failRedirect()
   }
 
-  if (reviewLinkExpired || missingRequestedAt) {
+  if (reviewLinkExpired) {
     return (
       <div className="flex min-h-screen items-center justify-center bg-[#F7F3EE] px-4">
         <div className="w-full max-w-lg rounded-3xl bg-white px-6 py-10 text-center shadow-[0_10px_36px_rgba(26,20,16,0.08)]">
           <p className="mb-2 text-3xl">⏳</p>
           <h1 className="font-serif text-3xl text-[#1A1410]">This review link has expired</h1>
           <p className="mx-auto mt-3 max-w-sm text-sm text-[#7A6A5D]">
-            No worries - you can still leave a review from your bookings dashboard.
+            No worries, you can still leave a review from your bookings.
           </p>
           <Link
             href="/dashboard/bookings"

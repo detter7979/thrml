@@ -73,7 +73,13 @@ export async function sendPostSessionEmails(
 
     await Promise.all(hostReviewTasks)
 
-    const bookingUpdates: Record<string, unknown> = { post_session_email_sent: true }
+    // The guest email above carries the review link, and /review/[id] treats a missing
+    // review_requested_at as an expired link, so stamp it here too (the review-requests cron
+    // skips bookings this path already emailed).
+    const bookingUpdates: Record<string, unknown> = {
+      post_session_email_sent: true,
+      review_requested_at: new Date().toISOString(),
+    }
     if (!booking.host_review_submitted && !booking.host_review_requested_at) {
       bookingUpdates.host_review_requested_at = new Date().toISOString()
     }

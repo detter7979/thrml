@@ -260,7 +260,6 @@ export function EditListingClient({
   }
 
   async function saveAccessPatch(patch: Record<string, unknown>) {
-    if (locked) return
     setAccessSaveState("saving")
     setAccessSaveError(null)
     const response = await fetch(`/api/listings/${listing.id}`, {
@@ -316,7 +315,6 @@ export function EditListingClient({
   async function saveAccessCodeTemplate() {
     const nextValue = form.accessCodeTemplate.trim().slice(0, 20)
     if (nextValue === savedAccessCodeTemplate) return
-    if (locked) return
     updateAccessCodeSaveState("saving")
     setAccessSaveError(null)
     const response = await fetch(`/api/listings/${listing.id}`, {
@@ -360,7 +358,6 @@ export function EditListingClient({
   }
 
   async function saveChanges() {
-    if (locked) return
     setSaving(true)
     setError(null)
     setSuccess(null)
@@ -381,16 +378,21 @@ export function EditListingClient({
       body: JSON.stringify({
         title: form.title,
         description: form.description,
-        service_type: form.serviceType,
-        location: form.location,
+        // Booking-sensitive fields stay out of the save while guests are booked (the API refuses them).
+        ...(locked
+          ? {}
+          : {
+              service_type: form.serviceType,
+              location: form.location,
+              cancellation_policy: form.cancellationPolicy,
+              min_duration_override_minutes: Math.max(30, Number(form.timeSlotIncrement || 30)),
+              fixed_session_minutes: Math.max(30, Number(form.timeSlotIncrement || 30)),
+            }),
         amenities: cleanAmenities,
         price_solo: Number(form.priceSolo || 0),
         capacity: Number(form.capacity || 1),
-        cancellation_policy: form.cancellationPolicy,
         instant_book: form.instantBook,
         min_notice_hours: normalizeMinNoticeHours(form.minNoticeHours),
-        min_duration_override_minutes: Math.max(30, Number(form.timeSlotIncrement || 30)),
-        fixed_session_minutes: Math.max(30, Number(form.timeSlotIncrement || 30)),
         service_duration_min: form.serviceDurationMin ? Number(form.serviceDurationMin) : null,
         service_duration_max: form.serviceDurationMax ? Number(form.serviceDurationMax) : null,
         service_duration_unit: form.serviceDurationUnit,
@@ -466,7 +468,6 @@ export function EditListingClient({
   async function addBlackoutDates() {
     setError(null)
     setSuccess(null)
-    if (locked) return
 
     const start = blackoutStartDate
     const end = blackoutEndDate || blackoutStartDate
@@ -539,8 +540,9 @@ export function EditListingClient({
       {locked ? (
         <div className="sticky top-3 z-20 rounded-xl border border-amber-300 bg-amber-50 p-3">
           <p className="text-sm text-amber-900">
-            This listing has {activeBookingCount} upcoming booking(s) and cannot be edited. To make changes, create a
-            new version — your current bookings won&apos;t be affected.
+            This listing has {activeBookingCount} upcoming {activeBookingCount === 1 ? "booking" : "bookings"}, so its
+            location, sauna type, time slots and cancellation policy are locked to protect those guests. Everything
+            else saves as usual and applies to new bookings. To change a locked detail, create a new version.
           </p>
           <Button className="mt-3 bg-amber-600 text-white hover:bg-amber-700" onClick={createNewVersion}>
             Create new version →
@@ -577,27 +579,14 @@ export function EditListingClient({
       </div>
 
       <div className="grid gap-4 md:grid-cols-2">
-        {locked ? (
-          <>
-            <DisplayRow label="Title" value={form.title} />
-            <DisplayRow label="Service Type" value={form.serviceType} />
-            <DisplayRow label="Location" value={form.location} />
-            <DisplayRow label="Price (solo)" value={form.priceSolo ? `$${form.priceSolo}` : ""} />
-            <DisplayRow label="Capacity" value={form.capacity} />
-            <DisplayRow label="Cancellation" value={selectedCancellationPolicy.label} />
-            <DisplayRow label="Instant book" value={form.instantBook ? "Enabled" : "Disabled"} />
-            <DisplayRow label="Minimum notice" value={minNoticeLabel(normalizeMinNoticeHours(form.minNoticeHours))} />
-            <DisplayRow label="Amenities" value={cleanAmenities.join(", ")} />
-            <div className="md:col-span-2">
-              <DisplayRow label="Description" value={form.description} />
-            </div>
-          </>
-        ) : (
           <>
             <div className="space-y-2">
               <Label>Title</Label>
               <Input value={form.title} onChange={(event) => setForm((s) => ({ ...s, title: event.target.value }))} />
             </div>
+            {locked ? (
+              <DisplayRow label="Service type (locked while booked)" value={form.serviceType} />
+            ) : (
             <div className="space-y-2">
               <Label>Service Type</Label>
               <Select
@@ -624,10 +613,15 @@ export function EditListingClient({
                 </SelectContent>
               </Select>
             </div>
+            )}
+            {locked ? (
+              <DisplayRow label="Location (locked while booked)" value={form.location} />
+            ) : (
             <div className="space-y-2">
               <Label>Location</Label>
               <Input value={form.location} onChange={(event) => setForm((s) => ({ ...s, location: event.target.value }))} />
             </div>
+            )}
             <div className="space-y-2">
               <Label>Amenities</Label>
               {getAmenityGroups(form.serviceType).map((group) => (
@@ -679,6 +673,9 @@ export function EditListingClient({
                 onChange={(event) => setForm((s) => ({ ...s, capacity: event.target.value }))}
               />
             </div>
+            {locked ? (
+              <DisplayRow label="Time slot increment (locked while booked)" value={`${form.timeSlotIncrement} minutes`} />
+            ) : (
             <div className="space-y-2">
               <Label>Time slot increment (minutes)</Label>
               <Input
@@ -693,6 +690,7 @@ export function EditListingClient({
                 booking calendar.
               </p>
             </div>
+            )}
             <div className="space-y-2">
               <Label>Typical session length (min)</Label>
               <Input
@@ -729,6 +727,9 @@ export function EditListingClient({
                 Informational only. This is shown to guests and does not affect scheduling.
               </p>
             </div>
+            {locked ? (
+              <DisplayRow label="Cancellation policy (locked while booked)" value={selectedCancellationPolicy.label} />
+            ) : (
             <div className="space-y-2">
               <Label>Cancellation policy</Label>
               <div className="space-y-2">
@@ -763,6 +764,7 @@ export function EditListingClient({
               </div>
               <p className="text-xs text-[#6D5E51]">{selectedCancellationPolicy.description}</p>
             </div>
+            )}
             <label className="flex items-center gap-2 rounded-xl border border-[#E9DFD3] bg-white px-3 py-2 text-sm">
               <Checkbox
                 checked={form.instantBook}
@@ -802,7 +804,6 @@ export function EditListingClient({
               <p className="text-xs text-[#6D5E51]">{HOST_CLAIM_GUIDANCE}</p>
             </div>
           </>
-        )}
       </div>
 
       <div className="space-y-4 rounded-xl border border-[#E9DFD3] bg-white p-4">
@@ -1123,7 +1124,7 @@ export function EditListingClient({
         </div>
 
         <div className="flex flex-wrap gap-2">
-          <Button onClick={addBlackoutDates} disabled={locked || blackoutSaving}>
+          <Button onClick={addBlackoutDates} disabled={blackoutSaving}>
             {blackoutSaving ? "Blocking..." : "Add blackout"}
           </Button>
         </div>
@@ -1165,16 +1166,14 @@ export function EditListingClient({
       {error ? <p className="text-sm text-destructive">{error}</p> : null}
       {success ? <p className="text-sm text-emerald-700">{success}</p> : null}
 
-      {!locked ? (
-        <div className="flex flex-wrap gap-2">
-          <Button className="btn-primary" onClick={saveChanges} disabled={saving}>
-            {saving ? "Saving..." : "Save"}
-          </Button>
-          <Button variant="outline" onClick={createNewVersion}>
-            Create new version
-          </Button>
-        </div>
-      ) : null}
+      <div className="flex flex-wrap gap-2">
+        <Button className="btn-primary" onClick={saveChanges} disabled={saving}>
+          {saving ? "Saving..." : "Save"}
+        </Button>
+        <Button variant="outline" onClick={createNewVersion}>
+          Create new version
+        </Button>
+      </div>
 
       {canPublishReplacement ? (
         <div className="rounded-xl border border-[#E8D6C5] bg-[#FFF8F0] p-4">

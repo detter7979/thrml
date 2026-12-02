@@ -1,3 +1,4 @@
+import { marketDateString } from "@/lib/session-time"
 import { NextRequest, NextResponse } from "next/server"
 
 import { assertPublishableListingCopy } from "@/lib/listings/host-claim-policy"
@@ -27,6 +28,20 @@ async function getActiveBookingCount(
     return endTime >= nowTime
   }).length
 }
+
+const LOCKED_WHILE_BOOKED = new Set([
+  "service_type",
+  "location",
+  "location_address",
+  "location_city",
+  "location_state",
+  "lat",
+  "lng",
+  "cancellation_policy",
+  "min_duration_override_minutes",
+  "fixed_session_minutes",
+  "session_type",
+])
 
 export async function PATCH(
   req: NextRequest,
@@ -110,6 +125,46 @@ export async function PATCH(
   delete updatePayload.is_active
   delete updatePayload.is_draft
   delete updatePayload.is_featured
+
+  // While guests hold upcoming bookings, details those bookings depend on stay as they were booked:
+  // where it is, what it is, the slot grid and the refund rules. Everything else applies to new
+  // bookings only and can change any time.
+  const lockedKeys = Object.keys(updatePayload).filter((key) => LOCKED_WHILE_BOOKED.has(key))
+  if (lockedKeys.length) {
+    const admin = createAdminClient()
+    const [{ data: current }, { count: activeBookings }] = await Promise.all([
+      admin
+        .from("listings")
+        .select(Array.from(LOCKED_WHILE_BOOKED).join(", "))
+        .eq("id", id)
+        .eq("host_id", user.id)
+        .maybeSingle(),
+      admin
+        .from("bookings")
+        .select("id", { count: "exact", head: true })
+        .eq("listing_id", id)
+        .in("status", ["pending_host", "pending", "confirmed"])
+        .gte("session_date", marketDateString()),
+    ])
+    if (current && (activeBookings ?? 0) > 0) {
+      const currentRow = current as unknown as Record<string, unknown>
+      const changed = lockedKeys.filter(
+        (key) => JSON.stringify(currentRow[key] ?? null) !== JSON.stringify(updatePayload[key] ?? null)
+      )
+      if (changed.length) {
+        return NextResponse.json(
+          {
+            error:
+              "This listing has upcoming bookings, so its location, sauna type, time slots and cancellation policy can't change. Create a new version to change them.",
+            lockedFields: changed,
+          },
+          { status: 409 }
+        )
+      }
+      // Unchanged values: nothing to write.
+      for (const key of lockedKeys) delete updatePayload[key]
+    }
+  }
 
   if ("title" in updatePayload || "description" in updatePayload) {
     const { data: existingListing, error: existingListingError } = await supabase

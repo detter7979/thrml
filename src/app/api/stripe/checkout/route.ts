@@ -1,3 +1,10 @@
+import {
+  effectiveMinNoticeHours,
+  meetsMinNotice,
+  minNoticeLabel,
+  requestConfirmationDeadline,
+} from "@/lib/bookings/min-notice"
+import { sessionInstant } from "@/lib/session-time"
 import { NextRequest, NextResponse } from "next/server"
 import Stripe from "stripe"
 import { z } from "zod"
@@ -462,6 +469,28 @@ export async function POST(req: NextRequest) {
       )
     }
 
+    // Minimum notice, in Seattle time: the host's setting, never under 2 hours. Also stops a
+    // booking for a time that has already started.
+    const minNoticeHours = effectiveMinNoticeHours((listing as Record<string, unknown>).min_notice_hours)
+    const sessionStartAt = sessionInstant(normalizedDate, startTime)
+    if (
+      !sessionStartAt ||
+      !meetsMinNotice({ sessionDate: normalizedDate, startTime, minNoticeHours })
+    ) {
+      console.log("[stripe/checkout] Blocking: inside minimum notice", {
+        sessionDate: normalizedDate,
+        startTime,
+        minNoticeHours,
+      })
+      return NextResponse.json(
+        {
+          error: `This sauna needs at least ${minNoticeLabel(minNoticeHours)}' notice. Please pick a later time.`,
+          code: "min_notice",
+        },
+        { status: 400 }
+      )
+    }
+
     const chargeDurationHours = bookingModel === "fixed_session" ? 1 : durationHours
     const subtotalRow = calculateBookingSubtotal(listing, guestCount, chargeDurationHours)
     const feePercents = await fetchPlatformFeePercents(admin)
@@ -506,7 +535,8 @@ export async function POST(req: NextRequest) {
       }
     }
     const isInstantBook = listingInstantBook(listing as Record<string, unknown>)
-    const confirmationDeadline = new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString()
+    // The host answers within 24 hours, or an hour before the session if that's sooner.
+    const confirmationDeadline = requestConfirmationDeadline(sessionStartAt).toISOString()
 
     const listingAvailability = Array.isArray(listing.availability)
       ? (listing.availability as unknown[])

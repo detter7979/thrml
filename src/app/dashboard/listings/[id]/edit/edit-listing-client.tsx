@@ -1,5 +1,6 @@
 "use client"
 
+import { MIN_NOTICE_OPTIONS, minNoticeLabel, normalizeMinNoticeHours } from "@/lib/bookings/min-notice"
 import { useEffect, useMemo, useRef, useState } from "react"
 import Link from "next/link"
 import { useRouter } from "next/navigation"
@@ -57,6 +58,7 @@ type ListingEditModel = {
   capacity: number
   cancellationPolicy: string
   instantBook: boolean
+  minNoticeHours: number
   isActive: boolean
   parentListingId: string | null
   version: number
@@ -142,6 +144,7 @@ export function EditListingClient({
     capacity: String(listing.capacity || 1),
     cancellationPolicy: normalizedCancellationPolicy,
     instantBook: listing.instantBook,
+    minNoticeHours: String(normalizeMinNoticeHours(listing.minNoticeHours)),
     timeSlotIncrement: String(listing.timeSlotIncrement || 30),
     serviceDurationMin: listing.serviceDurationMin ? String(listing.serviceDurationMin) : "",
     serviceDurationMax: listing.serviceDurationMax ? String(listing.serviceDurationMax) : "",
@@ -385,6 +388,7 @@ export function EditListingClient({
         capacity: Number(form.capacity || 1),
         cancellation_policy: form.cancellationPolicy,
         instant_book: form.instantBook,
+        min_notice_hours: normalizeMinNoticeHours(form.minNoticeHours),
         min_duration_override_minutes: Math.max(30, Number(form.timeSlotIncrement || 30)),
         fixed_session_minutes: Math.max(30, Number(form.timeSlotIncrement || 30)),
         service_duration_min: form.serviceDurationMin ? Number(form.serviceDurationMin) : null,
@@ -582,6 +586,7 @@ export function EditListingClient({
             <DisplayRow label="Capacity" value={form.capacity} />
             <DisplayRow label="Cancellation" value={selectedCancellationPolicy.label} />
             <DisplayRow label="Instant book" value={form.instantBook ? "Enabled" : "Disabled"} />
+            <DisplayRow label="Minimum notice" value={minNoticeLabel(normalizeMinNoticeHours(form.minNoticeHours))} />
             <DisplayRow label="Amenities" value={cleanAmenities.join(", ")} />
             <div className="md:col-span-2">
               <DisplayRow label="Description" value={form.description} />
@@ -766,6 +771,27 @@ export function EditListingClient({
               />
               Instant book
             </label>
+            <div className="space-y-2">
+              <Label>Minimum notice</Label>
+              <Select
+                value={form.minNoticeHours}
+                onValueChange={(value) => setForm((s) => ({ ...s, minNoticeHours: value }))}
+              >
+                <SelectTrigger>
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  {MIN_NOTICE_OPTIONS.map((hours) => (
+                    <SelectItem key={hours} value={String(hours)}>
+                      {minNoticeLabel(hours)}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+              <p className="text-xs text-[#6D5E51]">
+                How far ahead guests must book, so you have time to heat the sauna and get it ready.
+              </p>
+            </div>
             <div className="space-y-2 md:col-span-2">
               <Label>Description</Label>
               <Textarea

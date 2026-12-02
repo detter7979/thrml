@@ -1,3 +1,5 @@
+import { sessionInstant } from "@/lib/session-time"
+import { requestConfirmationDeadline } from "@/lib/bookings/min-notice"
 import type { SupabaseClient } from "@supabase/supabase-js"
 
 import { hoursUntilSession, parseSessionStart } from "@/lib/cancellations"
@@ -89,7 +91,10 @@ export async function rescheduleBooking(params: RescheduleBookingParams): Promis
   }
 
   const listingId = booking.listing_id as string
-  const { availability, durationMinutes, slotIncrement, minMins } = await loadListingAvailability(admin, listingId)
+  const { availability, durationMinutes, slotIncrement, minMins, minNoticeHours } = await loadListingAvailability(
+    admin,
+    listingId
+  )
 
   if (!withinAvailability(availability, sessionDate, startTime, endTime)) {
     return { ok: false, status: 400, error: "Selected time is outside host availability" }
@@ -113,7 +118,7 @@ export async function rescheduleBooking(params: RescheduleBookingParams): Promis
     slotIncrement,
     minMins,
     booked,
-    minLeadMinutes: 120,
+    minLeadMinutes: minNoticeHours * 60,
   })
 
   const slotOk = options.some((slot) => slot.startTime === startTime && slot.endTime === endTime)
@@ -175,7 +180,9 @@ export async function rescheduleBooking(params: RescheduleBookingParams): Promis
   }
 
   if (status === "pending_host") {
-    updatePayload.confirmation_deadline = new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString()
+    updatePayload.confirmation_deadline = requestConfirmationDeadline(
+      sessionInstant(sessionDate, startTime)
+    ).toISOString()
   }
 
   let updatedBooking: Record<string, unknown> | null = null

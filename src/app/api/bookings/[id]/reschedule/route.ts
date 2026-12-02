@@ -56,7 +56,10 @@ export async function GET(req: NextRequest, { params }: { params: Promise<Params
   }
 
   const listingId = booking.listing_id as string
-  const { availability, durationMinutes, slotIncrement, minMins } = await loadListingAvailability(admin, listingId)
+  const { availability, durationMinutes, slotIncrement, minMins, minNoticeHours } = await loadListingAvailability(
+    admin,
+    listingId
+  )
   const booked = await loadBookedIntervalsForDate(admin, listingId, sessionDate, id)
   const slots = buildRescheduleSlotOptions({
     availability,
@@ -65,6 +68,7 @@ export async function GET(req: NextRequest, { params }: { params: Promise<Params
     slotIncrement,
     minMins,
     booked,
+    minLeadMinutes: minNoticeHours * 60,
   })
 
   return NextResponse.json({

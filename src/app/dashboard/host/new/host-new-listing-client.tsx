@@ -1,5 +1,11 @@
 "use client"
 
+import {
+  DEFAULT_MIN_NOTICE_HOURS,
+  MIN_NOTICE_OPTIONS,
+  minNoticeLabel,
+  normalizeMinNoticeHours,
+} from "@/lib/bookings/min-notice"
 import { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import { useRouter } from "next/navigation"
 import { useDropzone } from "react-dropzone"
@@ -166,6 +172,7 @@ const listingFormSchema = z
     comboPrice: z.coerce.number().optional(),
     serviceAttributes: z.record(z.string(), z.union([z.string(), z.number()])).optional(),
     instantBook: z.boolean(),
+    minNoticeHours: z.coerce.number().optional(),
     cancellationPolicy: z.enum(cancellationPolicies),
   })
   .superRefine((value, ctx) => {
@@ -357,6 +364,7 @@ const STEP_FIELDS: Record<number, Path<ListingFormInput>[]> = {
     "comboPrice",
     "serviceAttributes",
     "instantBook",
+    "minNoticeHours",
     "cancellationPolicy",
   ],
   4: ["amenities", "safetyAmenities"],
@@ -560,6 +568,7 @@ export function HostNewListingClient({
       comboPrice: undefined,
       serviceAttributes: {},
       instantBook: true,
+      minNoticeHours: DEFAULT_MIN_NOTICE_HOURS,
       cancellationPolicy: "moderate",
       // Resume a saved draft on top of the defaults.
       ...(initialDraft?.form ?? {}),
@@ -1074,6 +1083,7 @@ export function HostNewListingClient({
           : null,
       service_attributes: values.serviceAttributes ?? {},
       instant_book: values.instantBook,
+      min_notice_hours: normalizeMinNoticeHours(values.minNoticeHours),
       cancellation_policy: values.cancellationPolicy,
       house_rules: sanitizedHouseRules,
     }
@@ -1919,6 +1929,23 @@ export function HostNewListingClient({
                           {watch("instantBook") ? "Enabled" : "Disabled"}
                         </span>
                       </div>
+                      <Label className="pt-2">Minimum notice</Label>
+                      <select
+                        className="h-10 w-full rounded-lg border bg-white px-3 text-sm"
+                        value={String(normalizeMinNoticeHours(watch("minNoticeHours")))}
+                        onChange={(event) =>
+                          setValue("minNoticeHours", Number(event.target.value), { shouldDirty: true })
+                        }
+                      >
+                        {MIN_NOTICE_OPTIONS.map((hours) => (
+                          <option key={hours} value={hours}>
+                            {minNoticeLabel(hours)}
+                          </option>
+                        ))}
+                      </select>
+                      <p className="text-xs text-muted-foreground">
+                        How far ahead guests must book, so you have time to heat the sauna and get it ready.
+                      </p>
                     </div>
 
                     <div className="space-y-2">

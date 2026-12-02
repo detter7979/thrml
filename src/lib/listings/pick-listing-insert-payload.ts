@@ -45,6 +45,7 @@ export const LISTING_INSERT_COLUMN_KEYS = new Set([
   "price_3",
   "price_4plus",
   "instant_book",
+  "min_notice_hours",
   "cancellation_policy",
   "house_rules",
   "access_type",

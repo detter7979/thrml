@@ -84,6 +84,8 @@ import { trackMetaEvent } from "@/components/meta-pixel"
 import { trackGoogleListingEvent } from "@/lib/analytics/listing-events"
 import { roundUpTo30 } from "@/lib/slots"
 import { createClient } from "@/lib/supabase/client"
+import { earliestBookableStart, effectiveMinNoticeHours, minNoticeLabel } from "@/lib/bookings/min-notice"
+import { marketDateString, sessionInstant } from "@/lib/session-time"
 import type { BookingModel } from "@/lib/service-types"
 import { showServiceTypeTags } from "@/lib/launch-config"
 import { useScrollReveal } from "@/hooks/useScrollReveal"
@@ -195,6 +197,7 @@ interface ListingDetailProps {
   canReserve: boolean
   hostPayoutsReady: boolean
   cancellationPolicy: string | null
+  minNoticeHours: number
   backToResultsPath?: string | null
 }
 
@@ -509,6 +512,7 @@ function BookingWidget({
   canReserve,
   hostPayoutsReady,
   cancellationPolicy,
+  minNoticeHours,
   cascadePricingDelay,
   cascadeCtaDelay,
 }: {
@@ -535,6 +539,7 @@ function BookingWidget({
   canReserve: boolean
   hostPayoutsReady: boolean
   cancellationPolicy: string | null
+  minNoticeHours: number
   cascadePricingDelay?: number
   cascadeCtaDelay?: number
 }) {
@@ -620,9 +625,10 @@ function BookingWidget({
     const windows = availabilityWindowsForDay(availability, selectedDate)
     if (!windows.length) return []
 
-    const now = new Date()
-    const isSameDay = toDateInputValue(now) === toDateInputValue(selectedDate)
-    const nowMins = now.getHours() * 60 + now.getMinutes()
+    // Minimum notice, measured in Seattle time whatever the viewer's device clock says.
+    const selectedKey = toDateInputValue(selectedDate)
+    const earliestStartMs = earliestBookableStart(minNoticeHours).getTime()
+    const noticeTooltip = `Book at least ${minNoticeLabel(effectiveMinNoticeHours(minNoticeHours))} ahead`
     const slotStepMinutes = slotIncrement
 
     const overlapsBooked = (slotStart: number, slotEnd: number) =>
@@ -662,8 +668,10 @@ function BookingWidget({
         let state: "available" | "selected" | "booked" | "too_late" | "past" = "available"
         let tooltip: string | undefined
 
-        if (isSameDay && slotStart <= nowMins) {
+        const slotStartAt = sessionInstant(selectedKey, startTime)
+        if (!slotStartAt || slotStartAt.getTime() < earliestStartMs) {
           state = "past"
+          tooltip = noticeTooltip
         } else if (remaining < minMins || slotEnd > window.endMinutes) {
           state = "too_late"
           tooltip = "Not enough time for minimum session"
@@ -715,7 +723,7 @@ function BookingWidget({
   useEffect(() => {
     if (selectedDate) return
     const today = new Date()
-    const todayKey = toDateInputValue(today)
+    const earliestStartMs = earliestBookableStart(minNoticeHours).getTime()
 
     for (let dayOffset = 0; dayOffset <= 60; dayOffset += 1) {
       const candidate = new Date(today)
@@ -728,18 +736,18 @@ function BookingWidget({
       if (!windows.length) continue
 
       const hasAnyValidSlot = windows.some((window) => {
-        const earliestStart =
-          candidateKey === todayKey
-            ? Math.max(window.startMinutes, today.getHours() * 60 + today.getMinutes() + 1)
-            : window.startMinutes
-        return earliestStart + minMins <= window.endMinutes
+        for (let start = window.startMinutes; start + minMins <= window.endMinutes; start += 30) {
+          const startAt = sessionInstant(candidateKey, fromMinutes(start))
+          if (startAt && startAt.getTime() >= earliestStartMs) return true
+        }
+        return false
       })
       if (hasAnyValidSlot) {
         setSelectedDate(candidate)
         return
       }
     }
-  }, [availability, blackoutDateSet, minMins, selectedDate])
+  }, [availability, blackoutDateSet, minMins, minNoticeHours, selectedDate])
 
   function handleReserve() {
     const fallbackDate = new Date()
@@ -900,7 +908,9 @@ function BookingWidget({
               mode="single"
               selected={selectedDate}
               onSelect={setSelectedDate}
-              disabled={(date) => date < new Date() || blackoutDateSet.has(toDateInputValue(date))}
+              disabled={(date) =>
+                toDateInputValue(date) < marketDateString() || blackoutDateSet.has(toDateInputValue(date))
+              }
               modifiers={{
                 blackout: (date) => blackoutDateSet.has(toDateInputValue(date)),
               }}
@@ -914,6 +924,9 @@ function BookingWidget({
 
         <div className="space-y-2">
           <p className="text-sm font-medium">Available time slots</p>
+          <p className="text-xs text-muted-foreground">
+            Book at least {minNoticeLabel(effectiveMinNoticeHours(minNoticeHours))} ahead.
+          </p>
           {selectedDate ? (
             selectedSlots.length ? (
               <>
@@ -1066,6 +1079,7 @@ export function ListingDetailClient({
   canReserve,
   hostPayoutsReady,
   cancellationPolicy,
+  minNoticeHours,
   backToResultsPath = null,
 }: ListingDetailProps) {
   const router = useRouter()
@@ -1842,6 +1856,7 @@ export function ListingDetailClient({
                 canReserve={canReserve}
                 hostPayoutsReady={hostPayoutsReady}
                 cancellationPolicy={cancellationPolicy}
+                minNoticeHours={minNoticeHours}
                 cascadePricingDelay={listingCascadeDelay(3)}
                 cascadeCtaDelay={listingCascadeDelay(5)}
               />
@@ -1893,6 +1908,7 @@ export function ListingDetailClient({
                   canReserve={canReserve}
                   hostPayoutsReady={hostPayoutsReady}
                   cancellationPolicy={cancellationPolicy}
+                  minNoticeHours={minNoticeHours}
                   cascadePricingDelay={listingCascadeDelay(3)}
                   cascadeCtaDelay={listingCascadeDelay(5)}
                 />

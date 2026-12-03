@@ -6,6 +6,7 @@ type PostSessionBooking = {
   guest_id: string
   host_id: string
   host_payout: number | null
+  session_date?: string | null
   post_session_email_sent?: boolean | null
   host_review_submitted?: boolean | null
   host_review_requested_at?: string | null
@@ -53,7 +54,7 @@ export async function sendPostSessionEmails(
         hostFirstName: host.full_name,
         guestFullName: guest.full_name,
         listingTitle: listing.title ?? "your listing",
-        sessionDate: null,
+        sessionDate: booking.session_date ?? null,
         hostPayout: Number(booking.host_payout ?? 0),
       }),
     ]

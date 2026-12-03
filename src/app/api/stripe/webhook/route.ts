@@ -569,6 +569,7 @@ export async function POST(req: NextRequest) {
             guest_id: booking.guest_id,
             host_id: booking.host_id,
             host_payout: Number(booking.host_payout ?? 0),
+            session_date: booking.session_date ?? null,
             post_session_email_sent: booking.post_session_email_sent,
             listings: Array.isArray(booking.listings)
               ? (booking.listings[0] ?? null)

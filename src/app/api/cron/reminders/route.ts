@@ -313,6 +313,7 @@ export async function GET(request: NextRequest) {
       guest_id: booking.guest_id,
       host_id: booking.host_id,
       host_payout: booking.host_payout,
+      session_date: booking.session_date ?? null,
       post_session_email_sent: booking.post_session_email_sent,
       host_review_submitted: booking.host_review_submitted,
       host_review_requested_at: booking.host_review_requested_at,

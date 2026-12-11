@@ -323,6 +323,11 @@ export function Navbar() {
                   </Link>
                 </DropdownMenuItem>
                 <DropdownMenuItem asChild>
+                  <Link href="/dashboard/support" onClick={closeUserMenu}>
+                    Help requests
+                  </Link>
+                </DropdownMenuItem>
+                <DropdownMenuItem asChild>
                   <Link href="/dashboard/account" onClick={closeUserMenu}>
                     Account
                   </Link>

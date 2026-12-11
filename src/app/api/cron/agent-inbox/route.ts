@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server"
 
 import { callAgentJson } from "@/lib/agent/claude"
 import { createAdminClient } from "@/lib/supabase/admin"
+import { addTicketMessage, stripQuotedReply, TICKET_NUMBER_PATTERN } from "@/lib/support-attachments/thread"
 
 function cronAuth(req: NextRequest) {
   return (
@@ -149,7 +150,7 @@ export async function GET(req: NextRequest) {
     .select("id").single()
   const runId = runRow?.id ?? null
 
-  const results = { processed: 0, support: 0, host_inquiry: 0, partnership: 0, spam: 0, other: 0, errors: 0 }
+  const results = { processed: 0, ticket_replies: 0, support: 0, host_inquiry: 0, partnership: 0, spam: 0, other: 0, errors: 0 }
 
   try {
     // Check if Zoho is configured (env or Supabase)
@@ -197,6 +198,27 @@ export async function GET(req: NextRequest) {
         if (internalDomains.some(d => fromEmail.includes(d))) {
           await markAsRead(token, accountId, msg.messageId)
           continue
+        }
+
+        // Replies to a ticket email ("Re: TRM-2026-00008 …") join that ticket's thread
+        // instead of being classified as a new email.
+        const ticketMatch = subject.match(TICKET_NUMBER_PATTERN)
+        if (ticketMatch) {
+          const { data: ticket } = await admin
+            .from("support_requests")
+            .select("id, status")
+            .ilike("ticket_number", ticketMatch[0])
+            .maybeSingle()
+          if (ticket?.id) {
+            const replyText = stripQuotedReply(body) || body.slice(0, 2000)
+            await addTicketMessage(admin, { ticketId: ticket.id, author: "user", channel: "email", body: replyText })
+            if (["agent_resolved", "resolved", "closed"].includes(String(ticket.status))) {
+              await admin.from("support_requests").update({ status: "pending_human" }).eq("id", ticket.id)
+            }
+            results.ticket_replies++
+            await markAsRead(token, accountId, msg.messageId)
+            continue
+          }
         }
 
         // Classify with Claude
@@ -250,7 +272,6 @@ Return JSON:
             subject,
             message: body.slice(0, 3000),
             status: "open",
-            source: "email_inbox",
           })
         } else if (category === "host_inquiry") {
           results.host_inquiry++

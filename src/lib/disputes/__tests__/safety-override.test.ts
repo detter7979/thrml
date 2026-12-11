@@ -32,11 +32,14 @@ const parsed = {
 }
 
 describe("applySafetyOverride", () => {
-  it("auto-refunds a guest's first safety report", () => {
+  it("recommends a full refund for a guest's first safety report, held for review first", () => {
     const r = applySafetyOverride({ ...base, guest_prior_safety_claims: 0 }, parsed, "Sam Lee")
     expect(r.recommended_action).toBe("full_refund")
     expect(r.refund_pct).toBe(100)
-    expect(r.requires_human_review).toBe(false)
+    // Held: a person can review before the cron issues it after SAFETY_REFUND_HOLD_HOURS.
+    expect(r.requires_human_review).toBe(true)
+    expect(r.human_review_reason).toMatch(/24 hours/)
+    expect(r.suggested_reply).not.toMatch(/processed a full refund/i)
   })
 
   it("sends a repeat safety report to a person without refunding", () => {

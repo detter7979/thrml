@@ -74,7 +74,12 @@ export async function buildSupportConfirmationEmail(data: {
     greeting: `Hi ${data.name},`,
     paragraphs: [
       `Thanks for reaching out. We usually reply ${responseWindow}.`,
-      "Want to add anything? Just reply to this email and it joins your ticket.",
+      ...(data.subject === "Safety Concern"
+        ? [
+            "A person on our team reviews every safety report before anything else happens, including refunds. If anyone needs medical help, please call 911 first.",
+          ]
+        : []),
+      "Want to add anything? Reply to this email, or follow your request from Help requests in your dashboard.",
     ],
     contentHtml,
     cta: { label: "Visit support", href: supportUrl },
@@ -94,7 +99,10 @@ export async function buildSupportConfirmationEmail(data: {
     data.message,
     "",
     `Expected response time: ${responseWindow}.`,
-    "Reply to this email to add more detail to your request.",
+    data.subject === "Safety Concern"
+      ? "A person on our team reviews every safety report before anything else happens, including refunds. If anyone needs medical help, please call 911 first."
+      : null,
+    "Reply to this email to add more detail, or follow your request from Help requests in your dashboard.",
     `Visit Support Center: ${supportUrl}`,
     "thrml · usethrml.com",
   ]
@@ -124,7 +132,9 @@ export async function buildSupportInternalAlertEmail(data: {
   userId: string | null
   bookingId: string | null
   message: string
+  attachments?: Array<{ name: string; url: string | null }>
 }) {
+  const attachmentLinks = (data.attachments ?? []).filter((a) => a.url)
   const submittedLabel = formatSubmittedAt(data.submittedAt)
   const safeTicket = escapeHtml(data.ticketNumber)
   const safePriority = escapeHtml(data.priority.toUpperCase())
@@ -148,6 +158,14 @@ export async function buildSupportInternalAlertEmail(data: {
       <blockquote style="margin:0;padding:12px 14px;background:#F6F2ED;border-left:4px solid #C75B3A;">
         ${safeMessage}
       </blockquote>
+      ${
+        attachmentLinks.length
+          ? `<p style="margin:14px 0 4px;"><strong>Attachments</strong> (links work for 7 days; also in the disputes dashboard):</p>
+      <ul style="margin:0;padding-left:18px;">${attachmentLinks
+        .map((a) => `<li><a href="${escapeHtml(a.url ?? "")}">${escapeHtml(a.name)}</a></li>`)
+        .join("")}</ul>`
+          : ""
+      }
   `
 
   const html = await renderThrmlEmail({
@@ -170,6 +188,9 @@ export async function buildSupportInternalAlertEmail(data: {
     "",
     "Message:",
     data.message,
+    ...(attachmentLinks.length
+      ? ["", "Attachments (links work for 7 days):", ...attachmentLinks.map((a) => `${a.name}: ${a.url}`)]
+      : []),
   ].join("\n")
 
   return {

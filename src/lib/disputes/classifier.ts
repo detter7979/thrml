@@ -54,6 +54,9 @@ export type BookingContext = {
   guest_prior_safety_claims?: number
 }
 
+/** Safety refunds wait this long so a person can check the report first. */
+export const SAFETY_REFUND_HOLD_HOURS = 24
+
 export function applySafetyOverride(
   booking: BookingContext,
   parsed: Omit<ClassificationResult, "refund_amount" | "raw_response">,
@@ -82,20 +85,38 @@ export function applySafetyOverride(
     }
   }
 
+  // A guest's first safety report gets a full refund, but not instantly: it waits
+  // SAFETY_REFUND_HOLD_HOURS so a person can catch a mistaken or misfiled report.
+  // If nobody acts, the disputes cron issues the refund once the hold ends.
   return {
     ...parsed,
     dispute_category: "safety_injury",
     confidence: "high",
-    classification_reasoning:
-      "Safety-related language detected. Safety Override applied: automatic full refund with optional guest incident documentation, not gated on form completion.",
+    classification_reasoning: `Safety-related language detected. Safety Override applied: full refund, held ${SAFETY_REFUND_HOLD_HOURS} hours for review before it is issued.`,
     recommended_action: "full_refund",
     refund_pct: 100,
     host_penalty_pct: parsed.host_penalty_pct ?? 0,
-    requires_human_review: false,
-    human_review_reason: null,
-    suggested_reply: `Hi ${firstName}, we're truly sorry to hear about your experience. Your wellbeing matters to us. We've processed a full refund for your booking, which usually shows on your statement within 5 to 10 business days. We've also sent a separate note with a link to share more detail if and when you're ready. There's no rush, and it's completely optional.`,
+    requires_human_review: true,
+    human_review_reason: `Safety hold: the full refund goes out automatically after ${SAFETY_REFUND_HOLD_HOURS} hours unless you approve it sooner or reject it. Check on the guest first.`,
+    suggested_reply: `Hi ${firstName}, thank you for telling us, and we're sorry this happened. A member of our team is reviewing your report and will be in touch soon. If your booking qualifies for a refund, we'll process it within about a day and email you when it's done. If anyone needs medical help, please call 911 first.`,
   }
 }
+
+/**
+ * Pulls the JSON object out of a model reply, tolerating code fences or a stray
+ * sentence before or after it.
+ */
+export function extractJsonObject(raw: string): string {
+  const cleaned = raw.replace(/```json|```/g, "").trim()
+  const start = cleaned.indexOf("{")
+  const end = cleaned.lastIndexOf("}")
+  if (start === -1 || end <= start) return cleaned
+  return cleaned.slice(start, end + 1)
+}
+
+// Room for the JSON plus any thinking the model does first. 1000 was too tight:
+// replies were cut off mid-JSON and every one of those tickets was flagged.
+const MAX_TOKENS = 4000
 
 export async function classifyDispute(
   ticket: {
@@ -118,12 +139,15 @@ POLICY DOCUMENT:
 ${policyText}
 
 ESCALATION RULES (override any other recommendation):
-- If has_safety_mention is true and guest_prior_safety_claims is 0 → Safety Override: dispute_category MUST be safety_injury, recommended_action MUST be full_refund, refund_pct MUST be 100, requires_human_review MUST be false, confidence MUST be high. Human follow-up happens via the incident workflow; do NOT block the refund on guest form completion.
+- If has_safety_mention is true and guest_prior_safety_claims is 0 → Safety Override: dispute_category MUST be safety_injury, recommended_action MUST be full_refund, refund_pct MUST be 100, confidence MUST be high. The refund is held 24 hours for a person to review before it is issued, so do not tell the guest it has already been processed.
 - If has_safety_mention is true and guest_prior_safety_claims >= 1 → dispute_category MUST be safety_injury, recommended_action MUST be flag_for_human, requires_human_review MUST be true.
 - If total_charged > 200 → requires_human_review must be true, confidence must be 'medium' or 'low' (unless Safety Override applies)
 - If guest_dispute_count >= 2 → requires_human_review must be true, note in reasoning
 - If host_dispute_count >= 3 → add host_penalty, requires_human_review must be true
-- If message contains any variation of "lawyer", "legal", "sue", "court" → requires_human_review must be true`
+- If message contains any variation of "lawyer", "legal", "sue", "court" → requires_human_review must be true
+- If booking_status is declined, expired or pending_host, the guest was never charged (total_charged is 0): recommend no_refund or send_info, never a refund.
+
+Keep classification_reasoning to 2-3 sentences and suggested_reply under 120 words.`
 
   const userPrompt = `Evaluate this support ticket and booking context. Return JSON only.
 
@@ -152,11 +176,11 @@ Return this exact JSON shape (no other text):
     skill: "disputes",
     system: systemPrompt,
     prompt: userPrompt,
-    maxTokens: 1000,
+    maxTokens: MAX_TOKENS,
     claude: async () => {
       const response = await client.messages.create({
         model: CLAUDE_MODEL,
-        max_tokens: 1000,
+        max_tokens: MAX_TOKENS,
         messages: [{ role: "user", content: userPrompt }],
         system: systemPrompt,
       })
@@ -168,12 +192,12 @@ Return this exact JSON shape (no other text):
         text,
         inputTokens: response.usage.input_tokens,
         outputTokens: response.usage.output_tokens,
+        stopReason: response.stop_reason ?? undefined,
       }
     },
   })
   const rawText = resolved.text
-
-  const cleaned = rawText.replace(/```json|```/g, "").trim()
+  const cleaned = extractJsonObject(rawText)
 
   let parsed: Omit<ClassificationResult, "refund_amount" | "raw_response">
   try {
@@ -184,12 +208,18 @@ Return this exact JSON shape (no other text):
       {
         dispute_category: "unclear",
         confidence: "low",
-        classification_reasoning: "Agent failed to parse; flagged for human review.",
+        classification_reasoning:
+          resolved.stopReason === "max_tokens"
+            ? "The agent's answer was cut off before it finished, so a person needs to review this ticket."
+            : "The agent's answer wasn't readable, so a person needs to review this ticket.",
         recommended_action: "flag_for_human",
         refund_pct: 0,
         host_penalty_pct: 0,
         requires_human_review: true,
-        human_review_reason: "Claude response was not valid JSON.",
+        human_review_reason:
+          resolved.stopReason === "max_tokens"
+            ? "Agent reply hit the length limit (stop_reason max_tokens)."
+            : "Agent reply was not valid JSON.",
         suggested_reply: `Hi ${ticket.name}, thank you for reaching out. We're reviewing your request and will follow up shortly.`,
       },
       ticket.name

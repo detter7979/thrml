@@ -1,10 +1,11 @@
+import Link from "next/link"
 import { redirect } from "next/navigation"
 
 import { formatSessionDate } from "@/lib/reviews"
 import { createAdminClient } from "@/lib/supabase/admin"
 import { PUBLIC_PROFILE_NAME_AVATAR_COLUMNS, PUBLIC_PROFILES_TABLE } from "@/lib/supabase/public-profiles"
 import { createClient } from "@/lib/supabase/server"
-import { hostReportWindow } from "@/lib/trust/report-window"
+import { formatReportDeadline, hostReportClosesAt, hostReportWindow } from "@/lib/trust/report-window"
 
 import { ReportProblemClient } from "./report-problem-client"
 
@@ -39,20 +40,32 @@ export default async function ReportProblemPage({ params }: { params: Promise<{ 
 
   const window = hostReportWindow(booking, null)
   const guestFirstName = String(guest?.full_name ?? "the guest").split(" ")[0]
+  const deadline = formatReportDeadline(hostReportClosesAt(booking))
+  const sessionLabel = formatSessionDate(booking.session_date ?? null)
+  const listingTitle = listing?.title ?? "Your space"
 
   return (
     <div className="min-h-screen bg-[#F7F3EE] px-4 py-8 md:px-8">
       <div className="mx-auto max-w-[600px] space-y-6">
+        <Link
+          href={`/dashboard/listings?highlight=${bookingId}`}
+          className="inline-block text-sm text-[#7A6A5D] underline-offset-2 hover:text-[#1A1410] hover:underline"
+        >
+          ← Back to your bookings
+        </Link>
         <header className="rounded-2xl bg-white px-5 py-6 shadow-[0_6px_30px_rgba(26,20,16,0.08)]">
           <h1 className="font-serif text-[26px] leading-tight text-[#1A1410]">Report a problem</h1>
           <p className="mt-2 text-sm text-[#7A6A5D]">
-            {listing?.title ?? "Your space"} · {formatSessionDate(booking.session_date ?? null)} · booked for{" "}
+            {listingTitle} · {sessionLabel} · booked for{" "}
             {booking.guest_count ?? 1} {Number(booking.guest_count ?? 1) === 1 ? "person" : "people"} by {guestFirstName}
           </p>
-          <p className="mt-3 text-sm text-[#5C4D40]">
-            Tell us what happened. A person at thrml reviews every report before anything happens to the guest&apos;s
-            account. The guest isn&apos;t notified automatically. If anyone is hurt or in danger, call 911 first.
-          </p>
+          {window.open ? (
+            <p className="mt-3 text-sm text-[#5C4D40]">
+              Tell us what happened. A person at thrml reviews every report before anything happens to the guest&apos;s
+              account. The guest isn&apos;t notified automatically. If anyone is hurt or in danger, call 911 first.
+              {deadline ? ` You can report this visit until ${deadline}.` : null}
+            </p>
+          ) : null}
         </header>
         <ReportProblemClient
           bookingId={bookingId}
@@ -61,6 +74,10 @@ export default async function ReportProblemPage({ params }: { params: Promise<{ 
           capacity={typeof listing?.capacity === "number" ? listing.capacity : null}
           windowOpen={window.open}
           windowReason={window.reason ?? null}
+          windowExpired={Boolean(window.expired)}
+          deadline={deadline}
+          listingTitle={listingTitle}
+          sessionLabel={sessionLabel}
           alreadyReported={(existing ?? []).map((r) => r.kind as string)}
         />
       </div>

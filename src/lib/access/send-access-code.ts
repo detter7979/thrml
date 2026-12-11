@@ -249,7 +249,17 @@ export async function sendAccessCode(
 
       const messageRules = rules.slice(0, 5)
       const hasOverflowRules = rules.length > 5
+      // The instructions only carry the code when the host wrote {code} in them, so state it
+      // on its own line unless it already appears.
+      const codeLine =
+        accessConfig.supportsCode && resolvedCode && !resolvedInstructions.includes(resolvedCode)
+          ? `Your access code: ${resolvedCode}`
+          : null
       const messageParts = [
+        `Here's how to get in on ${dateLabel} at ${timeLabel}.`,
+        "",
+        codeLine,
+        codeLine ? "" : null,
         resolvedInstructions,
         "",
         "House rules:",
@@ -258,31 +268,18 @@ export async function sendAccessCode(
         custom ?? null,
         hasOverflowRules ? `View all rules on your booking page: ${bookingUrl}` : null,
       ]
-        .filter((value): value is string => Boolean(value))
+        .filter((value): value is string => value !== null)
         .join("\n")
-      const baseMessage = {
+      // messages has no is_automated column; message_type marks it as automated.
+      const insertAttempt = await admin.from("messages").insert({
         conversation_id: conversationId,
         sender_id: booking.host_id,
         body: messageParts,
         content: messageParts,
         message_type: "automated_access_instructions",
         booking_id: booking.id,
-        is_automated: true,
-      }
-      const insertAttempt = await admin.from("messages").insert(baseMessage)
-      if (insertAttempt.error && insertAttempt.error.message.toLowerCase().includes("column")) {
-        const fallbackAttempt = await admin.from("messages").insert({
-          conversation_id: conversationId,
-          sender_id: booking.host_id,
-          body: `[System] ${messageParts}`,
-          content: `[System] ${messageParts}`,
-          message_type: "automated_access_instructions",
-          booking_id: booking.id,
-        })
-        if (fallbackAttempt.error) {
-          return { sent: false, error: fallbackAttempt.error.message }
-        }
-      } else if (insertAttempt.error) {
+      })
+      if (insertAttempt.error) {
         return { sent: false, error: insertAttempt.error.message }
       }
       await admin.from("conversations").update({ last_message_at: new Date().toISOString() }).eq("id", conversationId)

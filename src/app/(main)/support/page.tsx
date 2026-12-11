@@ -230,6 +230,7 @@ export default function SupportPage() {
   const [submitError, setSubmitError] = useState<string | null>(null)
   const [submitted, setSubmitted] = useState<SubmissionResult | null>(null)
   const [turnstileToken, setTurnstileToken] = useState<string | null>(null)
+  const [turnstileFailed, setTurnstileFailed] = useState(false)
   const [bookings, setBookings] = useState<BookingOption[]>([])
   const turnstileRef = useRef<TurnstileInstance | null>(null)
   const [form, setForm] = useState<FormState>({
@@ -783,9 +784,15 @@ export default function SupportPage() {
               <Turnstile
                 ref={turnstileRef}
                 siteKey={TURNSTILE_SITE_KEY}
-                onSuccess={setTurnstileToken}
+                onSuccess={(token) => {
+                  setTurnstileToken(token)
+                  setTurnstileFailed(false)
+                }}
                 onExpire={() => setTurnstileToken(null)}
-                onError={() => setTurnstileToken(null)}
+                onError={() => {
+                  setTurnstileToken(null)
+                  setTurnstileFailed(true)
+                }}
               />
             ) : null}
 
@@ -809,6 +816,13 @@ export default function SupportPage() {
                   "Send message"
                 )}
               </Button>
+              {TURNSTILE_SITE_KEY && !turnstileToken && !isSubmitting ? (
+                <p className="text-xs text-[#6B5B50]">
+                  {turnstileFailed
+                    ? `The security check didn't load. Refresh the page, or email us at ${SUPPORT_CONTACT_EMAIL}.`
+                    : "Running a quick security check. The button turns on when it's done."}
+                </p>
+              ) : null}
             </div>
           </form>
         )}

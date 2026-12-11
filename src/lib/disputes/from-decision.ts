@@ -1,4 +1,4 @@
-import type { ClassificationResult, RecommendedAction } from "./classifier"
+import { extractJsonObject, type ClassificationResult, type RecommendedAction } from "./classifier"
 
 export type DecisionLike = {
   dispute_category: string | null
@@ -24,8 +24,7 @@ const ACTIONS: RecommendedAction[] = [
 function suggestedReplyFromRaw(raw: string | null, fallback: string) {
   if (!raw) return fallback
   try {
-    const cleaned = raw.replace(/```json|```/g, "").trim()
-    const p = JSON.parse(cleaned) as { suggested_reply?: string }
+    const p = JSON.parse(extractJsonObject(raw)) as { suggested_reply?: string }
     if (typeof p.suggested_reply === "string" && p.suggested_reply.trim()) return p.suggested_reply
   } catch {
     /* ignore */

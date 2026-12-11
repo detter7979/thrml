@@ -13,6 +13,7 @@ import {
   DollarSign,
   KeyRound,
   Loader2,
+  Paperclip,
   ShieldAlert,
   UserCog,
 } from "lucide-react"
@@ -24,6 +25,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Textarea } from "@/components/ui/textarea"
 import { SUPPORT_SUBJECTS, SUPPORT_TOPIC_OPTIONS, supportResponseTime, type SupportPriority } from "@/lib/support"
 import { createClient } from "@/lib/supabase/client"
+import { compressImageForUpload } from "@/lib/uploads/compress-image"
 import { cn } from "@/lib/utils"
 
 type HelpTile = {
@@ -232,6 +234,10 @@ export default function SupportPage() {
   const [turnstileToken, setTurnstileToken] = useState<string | null>(null)
   const [turnstileFailed, setTurnstileFailed] = useState(false)
   const [bookings, setBookings] = useState<BookingOption[]>([])
+  const [files, setFiles] = useState<File[]>([])
+  const [fileError, setFileError] = useState<string | null>(null)
+  const [preparingFiles, setPreparingFiles] = useState(false)
+  const fileInputRef = useRef<HTMLInputElement>(null)
   const turnstileRef = useRef<TurnstileInstance | null>(null)
   const [form, setForm] = useState<FormState>({
     name: "",
@@ -398,6 +404,8 @@ export default function SupportPage() {
     setFieldErrors({})
     setTurnstileToken(null)
     turnstileRef.current?.reset()
+    setFiles([])
+    setFileError(null)
     setForm((current) => ({
       ...current,
       subject: "",
@@ -423,19 +431,16 @@ export default function SupportPage() {
     setIsSubmitting(true)
 
     try {
-      const response = await fetch("/api/support", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          name: form.name.trim(),
-          email: form.email.trim(),
-          subject: form.subject,
-          booking_id: form.bookingId.trim() || null,
-          message: form.message.trim(),
-          website,
-          turnstile_token: turnstileToken,
-        }),
-      })
+      const body = new FormData()
+      body.set("name", form.name.trim())
+      body.set("email", form.email.trim())
+      body.set("subject", form.subject)
+      body.set("booking_id", form.bookingId.trim())
+      body.set("message", form.message.trim())
+      body.set("website", website)
+      body.set("turnstile_token", turnstileToken ?? "")
+      files.forEach((file) => body.append("attachments", file))
+      const response = await fetch("/api/support", { method: "POST", body })
 
       const payload = (await response.json().catch(() => null)) as
         | {
@@ -450,6 +455,10 @@ export default function SupportPage() {
         if (response.status === 400 && payload?.errors) {
           const mappedErrors = mapServerErrors(payload.errors)
           setFieldErrors(mappedErrors)
+          if (payload.errors.attachments) {
+            setFileError(payload.errors.attachments)
+            return
+          }
           if (payload.errors.turnstile) {
             setTurnstileToken(null)
             turnstileRef.current?.reset()
@@ -481,6 +490,39 @@ export default function SupportPage() {
       setIsSubmitting(false)
     }
   }
+
+  const MAX_FILES = 4
+  const MAX_TOTAL_BYTES = 4 * 1024 * 1024
+  const ACCEPTED = ["image/jpeg", "image/png", "image/webp", "image/heic", "application/pdf"]
+
+  const addFiles = async (picked: FileList | null) => {
+    if (!picked || picked.length === 0) return
+    setFileError(null)
+    setPreparingFiles(true)
+    try {
+      const incoming = Array.from(picked)
+      const unsupported = incoming.find((f) => !ACCEPTED.includes(f.type))
+      if (unsupported) {
+        setFileError("Attach photos (JPG, PNG, WebP, HEIC) or PDFs.")
+        return
+      }
+      const shrunk = await Promise.all(incoming.map((f) => compressImageForUpload(f)))
+      const next = [...files, ...shrunk].slice(0, MAX_FILES)
+      const total = next.reduce((sum, f) => sum + f.size, 0)
+      if (total > MAX_TOTAL_BYTES) {
+        setFileError("Attachments must add up to less than 4 MB. Try fewer files or a smaller PDF.")
+        return
+      }
+      if (files.length + shrunk.length > MAX_FILES) setFileError(`You can attach up to ${MAX_FILES} files.`)
+      setFiles(next)
+    } finally {
+      setPreparingFiles(false)
+      if (fileInputRef.current) fileInputRef.current.value = ""
+    }
+  }
+
+  const formatSize = (bytes: number) =>
+    bytes >= 1024 * 1024 ? `${(bytes / (1024 * 1024)).toFixed(1)} MB` : `${Math.max(1, Math.round(bytes / 1024))} KB`
 
   return (
     <main className="mx-auto max-w-6xl scroll-smooth px-4 py-12 text-[#1A1410] md:px-8 md:py-16">
@@ -608,6 +650,15 @@ export default function SupportPage() {
             <p className="mt-3 text-sm text-[#4D4138]">
               We&apos;ll get back to you at {submitted.email} {submitted.responseTime}.
             </p>
+            {isAuthenticated ? (
+              <p className="mt-2 text-sm text-[#4D4138]">
+                You can follow it and reply from{" "}
+                <Link href="/dashboard/support" className="font-medium text-[#C75B3A] hover:text-[#B45033]">
+                  Help requests
+                </Link>{" "}
+                in your dashboard.
+              </p>
+            ) : null}
             <button
               type="button"
               onClick={resetAfterSuccess}
@@ -778,6 +829,60 @@ export default function SupportPage() {
                 {form.message.length} / 500
               </p>
               {fieldErrors.message ? <p className="text-xs text-[#B93838]">{fieldErrors.message}</p> : null}
+            </div>
+
+            <div className="space-y-2">
+              <Label htmlFor="support-attachments">
+                Photos or documents (optional)
+              </Label>
+              <p className="text-xs text-[#6B5B50]">
+                {form.subject === "Safety Concern" || form.subject === "Listing Issue"
+                  ? "Photos help us act faster. "
+                  : ""}
+                Up to {MAX_FILES} photos or PDFs. Only our team can see them.
+              </p>
+              <input
+                ref={fileInputRef}
+                id="support-attachments"
+                type="file"
+                multiple
+                accept={ACCEPTED.join(",")}
+                className="sr-only"
+                disabled={isSubmitting || preparingFiles || files.length >= MAX_FILES}
+                onChange={(event) => void addFiles(event.target.files)}
+              />
+              <button
+                type="button"
+                onClick={() => fileInputRef.current?.click()}
+                disabled={isSubmitting || preparingFiles || files.length >= MAX_FILES}
+                className="inline-flex items-center gap-2 rounded-full border border-warm-100 bg-[#FCFAF7] px-4 py-2 text-sm text-[#2F241E] transition-colors hover:border-[#E4C9B4] disabled:cursor-not-allowed disabled:opacity-50"
+              >
+                {preparingFiles ? <Loader2 className="size-4 animate-spin" /> : <Paperclip className="size-4" />}
+                {preparingFiles ? "Preparing…" : "Add files"}
+              </button>
+              {files.length > 0 ? (
+                <ul className="space-y-1">
+                  {files.map((file, index) => (
+                    <li
+                      key={`${file.name}-${index}`}
+                      className="flex items-center justify-between gap-3 rounded-lg bg-[#FCFAF7] px-3 py-1.5 text-sm text-[#2F241E]"
+                    >
+                      <span className="truncate">
+                        {file.name} <span className="text-xs text-[#6B5B50]">· {formatSize(file.size)}</span>
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => setFiles((current) => current.filter((_, i) => i !== index))}
+                        disabled={isSubmitting}
+                        className="shrink-0 text-xs text-[#C75B3A] hover:text-[#B45033]"
+                      >
+                        Remove
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              ) : null}
+              {fileError ? <p className="text-xs text-[#B93838]">{fileError}</p> : null}
             </div>
 
             {TURNSTILE_SITE_KEY ? (

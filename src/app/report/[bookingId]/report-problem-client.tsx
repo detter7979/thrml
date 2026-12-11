@@ -4,6 +4,7 @@ import Link from "next/link"
 import { useState } from "react"
 
 import { REPORT_KIND_LABELS, type ReportKind } from "@/lib/trust/risk"
+import { compressImageForUpload } from "@/lib/uploads/compress-image"
 
 const KIND_ORDER: ReportKind[] = [
   "extra_guests",
@@ -217,7 +218,11 @@ export function ReportProblemClient({
           type="file"
           accept="image/jpeg,image/png,image/webp,image/heic"
           multiple
-          onChange={(e) => setPhotos(Array.from(e.target.files ?? []).slice(0, 5))}
+          onChange={async (e) => {
+            // Shrink phone photos so the upload stays under Vercel's 4.5 MB request limit.
+            const picked = Array.from(e.target.files ?? []).slice(0, 5)
+            setPhotos(await Promise.all(picked.map((file) => compressImageForUpload(file))))
+          }}
           className="mt-1 block text-sm"
         />
       </label>

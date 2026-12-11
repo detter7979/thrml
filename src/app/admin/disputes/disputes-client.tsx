@@ -4,6 +4,7 @@ import { format } from "date-fns"
 import { useRouter } from "next/navigation"
 import { Fragment, useCallback, useEffect, useMemo, useState } from "react"
 import { AdminSelect } from "@/components/admin/admin-select"
+import { TicketThreadPanel } from "./ticket-thread-panel"
 
 export type DisputeDecisionRow = {
   id: string
@@ -385,6 +386,9 @@ export function DisputesDashboardClient({ initialTickets, stats, policy: initial
                 <p className="mt-3 line-clamp-3 rounded-lg bg-[#F3EADD] px-3 py-2 text-sm text-[#4A3C30]">
                   {str(t.message)}
                 </p>
+                <div className="mt-3 text-sm">
+                  <TicketThreadPanel ticketId={str(t.id)} />
+                </div>
 
                 {overrideForId === str(t.id) ? (
                   <div className="mt-4 space-y-3 rounded-lg border border-[#DCCDBA] bg-white p-4">
@@ -619,6 +623,7 @@ export function DisputesDashboardClient({ initialTickets, stats, policy: initial
                           <td colSpan={9} className="px-4 py-4 text-sm">
                             <p className="mb-2 font-medium text-[#2A2118]">Message</p>
                             <p className="mb-4 whitespace-pre-wrap text-[#4A3C30]">{str(row.message)}</p>
+                            <TicketThreadPanel ticketId={id} />
                             <p className="mb-2 font-medium text-[#2A2118]">Classification</p>
                             <p className="mb-4 text-[#5B4A3A]">{d?.classification_reasoning ?? "—"}</p>
                             <p className="mb-2 font-medium text-[#2A2118]">Execution</p>

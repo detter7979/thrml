@@ -6,6 +6,12 @@ import { rateLimit } from "@/lib/rate-limit"
 import { sanitizeText } from "@/lib/sanitize"
 import { verifyTurnstile } from "@/lib/security/verify-turnstile"
 import { deriveSupportPriority, SUPPORT_SUBJECTS, type SupportSubject } from "@/lib/support"
+import {
+  signSupportAttachments,
+  uploadSupportFiles,
+  validateSupportFiles,
+  type SupportAttachment,
+} from "@/lib/support-attachments"
 import { createAdminClient } from "@/lib/supabase/admin"
 import { createClient } from "@/lib/supabase/server"
 
@@ -16,6 +22,7 @@ type ValidationErrors = {
   message?: string
   booking_id?: string
   turnstile?: string
+  attachments?: string
 }
 
 type ValidSupportPayload = {
@@ -25,6 +32,8 @@ type ValidSupportPayload = {
   message: string
   booking_id: string | null
 }
+
+const SUPPORT_REPLY_TO = "thrml support <hello@usethrml.com>"
 
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i
@@ -98,7 +107,21 @@ export async function POST(req: NextRequest) {
     })
     if (limited) return limited
 
-    const body = (await req.json().catch(() => null)) as { website?: unknown; turnstile_token?: unknown } | null
+    // The form sends multipart when files are attached; JSON still works for everything else.
+    let body: Record<string, unknown> | null = null
+    let files: File[] = []
+    if ((req.headers.get("content-type") ?? "").includes("multipart/form-data")) {
+      const form = await req.formData().catch(() => null)
+      if (form) {
+        body = {}
+        for (const [key, value] of form.entries()) {
+          if (typeof value === "string") body[key] = value
+        }
+        files = form.getAll("attachments").filter((f): f is File => f instanceof File && f.size > 0)
+      }
+    } else {
+      body = (await req.json().catch(() => null)) as Record<string, unknown> | null
+    }
     const honeypot = typeof body?.website === "string" ? body.website.trim() : ""
     if (honeypot.length > 0) {
       // Silently accept but do not process to avoid tipping off bots.
@@ -108,6 +131,10 @@ export async function POST(req: NextRequest) {
     const validation = validateSupportPayload(body)
     if (validation.errors) {
       return NextResponse.json({ errors: validation.errors }, { status: 400 })
+    }
+    const fileError = validateSupportFiles(files)
+    if (fileError) {
+      return NextResponse.json({ errors: { attachments: fileError } }, { status: 400 })
     }
 
     const turnstileToken =
@@ -171,13 +198,14 @@ export async function POST(req: NextRequest) {
     }
 
     let ticketNumber = "Pending"
+    let ticketId: string | null = null
     let savedPriority = priority
     let submittedAt: string | null = new Date().toISOString()
 
     const { data, error } = await supabaseAdmin
       .from("support_requests")
       .insert(insertPayload)
-      .select("ticket_number, priority, created_at")
+      .select("id, ticket_number, priority, created_at")
       .single()
 
     if (error?.code === "42703") {
@@ -202,7 +230,19 @@ export async function POST(req: NextRequest) {
       ticketNumber = typeof data.ticket_number === "string" ? data.ticket_number : "Pending"
       savedPriority = (data.priority as "urgent" | "high" | "normal") ?? priority
       submittedAt = typeof data.created_at === "string" ? data.created_at : submittedAt
+      ticketId = typeof data.id === "string" ? data.id : null
     }
+
+    // Upload evidence before the dispute agent runs, so reviewers see it with the ticket.
+    let attachments: SupportAttachment[] = []
+    if (ticketId && files.length > 0) {
+      attachments = await uploadSupportFiles(supabaseAdmin, ticketId, files)
+      if (attachments.length > 0) {
+        await supabaseAdmin.from("support_requests").update({ attachments }).eq("id", ticketId)
+      }
+    }
+    // Links in the internal alert last a week, so the team can open them from the email.
+    const signedAttachments = await signSupportAttachments(supabaseAdmin, attachments, 7 * 24 * 60 * 60)
 
     triggerDisputeAgent(subject)
 
@@ -225,6 +265,7 @@ export async function POST(req: NextRequest) {
       userId: user?.id ?? null,
       bookingId: validatedBookingId,
       message,
+      attachments: signedAttachments,
     })
 
     const supportRecipient =
@@ -242,6 +283,9 @@ export async function POST(req: NextRequest) {
         html: confirmationEmail.html,
         text: confirmationEmail.text,
         userId: user?.id ?? null,
+        // Set explicitly so replies reach the support inbox and match the ticket by number,
+        // whatever RESEND_REPLY_TO is set to.
+        replyTo: SUPPORT_REPLY_TO,
       }),
       supportRecipient
         ? sendEmail({
@@ -272,6 +316,8 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({
       message: "Ticket submitted",
       ticket_number: ticketNumber,
+      attachments_saved: attachments.length,
+      attachments_failed: files.length - attachments.length,
       priority: savedPriority,
     })
   } catch (error) {

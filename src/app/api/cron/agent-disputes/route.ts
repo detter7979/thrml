@@ -1,8 +1,9 @@
 import { NextRequest, NextResponse } from "next/server"
 
-import { classifyDispute, type BookingContext } from "@/lib/disputes/classifier"
+import { classifyDispute, SAFETY_REFUND_HOLD_HOURS, type BookingContext } from "@/lib/disputes/classifier"
 import { executeResolution } from "@/lib/disputes/executor"
 import { notifyHumanReviewEscalation } from "@/lib/disputes/notify-human-review"
+import { releaseExpiredSafetyHolds } from "@/lib/disputes/safety-hold"
 import { hoursUntilSession, parseSessionStart } from "@/lib/cancellations"
 import { createAdminClient } from "@/lib/supabase/admin"
 
@@ -20,7 +21,7 @@ export async function GET(req: NextRequest) {
   }
 
   const supabase = createAdminClient()
-  const results = { evaluated: 0, auto_resolved: 0, flagged_human: 0, errors: 0 }
+  const results = { evaluated: 0, auto_resolved: 0, flagged_human: 0, errors: 0, safety_holds_released: 0 }
   const runStart = Date.now()
   const { data: runRow } = await supabase
     .from("agent_runs")
@@ -41,6 +42,11 @@ export async function GET(req: NextRequest) {
   }
 
   const policyText = policyRow.content ?? "No policy found. Flag all for human review."
+
+  // Safety refunds whose 24-hour review hold has ended and that nobody acted on.
+  const holds = await releaseExpiredSafetyHolds(supabase)
+  results.safety_holds_released = holds.released
+  results.errors += holds.errors
 
   const { data: tickets } = await supabase
     .from("support_requests")
@@ -145,11 +151,14 @@ export async function GET(req: NextRequest) {
               null
             : ((listingsRel as Record<string, unknown> | null)?.cancellation_policy as string | undefined) ?? null
 
+          // Requests that were declined, expired or never accepted only ever had a card hold,
+          // so nothing was charged and there's nothing to refund.
+          const neverCharged = ["declined", "expired", "pending_host", "pending"].includes(String(booking.status))
           bookingContext = {
             booking_id: booking.id,
             guest_id: typeof booking.guest_id === "string" ? booking.guest_id : bookingContext.guest_id,
             booking_status: booking.status,
-            total_charged: Number(booking.total_charged ?? 0),
+            total_charged: neverCharged ? 0 : Number(booking.total_charged ?? 0),
             session_date: booking.session_date ?? null,
             start_time: booking.start_time ?? null,
             hours_until_session: hoursUntil,
@@ -243,9 +252,18 @@ export async function GET(req: NextRequest) {
         throw decisionError
       }
 
+      const holdSafetyRefund =
+        classification.dispute_category === "safety_injury" &&
+        classification.recommended_action === "full_refund" &&
+        classification.refund_amount > 0
       await supabase
         .from("support_requests")
-        .update({ dispute_type: classification.dispute_category })
+        .update({
+          dispute_type: classification.dispute_category,
+          ...(holdSafetyRefund
+            ? { refund_hold_until: new Date(Date.now() + SAFETY_REFUND_HOLD_HOURS * 3_600_000).toISOString() }
+            : {}),
+        })
         .eq("id", ticket.id)
 
       const execution = await executeResolution(

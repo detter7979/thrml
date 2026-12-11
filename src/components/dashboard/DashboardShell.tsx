@@ -8,6 +8,7 @@ import {
   Heart,
   Home,
   Landmark,
+  LifeBuoy,
   MessageCircle,
   PlusCircle,
   Settings,
@@ -71,6 +72,7 @@ export function DashboardShell({
   ]
   const hostDesktopSecondaryItems = [
     { href: "/dashboard/earnings", label: "Earnings", icon: Landmark },
+    { href: "/dashboard/support", label: "Help requests", icon: LifeBuoy },
     { href: "/dashboard/account", label: "Account", icon: Settings },
   ]
   const guestDesktopItems = [
@@ -79,6 +81,7 @@ export function DashboardShell({
     { href: "/dashboard/messages", label: "Messages", icon: MessageCircle },
     { href: "/dashboard/saved", label: "Saved spaces", icon: Heart },
     { href: "/dashboard/referrals", label: "Referrals", icon: Gift },
+    { href: "/dashboard/support", label: "Help requests", icon: LifeBuoy },
   ]
   const desktopItems = isHost ? hostDesktopPrimaryItems : guestDesktopItems
   const inMessageThread = pathname.startsWith("/dashboard/messages/")
@@ -96,6 +99,8 @@ export function DashboardShell({
               ? "Earnings"
               : pathname.startsWith("/dashboard/referrals")
                 ? "Referrals"
+                : pathname.startsWith("/dashboard/support")
+                  ? "Help requests"
                 : pathname.startsWith("/dashboard/host/templates")
                   ? "Templates"
                   : "Today"

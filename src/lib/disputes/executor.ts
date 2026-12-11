@@ -3,6 +3,7 @@ import { sendEmail } from "@/lib/emails/send"
 import { persistBookingRefund } from "@/lib/finance/booking-refund"
 import { reverseHostTransferForRefund } from "@/lib/payouts/host-payouts"
 import { createAdminClient } from "@/lib/supabase/admin"
+import { addTicketMessage } from "@/lib/support-attachments/thread"
 import { stripe } from "@/lib/stripe"
 
 import type { BookingContext, ClassificationResult } from "./classifier"
@@ -250,6 +251,12 @@ export async function executeResolution(
 
         if (emailResult.sent) {
           await markResolutionEmailSent(supportRequestId)
+          await addTicketMessage(supabase, {
+            ticketId: supportRequestId,
+            author: "thrml",
+            channel: "email",
+            body: classification.suggested_reply,
+          })
         }
       }
     }

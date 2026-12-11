@@ -650,12 +650,16 @@ export function DashboardBookingsClient({ userRole = "guest" }: { userRole?: "gu
                     }`}
                   >
                     <div className="grid gap-4 md:grid-cols-[190px_1fr_210px]">
-                      <div className="h-40 overflow-hidden rounded-2xl md:h-32">
+                      <ListingLink
+                        listingId={booking.listing_id}
+                        label={booking.listings?.title ?? "listing"}
+                        className="group block h-40 overflow-hidden rounded-2xl md:h-32"
+                      >
                         {booking.listings?.photo_url ? (
                           <img
                             src={booking.listings.photo_url}
                             alt={booking.listings?.title ?? "Booking photo"}
-                            className={`h-full w-full object-cover ${
+                            className={`h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.03] ${
                               activeTab === "completed" ? "saturate-50 opacity-80" : ""
                             }`}
                           />
@@ -664,12 +668,17 @@ export function DashboardBookingsClient({ userRole = "guest" }: { userRole?: "gu
                             <p className="font-serif text-lg text-[#8A7769]">thrml</p>
                           </div>
                         )}
-                      </div>
+                      </ListingLink>
 
                       <div className="space-y-1.5">
                         <div className="flex items-start gap-2">
                           <h3 className="flex-1 font-serif text-[20px] leading-tight">
-                            {booking.listings?.title ?? "thrml session"}
+                            <ListingLink
+                              listingId={booking.listing_id}
+                              className="underline-offset-4 hover:text-[#C75B3A] hover:underline"
+                            >
+                              {booking.listings?.title ?? "thrml session"}
+                            </ListingLink>
                           </h3>
                           {showServiceTypeTags() ? (
                             <span className={`${serviceTypePill(booking.listings?.service_type ?? null)} shrink-0 md:hidden`}>
@@ -1320,5 +1329,25 @@ export function DashboardBookingsClient({ userRole = "guest" }: { userRole?: "gu
         </div>
       ) : null}
     </div>
+  )
+}
+
+/** Links a booking card's photo or title to its listing; plain content when the listing is unknown. */
+function ListingLink({
+  listingId,
+  label,
+  className,
+  children,
+}: {
+  listingId: string | null | undefined
+  label?: string
+  className?: string
+  children: ReactNode
+}) {
+  if (!listingId) return <div className={className}>{children}</div>
+  return (
+    <Link href={`/listings/${listingId}`} aria-label={label ? `View ${label}` : undefined} className={className}>
+      {children}
+    </Link>
   )
 }

@@ -3,7 +3,9 @@
 import Link from "next/link"
 import { useEffect, useMemo, useState } from "react"
 import { useRouter, useSearchParams } from "next/navigation"
-import { Check, ChevronDown, ChevronUp, Copy, Star } from "lucide-react"
+import { Check, ChevronDown, ChevronUp, Copy, Flag, Star } from "lucide-react"
+
+import { formatReportDeadline, hostReportClosesAt, hostReportWindow } from "@/lib/trust/report-window"
 
 import { CancelModal } from "@/components/booking/CancelModal"
 import { GuestReputationBadge } from "@/components/booking/GuestReputationBadge"
@@ -17,7 +19,6 @@ import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
 import { Button } from "@/components/ui/button"
 import { formatMoney, type ListingCancellationPolicy } from "@/lib/cancellations"
 import { hostListingStatusLabel, PENDING_REVIEW_MESSAGE, type ApprovalStatus } from "@/lib/host/listing-approval"
-import { sessionInstant } from "@/lib/session-time"
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 
 type ListingRow = {
@@ -295,11 +296,6 @@ export function DashboardListingsClient({
     setCodeByBooking(nextCodes)
     setSavedCodeByBooking(nextCodes)
   }, [listings])
-
-  function hasSessionStarted(booking: { session_date: string | null; start_time: string | null }) {
-    const start = sessionInstant(booking.session_date, booking.start_time)
-    return Boolean(start && start.getTime() <= Date.now())
-  }
 
   function canRescheduleHostBooking(booking: { status: string; session_date: string | null; start_time: string | null }) {
     if (booking.status !== "confirmed" && booking.status !== "pending_host") return false
@@ -900,13 +896,8 @@ export function DashboardListingsClient({
                                           Waiver pending
                                         </span>
                                       )}
-                                      {booking.status === "confirmed" && hasSessionStarted(booking) ? (
-                                        <Link
-                                          href={`/report/${booking.id}`}
-                                          className="ml-2 text-[11px] text-[#8B4513] underline-offset-2 hover:underline"
-                                        >
-                                          Report a problem
-                                        </Link>
+                                      {booking.status === "confirmed" ? (
+                                        <HostReportLink booking={booking} className="ml-2" />
                                       ) : null}
                                     </div>
                                   </div>
@@ -1105,12 +1096,7 @@ export function DashboardListingsClient({
                                       <p className="text-xs leading-relaxed text-[#6D5E51]">
                                         {sessionLabel(booking.session_date, booking.start_time, booking.end_time)}
                                       </p>
-                                      <Link
-                                        href={`/report/${booking.id}`}
-                                        className="text-xs text-[#8B4513] underline-offset-2 hover:underline"
-                                      >
-                                        Report a problem
-                                      </Link>
+                                      <HostReportLink booking={booking} className="mt-1" />
                                     </div>
                                   </div>
                                 </div>
@@ -1337,5 +1323,27 @@ export function DashboardListingsClient({
         }}
       />
     </div>
+  )
+}
+
+/** A quiet "Report a problem" pill, shown only while the host can still report this visit. */
+function HostReportLink({
+  booking,
+  className = "",
+}: {
+  booking: { id: string; session_date: string | null; start_time: string | null; end_time: string | null }
+  className?: string
+}) {
+  if (!hostReportWindow(booking, null).open) return null
+  const deadline = formatReportDeadline(hostReportClosesAt(booking))
+  return (
+    <Link
+      href={`/report/${booking.id}`}
+      title={deadline ? `You can report a problem with this visit until ${deadline}` : undefined}
+      className={`inline-flex items-center gap-1 rounded-full border border-[#E9DFD3] px-2 py-0.5 text-[11px] text-[#8B4513] hover:border-[#C75B3A] hover:bg-[#FBF8F4] ${className}`}
+    >
+      <Flag className="size-3" aria-hidden />
+      Report a problem{deadline ? ` · until ${deadline}` : ""}
+    </Link>
   )
 }

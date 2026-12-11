@@ -763,6 +763,7 @@ export async function sendHostGuestReviewRequestEmail(args: {
         "A quick star rating helps other hosts know what to expect. Any notes you add are only visible to hosts.",
       ],
       cta: { label: "Rate your guest", href: `${APP_URL}/review-guest/${args.bookingId}` },
+      footnote: `Something go wrong during the visit? You can report it privately for 7 days: ${APP_URL}/report/${args.bookingId}`,
     },
   })
 }

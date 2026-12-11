@@ -23,6 +23,10 @@ export function ReportProblemClient({
   capacity,
   windowOpen,
   windowReason,
+  windowExpired = false,
+  deadline = null,
+  listingTitle = "Your space",
+  sessionLabel = "",
   alreadyReported,
 }: {
   bookingId: string
@@ -31,6 +35,10 @@ export function ReportProblemClient({
   capacity: number | null
   windowOpen: boolean
   windowReason: string | null
+  windowExpired?: boolean
+  deadline?: string | null
+  listingTitle?: string
+  sessionLabel?: string
   alreadyReported: string[]
 }) {
   const [kind, setKind] = useState<ReportKind | "">("")
@@ -44,12 +52,41 @@ export function ReportProblemClient({
   const [done, setDone] = useState(false)
 
   if (!windowOpen) {
+    const subject = `Problem with a guest visit: ${listingTitle}, ${sessionLabel}`
+    const body = `Booking ID: ${bookingId}\n\nWhat happened:\n`
+    const mailto = `mailto:hello@usethrml.com?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`
     return (
       <div className="rounded-2xl bg-white px-5 py-6 text-sm text-[#5C4D40] shadow-sm">
-        <p>{windowReason}</p>
-        <p className="mt-3">
-          For anything urgent, email <a className="underline" href="mailto:hello@usethrml.com">hello@usethrml.com</a>.
-        </p>
+        {alreadyReported.length > 0 ? (
+          <p className="mb-4 rounded-lg bg-[#FBF8F4] px-3 py-2 text-[#1A1410]">
+            You already reported this visit. We&apos;re reviewing it and will email you if we need anything.
+          </p>
+        ) : null}
+        {windowExpired ? (
+          <>
+            <h2 className="font-serif text-xl text-[#1A1410]">
+              Reporting for this visit closed{deadline ? ` on ${deadline}` : ""}
+            </h2>
+            <p className="mt-2">
+              Hosts can report a problem for 7 days after a session. If something still needs our attention, email us
+              and we&apos;ll take a look. The booking details are filled in for you.
+            </p>
+          </>
+        ) : (
+          <p>{windowReason}</p>
+        )}
+        <div className="mt-5 flex flex-wrap items-center gap-3">
+          <a
+            href={mailto}
+            className="inline-flex items-center rounded-full bg-[#1A1410] px-4 py-2 text-sm font-medium text-white hover:bg-[#3A2E25]"
+          >
+            Email support
+          </a>
+          <Link href="/dashboard/listings" className="text-sm text-[#7A6A5D] underline-offset-2 hover:underline">
+            Back to your bookings
+          </Link>
+        </div>
+        <p className="mt-4 text-xs text-[#7A6A5D]">If anyone is hurt or in danger, call 911 first.</p>
       </div>
     )
   }

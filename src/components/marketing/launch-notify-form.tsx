@@ -17,6 +17,8 @@ type LaunchNotifyFormProps = {
   buttonLabel?: string
   successMessage?: string
   finePrint?: string
+  /** Fill the parent's width instead of capping at max-w-md / max-w-xl. */
+  fullWidth?: boolean
 }
 
 function readUtm(key: string): string | undefined {
@@ -34,6 +36,7 @@ export function LaunchNotifyForm({
   buttonLabel = "Notify me",
   successMessage = "You're on the list. We'll email you the day bookings open.",
   finePrint = "One email when bookings open. Unsubscribe anytime.",
+  fullWidth = false,
 }: LaunchNotifyFormProps) {
   const inputId = useId()
   const inputRef = useRef<HTMLInputElement>(null)
@@ -108,7 +111,7 @@ export function LaunchNotifyForm({
   }
 
   return (
-    <form onSubmit={handleSubmit} className="w-full max-w-xl space-y-2" noValidate>
+    <form onSubmit={handleSubmit} className={`w-full space-y-2 ${fullWidth ? "" : "max-w-xl"}`} noValidate>
       {/* Honeypot: hidden from people, filled by bots */}
       <input
         type="text"
@@ -118,7 +121,7 @@ export function LaunchNotifyForm({
         aria-hidden="true"
         style={{ display: "none" }}
       />
-      <div className="flex w-full max-w-md flex-col gap-2 sm:flex-row sm:items-center">
+      <div className={`flex w-full flex-col gap-2 sm:flex-row sm:items-center ${fullWidth ? "" : "max-w-md"}`}>
         <label htmlFor={inputId} className="sr-only">
           Email address
         </label>

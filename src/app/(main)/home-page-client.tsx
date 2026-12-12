@@ -46,7 +46,7 @@ type HomePageClientProps = {
   launchLabel?: string
 }
 
-export function HomePageClient({ initialListings, preLaunch = false, launchLabel }: HomePageClientProps) {
+export function HomePageClient({ initialListings, preLaunch = false }: HomePageClientProps) {
   // Signed-in hosts get a way back to their dashboard instead of "Become a Host".
   const viewer = useViewer()
   const isHost = viewer.role === "host"
@@ -349,28 +349,33 @@ export function HomePageClient({ initialListings, preLaunch = false, launchLabel
       <section className="bg-[#1A1410] pt-8 pb-[calc(2.5rem+env(safe-area-inset-bottom))] md:py-12">
         <div className={`mx-auto max-w-6xl ${pageXClass}`}>
           {preLaunch ? (
-            <>
-              <h3 className="mb-1 font-serif text-2xl leading-tight text-[#F5EFE8] md:text-3xl">
-                Warming up for {launchLabel ?? "launch"}.
-              </h3>
-              <p className="mb-4 max-w-md text-sm leading-relaxed text-white/65">
-                Private backyard saunas across Seattle, hosted by your neighbors. Get one email the morning
-                booking opens, before the first times fill up.
-              </p>
+            <div className="grid gap-6 md:grid-cols-2 md:items-center md:gap-12">
+              <div>
+                <h3 className="mb-2 font-serif text-2xl leading-tight text-[#F5EFE8] md:text-3xl">
+                  Be first in when booking opens.
+                </h3>
+                <p className="text-sm leading-relaxed text-white/65 md:text-base">
+                  Private backyard saunas across Seattle, hosted by your neighbors. Get one email the morning
+                  booking opens, before the first times fill up.
+                </p>
+              </div>
               <LaunchNotifyForm
                 source="launch_waitlist"
                 buttonLabel="Save me a spot"
                 finePrint="No unwanted spam. Unsubscribe anytime."
+                fullWidth
               />
-            </>
+            </div>
           ) : (
-          <>
-          <h3 className="mb-4 font-serif text-3xl leading-tight text-[#F5EFE8] md:text-4xl">
+          <div className="grid gap-6 md:grid-cols-2 md:items-center md:gap-12">
+          <div>
+          <h3 className="mb-2 font-serif text-3xl leading-tight text-[#F5EFE8] md:text-4xl">
             Don&apos;t miss a session
           </h3>
-          <p className="mb-8 max-w-xl text-base leading-relaxed text-white/65">
-            New listings near you, helpful hosting tips for hosts, and the occasional exclusive offer — delivered straight to your inbox.
+          <p className="text-base leading-relaxed text-white/65">
+            New listings near you, helpful hosting tips for hosts, and the occasional exclusive offer, delivered straight to your inbox.
           </p>
+          </div>
 
           {newsletterStatus === "success" ? (
             <div className="flex items-center gap-2 rounded-2xl border border-emerald-300/40 bg-emerald-100/10 px-4 py-3 text-[#D5F3E1]">
@@ -378,7 +383,7 @@ export function HomePageClient({ initialListings, preLaunch = false, launchLabel
               <p className="text-sm">You&apos;re in! Check your inbox for a welcome note from us.</p>
             </div>
           ) : (
-            <form onSubmit={handleNewsletterSubmit} className="w-full max-w-xl space-y-2">
+            <form onSubmit={handleNewsletterSubmit} className="w-full space-y-2">
               {/* Honeypot - hidden from real users, bots will fill this */}
               <input
                 type="text"
@@ -427,7 +432,7 @@ export function HomePageClient({ initialListings, preLaunch = false, launchLabel
               )}
             </form>
           )}
-          </>
+          </div>
           )}
         </div>
       </section>

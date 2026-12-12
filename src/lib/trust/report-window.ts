@@ -1,7 +1,8 @@
 import { MARKET_TIME_ZONE, sessionInstant } from "@/lib/session-time"
 import type { ReportKind } from "@/lib/trust/risk"
 
-export const REPORT_WINDOW_DAYS_AFTER = 7
+// TEMP for QA (Dec 12, 2026): 14 days so the Dec 2 test booking can be reported. Set back to 7 after testing.
+export const REPORT_WINDOW_DAYS_AFTER = 14
 const NO_SHOW_GRACE_MINUTES = 15
 
 /** When a host's report window closes: 7 days after the session ends. */

@@ -82,7 +82,7 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en" className="overflow-x-hidden">
+    <html lang="en" className="overflow-x-clip">
       <head>
         {/* Listing photos and avatars are served from Supabase Storage; open the connection early. */}
         {process.env.NEXT_PUBLIC_SUPABASE_URL ? (
@@ -90,7 +90,7 @@ export default function RootLayout({
         ) : null}
       </head>
       <body
-        className={`${dmSans.variable} ${dmSerifDisplay.variable} min-w-0 overflow-x-hidden antialiased`}
+        className={`${dmSans.variable} ${dmSerifDisplay.variable} min-w-0 overflow-x-clip antialiased`}
       >
         <a
           href="#main-content"

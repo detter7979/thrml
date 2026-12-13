@@ -1,7 +1,7 @@
 /**
  * Outer container for dashboard tabs, so every tab lines up the same way on wide screens.
- *  wide:   tabs built from grids and lists (Bookings, My saunas, Earnings, Saved), 1152px max
- *  narrow: reading and settings tabs (Overview, Account, Referrals, Help requests, Templates), 768px max
+ *  wide:   Overview, Bookings, My saunas, Earnings, Saved, Referrals: 1152px max
+ *  narrow: settings and reading tabs (Account, Help requests, Templates): 768px max
  * Same padding everywhere: 16px sides on phones, 32px from md up; 24px top on phones, 32px from md up.
  * Messages keeps its own full-height layout.
  */

@@ -582,7 +582,7 @@ async function YourSpacesSection({ userId }: { userId: string }) {
 
 export function HostOverviewPage({ userId }: { userId: string }) {
   return (
-    <div className={`${DASHBOARD_PAGE.narrow} space-y-4`}>
+    <div className={`${DASHBOARD_PAGE.wide} space-y-4`}>
       <Suspense fallback={<SectionSkeleton heightClass="h-14" />}>
         <HostHeader userId={userId} />
       </Suspense>

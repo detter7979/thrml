@@ -2,7 +2,8 @@ import { getOrCreateConversation } from "@/lib/messaging/conversations"
 import { render } from "@react-email/render"
 
 import AccessCodeEmail from "../../../emails/AccessCodeEmail"
-import { sendEmail } from "@/lib/emails/send"
+import { renderThrmlEmailPair } from "@/lib/emails/render-layout"
+import { resolveResendFrom, sendEmail } from "@/lib/emails/send"
 import { ACCESS_TYPES, resolveInstructions } from "@/lib/constants/access-types"
 import { resolveHouseRules } from "@/lib/constants/default-house-rules"
 import { createAdminClient } from "@/lib/supabase/admin"
@@ -163,6 +164,7 @@ export async function sendAccessCode(
 
     if (accessConfig.supportsCode && !resolvedCode) {
       console.warn("[access-code] no code configured", { bookingId, listingId: listing.id })
+      await alertMissingAccessCode(admin, booking, listing)
       return { sent: false, error: "No code configured" }
     }
 
@@ -308,3 +310,65 @@ export async function sendAccessCode(
   }
 }
 
+const APP_URL_FOR_ALERTS = process.env.NEXT_PUBLIC_APP_URL ?? "https://usethrml.com"
+
+/**
+ * A guest booked a code-entry listing that has no code, so they'd get no way in. Tell the host
+ * (with a link to add it) and the thrml team, once per booking. Never throws.
+ */
+async function alertMissingAccessCode(
+  admin: ReturnType<typeof createAdminClient>,
+  booking: BookingForAccess,
+  listing: ListingForAccess
+) {
+  try {
+    const { data: row } = await admin.from("bookings").select("metadata").eq("id", booking.id).maybeSingle()
+    const metadata = (row?.metadata as Record<string, unknown> | null) ?? {}
+    if (metadata.access_missing_alerted_at) return
+    await admin
+      .from("bookings")
+      .update({ metadata: { ...metadata, access_missing_alerted_at: new Date().toISOString() } })
+      .eq("id", booking.id)
+
+    const when = `${formatDate(booking.session_date)} at ${formatTime(booking.session_date, booking.start_time)}`
+    const title = listing.title ?? "your sauna"
+    const editUrl = `${APP_URL_FOR_ALERTS}/dashboard/listings/${listing.id}/edit`
+    const hostAuth = await admin.auth.admin.getUserById(booking.host_id)
+    const hostEmail = hostAuth.data.user?.email ?? null
+    if (hostEmail) {
+      const { html, text } = await renderThrmlEmailPair({
+        preview: `Your guest needs the door code for ${title}`,
+        kicker: "Action needed",
+        title: "Add your door code so your guest can get in",
+        paragraphs: [
+          `A guest is booked at ${title} on ${when}, but the listing has no access code saved, so we couldn't send them entry details.`,
+          "Add the code under Edit listing → Access. We'll send it to your guest automatically. If the session is soon, message them the code in thrml too.",
+        ],
+        cta: { label: "Add access code", href: editUrl },
+      })
+      await sendEmail({
+        from: resolveResendFrom(),
+        to: hostEmail,
+        subject: `Action needed: add the door code for ${title}`,
+        html,
+        text,
+        userId: booking.host_id,
+      })
+    }
+    const ops = process.env.SUPPORT_EMAIL?.trim() || (process.env.NODE_ENV === "production" ? "hello@usethrml.com" : "")
+    if (ops) {
+      const { html, text } = await renderThrmlEmailPair({
+        preview: "A booked listing has no access code",
+        kicker: "Internal",
+        title: "Guest booked a listing with no access code",
+        paragraphs: [
+          `${title} (${listing.id}) has code entry but no code. Booking ${booking.id} on ${when} got no access details.`,
+          hostEmail ? `The host (${hostEmail}) was emailed to add one.` : "The host has no email on file.",
+        ],
+      })
+      await sendEmail({ from: resolveResendFrom(), to: ops, subject: `[Ops] No access code: ${title}`, html, text })
+    }
+  } catch (error) {
+    console.error("[access-code] missing-code alert failed", { bookingId: booking.id, error })
+  }
+}

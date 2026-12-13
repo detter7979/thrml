@@ -89,7 +89,8 @@ export async function processSupportFollowUps(): Promise<{ followups: number; es
   const { data: pendingRaw, error: pendingError } = await admin
     .from("support_requests")
     .select("id, name, email, subject, ticket_number, status, created_at, followup_email_sent_at, escalation_email_sent_at")
-    .in("status", ["open", "pending", "in_progress"])
+    // pending_agent / pending_human: tickets the dispute agent triaged that still wait on a person.
+    .in("status", ["open", "in_progress", "pending_agent", "pending_human"])
     .is("followup_email_sent_at", null)
     .gte("created_at", openAfter)
     .lte("created_at", openBefore)

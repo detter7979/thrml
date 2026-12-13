@@ -341,6 +341,15 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: "Listing not found" }, { status: 404 })
     }
 
+    // Hosts can't book their own sauna. Admins still can, to test their own listings
+    // (those bookings skip the host transfer: see isSelfBooking below).
+    if (listing.host_id === user.id) {
+      const { data: me } = await admin.from("profiles").select("is_admin").eq("id", user.id).maybeSingle()
+      if (me?.is_admin !== true) {
+        return NextResponse.json({ error: "You can't book your own sauna." }, { status: 400 })
+      }
+    }
+
     const { data: hostProfile } = await admin
       .from("profiles")
       .select(

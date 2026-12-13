@@ -77,7 +77,45 @@ export function formatTimeSpan(start: Date, end: Date): string {
   return a.period === b.period ? `${a.time} to ${b.time} ${b.period}` : `${a.time} ${a.period} to ${b.time} ${b.period}`
 }
 
+/** Records the attempt in email_deliveries. Never throws; a failed write only logs. */
+async function recordDelivery(
+  params: SendEmailParams,
+  status: "sent" | "failed" | "skipped",
+  extra: { error?: string; resendId?: string | null; replyTo?: string | null } = {}
+) {
+  try {
+    const admin = createAdminClient()
+    const { error } = await admin.from("email_deliveries").insert({
+      to_email: params.to.slice(0, 320),
+      user_id: params.userId ?? null,
+      subject: params.subject.slice(0, 300),
+      status,
+      error: extra.error?.slice(0, 500) ?? null,
+      resend_id: extra.resendId ?? null,
+      reply_to: extra.replyTo ?? null,
+    })
+    if (error) console.error("[emails/send] delivery log failed", error.message)
+  } catch (error) {
+    console.error("[emails/send] delivery log failed", error)
+  }
+}
+
 export async function sendEmail(params: SendEmailParams): Promise<SendEmailResult> {
+  const result = await sendEmailInner(params)
+  if (params.to) {
+    const status = result.sent ? "sent" : result.error?.startsWith("Preference disabled") ? "skipped" : "failed"
+    await recordDelivery(params, status, {
+      error: result.sent ? undefined : result.error,
+      resendId: result.resendId ?? null,
+      replyTo: result.replyTo ?? null,
+    })
+  }
+  return { sent: result.sent, ...(result.error ? { error: result.error } : {}) }
+}
+
+async function sendEmailInner(
+  params: SendEmailParams
+): Promise<SendEmailResult & { resendId?: string | null; replyTo?: string | null }> {
   try {
     if (!params.to) return { sent: false, error: "Missing recipient email" }
 
@@ -118,7 +156,7 @@ export async function sendEmail(params: SendEmailParams): Promise<SendEmailResul
     const replyTo =
       params.replyTo === undefined ? resolveResendReplyTo() : params.replyTo === null ? undefined : params.replyTo
 
-    const { error } = await resend.emails.send({
+    const { data, error } = await resend.emails.send({
       from,
       to: [params.to],
       subject: params.subject,
@@ -134,10 +172,10 @@ export async function sendEmail(params: SendEmailParams): Promise<SendEmailResul
         subject: params.subject,
         error: message,
       })
-      return { sent: false, error: message }
+      return { sent: false, error: message, replyTo: replyTo ?? null }
     }
 
-    return { sent: true }
+    return { sent: true, resendId: data?.id ?? null, replyTo: replyTo ?? null }
   } catch (error) {
     const message = error instanceof Error ? error.message : "Unknown email send error"
     console.error("[emails/send] unexpected send error", {

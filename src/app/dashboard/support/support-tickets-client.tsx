@@ -205,7 +205,7 @@ function TicketCard({ ticket, defaultOpen }: { ticket: TicketView; defaultOpen: 
 
 export function SupportTicketsClient({ tickets }: { tickets: TicketView[] }) {
   return (
-    <div className={`${DASHBOARD_PAGE.narrow} space-y-5`}>
+    <div className={`${DASHBOARD_PAGE.wide} space-y-5`}>
       <header className="flex flex-wrap items-end justify-between gap-3">
         <div>
           <h1 className="font-serif text-3xl text-[#1A1410]">Help requests</h1>

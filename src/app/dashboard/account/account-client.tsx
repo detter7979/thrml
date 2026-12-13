@@ -806,7 +806,7 @@ export function AccountClient({
   }
 
   return (
-    <div className={`${DASHBOARD_PAGE.narrow} space-y-6`}>
+    <div className={`${DASHBOARD_PAGE.wide} space-y-6`}>
       <ProfileHome fullName={fullName} hostTools={hostTools} hostingEnabled={hostingEnabled} />
 
 

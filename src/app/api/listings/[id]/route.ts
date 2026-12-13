@@ -7,29 +7,6 @@ import { accessMethodForType, missingAccessDetails } from "@/lib/access/access-r
 import { createAdminClient } from "@/lib/supabase/admin"
 import { createClient } from "@/lib/supabase/server"
 
-async function getActiveBookingCount(
-  supabase: Awaited<ReturnType<typeof createClient>>,
-  listingId: string
-) {
-  const today = new Date().toISOString().slice(0, 10)
-  const nowTime = new Date().toTimeString().slice(0, 5)
-  const fallback = await supabase
-    .from("bookings")
-    .select("id, session_date, end_time")
-    .eq("listing_id", listingId)
-    .in("status", ["pending_host", "pending", "confirmed"])
-    .gte("session_date", today)
-
-  if (fallback.error || !fallback.data) return 0
-
-  return fallback.data.filter((booking) => {
-    if (booking.session_date > today) return true
-    if (booking.session_date < today) return false
-    const endTime = typeof booking.end_time === "string" && booking.end_time ? booking.end_time : "23:59"
-    return endTime >= nowTime
-  }).length
-}
-
 const LOCKED_WHILE_BOOKED = new Set([
   "service_type",
   "location",
@@ -55,13 +32,8 @@ export async function PATCH(
   } = await supabase.auth.getUser()
   if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 })
 
-  const activeBookingCount = await getActiveBookingCount(supabase, id)
-  if (activeBookingCount > 0) {
-    return NextResponse.json(
-      { error: "Listing has upcoming bookings and cannot be edited." },
-      { status: 409 }
-    )
-  }
+  // While bookings are upcoming, only the booking-sensitive fields in LOCKED_WHILE_BOOKED are
+  // frozen (checked below). Everything else, including the door code, can change any time.
 
   const payload = (await req.json()) as Record<string, unknown>
   const updatePayload: Record<string, unknown> = { ...payload }

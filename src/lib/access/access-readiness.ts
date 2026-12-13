@@ -7,10 +7,13 @@ export function missingAccessDetails(listing: {
   access_type?: unknown
   access_code_template?: unknown
   access_code?: unknown
+  /** "dynamic": the host sets a code per booking from My saunas, so no standing code is needed. */
+  access_code_type?: unknown
 }): string | null {
   const type = typeof listing.access_type === "string" ? listing.access_type.trim().toLowerCase() : ""
   const needsCode = type === "code" || type === "lockbox" || type === "smart_lock"
   if (!needsCode) return null
+  if (listing.access_code_type === "dynamic") return null
   const code = [listing.access_code_template, listing.access_code].find(
     (value) => typeof value === "string" && value.trim() !== ""
   )

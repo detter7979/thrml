@@ -28,7 +28,7 @@ export async function POST(
   // grant for signed-in sessions), so a session read would fail and hide a saved code.
   const { data: listingRow, error: readError } = await createAdminClient()
     .from("listings")
-    .select("id, host_id, parent_listing_id, title, description, access_type, access_code_template")
+    .select("id, host_id, parent_listing_id, title, description, access_type, access_code_template, access_code_type")
     .eq("id", id)
     .eq("host_id", user.id)
     .maybeSingle()
@@ -74,7 +74,9 @@ export async function POST(
       : typeof (listing as Record<string, unknown>).access_code_template === "string"
         ? ((listing as Record<string, unknown>).access_code_template as string)
         : ""
-  const codeRequired = accessType === "code" || accessType === "lockbox"
+  const codeRequired =
+    (accessType === "code" || accessType === "lockbox") &&
+    (listing as Record<string, unknown>).access_code_type !== "dynamic"
   if (codeRequired && accessCode.trim() === "") {
     return NextResponse.json(
       {

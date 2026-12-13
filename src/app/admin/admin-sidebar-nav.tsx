@@ -12,6 +12,7 @@ import {
   Home,
   Inbox,
   LineChart,
+  Mail,
   Megaphone,
   PieChart,
   Rocket,
@@ -61,6 +62,7 @@ const SECTIONS: NavSection[] = [
       { href: "/admin/inbox", label: "Inbox hub", icon: Inbox },
       { href: "/admin/reports", label: "Reports", icon: Flag },
       { href: "/admin/trust", label: "Trust & safety", icon: ShieldAlert },
+      { href: "/admin/emails", label: "Email log", icon: Mail },
     ],
   },
   {

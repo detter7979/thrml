@@ -30,6 +30,7 @@ import type { NotificationPreferenceKey, NotificationPreferences } from "@/lib/n
 import { createClient } from "@/lib/supabase/client"
 import { isNativeShell } from "@/lib/app-nav"
 import { openExternalPage } from "@/lib/native/capacitor"
+import { DASHBOARD_PAGE } from "@/components/dashboard/page-width"
 
 function formatPhoneNumber(value: string) {
   const digits = value.replace(/\D/g, "").slice(0, 10)
@@ -805,7 +806,7 @@ export function AccountClient({
   }
 
   return (
-    <div className="space-y-6 px-4 py-6 md:px-8 md:py-8">
+    <div className={`${DASHBOARD_PAGE.narrow} space-y-6`}>
       <ProfileHome fullName={fullName} hostTools={hostTools} hostingEnabled={hostingEnabled} />
 
 

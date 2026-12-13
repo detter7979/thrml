@@ -3,6 +3,7 @@
 import { useMemo, useState, useTransition, type ReactNode } from "react"
 import { useRouter } from "next/navigation"
 
+import { useAdminDialog } from "@/components/admin/admin-dialog"
 import { Button } from "@/components/ui/button"
 import { Sheet, SheetContent, SheetDescription, SheetFooter, SheetHeader, SheetTitle } from "@/components/ui/sheet"
 import { Switch } from "@/components/ui/switch"
@@ -77,6 +78,7 @@ export function RulesEditorClient({ groups }: { groups: RuleGroup[] }) {
   const [msg, setMsg] = useState<string | null>(null)
   const [edit, setEdit] = useState<RuleConfigRow | null>(null)
   const [draft, setDraft] = useState("")
+  const dialog = useAdminDialog()
 
   const openEdit = (r: RuleConfigRow) => {
     setMsg(null)
@@ -84,7 +86,7 @@ export function RulesEditorClient({ groups }: { groups: RuleGroup[] }) {
     setDraft(valueToEditString(r.rule_value))
   }
 
-  const save = () => {
+  const save = async () => {
     if (!edit) return
     setMsg(null)
     let neu: unknown
@@ -97,7 +99,16 @@ export function RulesEditorClient({ groups }: { groups: RuleGroup[] }) {
     const old = parseLocal(edit.rule_value)
     if (typeof old === "number" && typeof neu === "number" && old > 0) {
       const ratio = neu >= old ? neu / old : old / neu
-      if (ratio >= 10 && !window.confirm("This change is ≥10× the current value. Save anyway?")) return
+      if (
+        ratio >= 10 &&
+        !(await dialog.confirm({
+          title: "Save a 10× change?",
+          message: "This new value is at least 10 times the current one. Check it isn't a typo.",
+          confirmLabel: "Save anyway",
+          tone: "danger",
+        }))
+      )
+        return
     }
 
     start(async () => {

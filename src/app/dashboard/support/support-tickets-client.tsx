@@ -6,6 +6,7 @@ import { useState } from "react"
 import { ChevronDown, LifeBuoy, Loader2, Paperclip } from "lucide-react"
 
 import { cn } from "@/lib/utils"
+import { DASHBOARD_PAGE } from "@/components/dashboard/page-width"
 
 type Attachment = { path: string; name: string; type: string; size: number; url: string | null }
 
@@ -204,7 +205,7 @@ function TicketCard({ ticket, defaultOpen }: { ticket: TicketView; defaultOpen: 
 
 export function SupportTicketsClient({ tickets }: { tickets: TicketView[] }) {
   return (
-    <div className="mx-auto max-w-3xl space-y-5 px-4 py-6 md:px-0">
+    <div className={`${DASHBOARD_PAGE.narrow} space-y-5`}>
       <header className="flex flex-wrap items-end justify-between gap-3">
         <div>
           <h1 className="font-serif text-3xl text-[#1A1410]">Help requests</h1>

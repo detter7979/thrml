@@ -9,6 +9,7 @@ import {
   PUBLIC_PROFILES_TABLE,
 } from "@/lib/supabase/public-profiles"
 import { createClient } from "@/lib/supabase/server"
+import { DASHBOARD_PAGE } from "@/components/dashboard/page-width"
 
 type GuestOverviewPageProps = {
   userId: string
@@ -154,7 +155,7 @@ export async function GuestOverviewPage({ userId, canHost }: GuestOverviewPagePr
   const waiting = messages.filter((message) => message.unread > 0)
 
   return (
-    <div className="mx-auto w-full max-w-3xl space-y-4 px-4 py-4 md:px-8 md:py-8">
+    <div className={`${DASHBOARD_PAGE.narrow} space-y-4`}>
       <section>
         <p className="text-[13px] font-medium tracking-[0.16em] text-[#C75B3A] uppercase">Your visits</p>
         <h1 className="mt-1 font-serif text-4xl text-[#1A1410]">Welcome back</h1>

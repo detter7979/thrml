@@ -3,6 +3,8 @@
 import Link from "next/link"
 import { useState } from "react"
 
+import { useAdminDialog } from "@/components/admin/admin-dialog"
+import { MediaViewer } from "@/components/admin/media-viewer"
 import { Button } from "@/components/ui/button"
 
 export type BannedRow = { id: string; name: string; banned_at: string | null; ban_reason: string | null }
@@ -59,6 +61,7 @@ export function TrustClient({
   const [error, setError] = useState<string | null>(null)
   const [notice, setNotice] = useState<string | null>(null)
   const [showResolved, setShowResolved] = useState(false)
+  const dialog = useAdminDialog()
 
   async function call(url: string, method: string, body: unknown) {
     const response = await fetch(url, { method, headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) })
@@ -68,12 +71,24 @@ export function TrustClient({
   }
 
   async function decide(report: TrustReportRow, status: "upheld" | "dismissed" | "open") {
-    const note = window.prompt(
+    const note = await dialog.prompt(
       status === "upheld"
-        ? `Uphold this report against ${report.subject_name}? It counts as a strike. Note (required, for the audit log):`
+        ? {
+            title: `Uphold this report against ${report.subject_name}?`,
+            message: "It counts as a strike. The host who reported it gets an email saying action was taken, without details.",
+            label: "Note for the audit log",
+            minLength: 5,
+            confirmLabel: "Uphold",
+            tone: "danger",
+          }
         : status === "dismissed"
-          ? "Dismiss this report? It won't count against anyone. Optional note:"
-          : "Reopen this report? Optional note:"
+          ? {
+              title: "Dismiss this report?",
+              message: "It won't count against anyone. The host who reported it gets an email saying no action was taken.",
+              label: "Note for the audit log",
+              confirmLabel: "Dismiss",
+            }
+          : { title: "Reopen this report?", label: "Note for the audit log", confirmLabel: "Reopen" }
     )
     if (note === null) return
     setBusy(report.id)
@@ -90,9 +105,13 @@ export function TrustClient({
   }
 
   async function markReviewed(user: TrustUserRow) {
-    const note = window.prompt(
-      `Mark ${user.name} as reviewed with no action? They leave this list until new reports or ratings come in. Note (required):`
-    )
+    const note = await dialog.prompt({
+      title: `Mark ${user.name} as reviewed?`,
+      message: "No action is taken. They leave this list until new reports or ratings come in.",
+      label: "Note for the audit log",
+      minLength: 3,
+      confirmLabel: "Mark reviewed",
+    })
     if (note === null) return
     setBusy(user.id)
     setError(null)
@@ -108,15 +127,17 @@ export function TrustClient({
   }
 
   async function ban(user: TrustUserRow) {
-    const reason = window.prompt(
-      `Ban ${user.name}?\n\nThey'll be signed out, their listings paused and unpaid payouts held. Upcoming bookings are NOT cancelled; you'll get a list. They'll be emailed how to appeal.\n\nReason (kept in the audit log):`,
-      user.reasons.join("; ")
-    )
+    const reason = await dialog.prompt({
+      title: `Ban ${user.name}?`,
+      message:
+        "They'll be signed out, their listings paused and unpaid payouts held. Upcoming bookings are not cancelled; you'll get a list. They'll be emailed how to appeal.",
+      label: "Reason (kept in the audit log, not shown to them)",
+      defaultValue: user.reasons.join("; "),
+      minLength: 10,
+      confirmLabel: "Ban",
+      tone: "danger",
+    })
     if (reason === null) return
-    if (reason.trim().length < 10) {
-      setError("Add a reason of at least 10 characters.")
-      return
-    }
     setBusy(user.id)
     setError(null)
     try {
@@ -138,10 +159,12 @@ export function TrustClient({
   }
 
   async function unban(user: { id: string; name: string }) {
-    const note = window.prompt(
-      `Unban ${user.name}?\n\nListings paused by the ban go live again and held payouts are released.\n\nOptional note for the audit log:`,
-      ""
-    )
+    const note = await dialog.prompt({
+      title: `Unban ${user.name}?`,
+      message: "Listings paused by the ban go live again and held payouts are released. They're emailed that their account is restored.",
+      label: "Note for the audit log",
+      confirmLabel: "Unban",
+    })
     if (note === null) return
     setBusy(user.id)
     setError(null)
@@ -317,12 +340,8 @@ export function TrustClient({
               {report.facts.length ? <p className="mt-2 text-sm text-[#2A2118]">{report.facts.join(" · ")}</p> : null}
               <p className="mt-2 whitespace-pre-wrap text-sm text-[#2A2118]">{report.details}</p>
               {report.photos.length ? (
-                <div className="mt-2 flex flex-wrap gap-2">
-                  {report.photos.map((url, i) => (
-                    <a key={url} href={url} target="_blank" rel="noreferrer" className="text-xs underline">
-                      Photo {i + 1}
-                    </a>
-                  ))}
+                <div className="mt-2">
+                  <MediaViewer items={report.photos.map((url, i) => ({ url, name: `Photo ${i + 1}` }))} label="Photo" />
                 </div>
               ) : null}
               {report.admin_note ? <p className="mt-2 text-xs text-[#7A6A5D]">Note: {report.admin_note}</p> : null}

@@ -2,7 +2,9 @@
 
 import { useCallback, useEffect, useState } from "react"
 
-type Attachment = { path: string; name: string; url: string | null }
+import { MediaViewer } from "@/components/admin/media-viewer"
+
+type Attachment = { path: string; name: string; type?: string; url: string | null }
 type ThreadMessage = {
   id: string
   author: "user" | "thrml"
@@ -28,17 +30,9 @@ function when(iso: string) {
 function Links({ items }: { items: Attachment[] }) {
   if (!items.length) return null
   return (
-    <ul className="mt-1 flex flex-wrap gap-2">
-      {items.map((a) =>
-        a.url ? (
-          <li key={a.path}>
-            <a href={a.url} target="_blank" rel="noreferrer" className="text-xs text-[#9A4A33] underline">
-              {a.name}
-            </a>
-          </li>
-        ) : null
-      )}
-    </ul>
+    <div className="mt-1">
+      <MediaViewer items={items.map((a) => ({ url: a.url, name: a.name, type: a.type }))} label="Attachment" />
+    </div>
   )
 }
 

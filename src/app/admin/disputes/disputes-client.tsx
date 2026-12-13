@@ -3,6 +3,7 @@
 import { format } from "date-fns"
 import { useRouter } from "next/navigation"
 import { Fragment, useCallback, useEffect, useMemo, useState } from "react"
+import { useAdminDialog } from "@/components/admin/admin-dialog"
 import { AdminSelect } from "@/components/admin/admin-select"
 import { TicketThreadPanel } from "./ticket-thread-panel"
 
@@ -117,6 +118,7 @@ type Props = {
 export function DisputesDashboardClient({ initialTickets, stats, policy: initialPolicy }: Props) {
   const router = useRouter()
   const [policy, setPolicy] = useState(initialPolicy)
+  const dialog = useAdminDialog()
   const [policyDraft, setPolicyDraft] = useState(str(initialPolicy?.content))
   const [policyEditing, setPolicyEditing] = useState(false)
   const [policySaving, setPolicySaving] = useState(false)
@@ -137,7 +139,7 @@ export function DisputesDashboardClient({ initialTickets, stats, policy: initial
         setAgentEnabled(next)
       } else {
         const d = (await res.json().catch(() => ({}))) as { error?: string }
-        alert(d.error ?? "Toggle failed")
+        void dialog.notify({ title: "Couldn't change the agent", message: d.error ?? "Toggle failed" })
       }
     } finally {
       setAgentToggling(false)
@@ -245,7 +247,7 @@ export function DisputesDashboardClient({ initialTickets, stats, policy: initial
       })
       const data = (await res.json().catch(() => ({}))) as { error?: string }
       if (!res.ok) {
-        alert(data.error ?? "Action failed")
+        void dialog.notify({ title: "That didn't go through", message: data.error ?? "Action failed" })
         return
       }
       setOverrideForId(null)
@@ -478,10 +480,14 @@ export function DisputesDashboardClient({ initialTickets, stats, policy: initial
                       type="button"
                       className="rounded-lg border border-[#DCCDBA] px-4 py-2 text-sm text-[#7A2E2E] disabled:opacity-50"
                       disabled={actionLoadingId === str(t.id)}
-                      onClick={() => {
-                        if (confirm("Close this ticket with no resolution actions?")) {
-                          void postResolve(str(t.id), { action: "reject", note: overrideNote || undefined })
-                        }
+                      onClick={async () => {
+                        const ok = await dialog.confirm({
+                          title: "Reject and close this ticket?",
+                          message: "No refund or other action is taken. The ticket is closed, and a held safety refund is cancelled.",
+                          confirmLabel: "Reject and close",
+                          tone: "danger",
+                        })
+                        if (ok) void postResolve(str(t.id), { action: "reject", note: overrideNote || undefined })
                       }}
                     >
                       Reject / close

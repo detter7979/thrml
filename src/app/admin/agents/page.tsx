@@ -21,6 +21,7 @@ import {
   targetFormatsForBrief,
 } from "@/lib/agent/static-brief-plan"
 import { briefUsesSvgTemplate } from "@/lib/agent/svg-template-shared"
+import { useAdminDialog } from "@/components/admin/admin-dialog"
 import { BriefIntakePanel } from "@/components/admin/creative/brief-intake-panel"
 import { CreativePipelinePurgePanel } from "@/components/admin/creative/creative-pipeline-purge-panel"
 import { SocialPostsPanel } from "@/components/admin/creative/social-posts-panel"
@@ -272,6 +273,7 @@ function isAgentTabKey(v: string | null): v is AgentTabKey {
 }
 
 export default function AgentsDashboard() {
+  const dialog = useAdminDialog()
   const [runs, setRuns] = useState<AgentRun[]>([])
   const [alerts, setAlerts] = useState<OpsAlert[]>([])
   const [finance, setFinance] = useState<FinanceSnap[]>([])
@@ -459,9 +461,12 @@ export default function AgentsDashboard() {
       label ??
       (brief.video_config?.conceptSlug ?? brief.campaign_short_name ?? brief.hook ?? "this brief")
     if (
-      !window.confirm(
-        `Delete "${name}"?\n\nThis removes the brief, render jobs, and generated assets. Uploaded base MP4s in GCS are kept.`,
-      )
+      !(await dialog.confirm({
+        title: `Delete "${name}"?`,
+        message: "This removes the brief, render jobs and generated assets. Uploaded base MP4s in GCS are kept.",
+        confirmLabel: "Delete",
+        tone: "danger",
+      }))
     ) {
       return
     }
@@ -483,9 +488,12 @@ export default function AgentsDashboard() {
   const deleteAssets = async (assets: CreativeAsset[]) => {
     if (assets.length === 0) return
     if (
-      !window.confirm(
-        `Delete ${assets.length} creative${assets.length === 1 ? "" : "s"}?\n\nThis removes the image${assets.length === 1 ? "" : "s"} from the pipeline and the bucket. The brief and its source photo are kept. This can't be undone from here.`,
-      )
+      !(await dialog.confirm({
+        title: `Delete ${assets.length} creative${assets.length === 1 ? "" : "s"}?`,
+        message: `This removes the image${assets.length === 1 ? "" : "s"} from the pipeline and the bucket. The brief and its source photo are kept. This can't be undone from here.`,
+        confirmLabel: "Delete",
+        tone: "danger",
+      }))
     ) {
       return
     }
@@ -506,9 +514,12 @@ export default function AgentsDashboard() {
     const videoBriefs = pipeline?.approvedVideoBriefs ?? []
     if (videoBriefs.length === 0) return
     if (
-      !window.confirm(
-        `Delete all ${videoBriefs.length} approved video briefs?\n\nThis removes each brief and its generated assets. Uploaded base MP4s in GCS are kept.`,
-      )
+      !(await dialog.confirm({
+        title: `Delete all ${videoBriefs.length} approved video briefs?`,
+        message: "This removes each brief and its generated assets. Uploaded base MP4s in GCS are kept.",
+        confirmLabel: "Delete all",
+        tone: "danger",
+      }))
     ) {
       return
     }

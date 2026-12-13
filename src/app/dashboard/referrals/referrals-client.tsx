@@ -7,6 +7,7 @@ import { ReferralsPageSkeleton } from "@/components/dashboard/dashboard-loading-
 import { Button } from "@/components/ui/button"
 import { Card, CardContent } from "@/components/ui/card"
 import { shareNatively } from "@/lib/native/capacitor"
+import { DASHBOARD_PAGE } from "@/components/dashboard/page-width"
 
 type EarningRow = {
   id: string
@@ -95,7 +96,7 @@ export function ReferralsClient() {
 
   if (data?.error) {
     return (
-      <div className="px-4 py-12 md:px-8">
+      <div className={DASHBOARD_PAGE.narrow}>
         <p className="text-sm text-destructive">{data.error}</p>
         <Button className="mt-4" variant="outline" onClick={() => void load()}>
           Retry
@@ -109,7 +110,7 @@ export function ReferralsClient() {
   const earnings = data?.earnings ?? []
 
   return (
-    <div className="mx-auto max-w-3xl space-y-8 px-4 py-10 md:px-8">
+    <div className={`${DASHBOARD_PAGE.narrow} space-y-8`}>
       <div className="flex items-start gap-3">
         <div className="rounded-2xl bg-[#FFF0E9] p-3 text-[#C75B3A]">
           <Gift className="size-7" />

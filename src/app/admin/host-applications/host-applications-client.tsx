@@ -3,6 +3,7 @@
 import { useRouter } from "next/navigation"
 import { useMemo, useState } from "react"
 
+import { useAdminDialog } from "@/components/admin/admin-dialog"
 import { Button } from "@/components/ui/button"
 import {
   AVAILABILITY_LABEL,
@@ -75,13 +76,18 @@ export function HostApplicationsClient({
     return statusFilter === "all" || tab === "future" ? base : base.filter((r) => r.status === statusFilter)
   }, [tab, statusFilter, owners, future])
 
+  const dialog = useAdminDialog()
+
   async function update(id: string, body: { status?: ApplicationStatus; admin_note?: string }) {
     if (body.status === "founding") {
       const row = rows.find((r) => r.id === id)
       if (row && row.status !== "founding") {
-        const ok = window.confirm(
-          `Accept ${row.full_name ?? row.email} as a founding host? They'll get a "You're in" email with steps to list their sauna, and their account switches to the host dashboard.`
-        )
+        const ok = await dialog.confirm({
+          title: `Accept ${row.full_name ?? row.email} as a founding host?`,
+          message:
+            "They'll get a \"You're in\" email with steps to list their sauna, and their account switches to the host dashboard.",
+          confirmLabel: "Accept as founding",
+        })
         if (!ok) return
       }
     }

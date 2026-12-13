@@ -19,3 +19,42 @@ export function missingAccessDetails(listing: {
     ? "Add the lockbox code under Access before this listing can be live."
     : "Add the door code under Access before this listing can be live."
 }
+
+/**
+ * The new-listing form asks "How do guests access the space?" (access_method). The rest of the
+ * app (access emails, the edit page, approval) reads access_type. These keep the two in step.
+ */
+export type ListingAccessMethod = "host_greets_in_person" | "lockbox_keypad" | "smart_lock" | "door_open_no_lock" | "other"
+export type ListingAccessType = "code" | "lockbox" | "host_onsite" | "other"
+
+export function accessTypeForMethod(method: string | null | undefined): ListingAccessType {
+  switch (method) {
+    case "smart_lock":
+      return "code"
+    case "lockbox_keypad":
+      return "lockbox"
+    case "host_greets_in_person":
+      return "host_onsite"
+    default:
+      return "other"
+  }
+}
+
+export function accessMethodForType(type: string | null | undefined): ListingAccessMethod {
+  switch (type) {
+    case "code":
+    case "smart_lock":
+      return "smart_lock"
+    case "lockbox":
+      return "lockbox_keypad"
+    case "host_onsite":
+      return "host_greets_in_person"
+    default:
+      return "other"
+  }
+}
+
+/** Methods where guests need a code the host must give us. */
+export function methodNeedsCode(method: string | null | undefined): boolean {
+  return method === "smart_lock" || method === "lockbox_keypad"
+}

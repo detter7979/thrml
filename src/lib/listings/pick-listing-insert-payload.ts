@@ -49,6 +49,7 @@ export const LISTING_INSERT_COLUMN_KEYS = new Set([
   "cancellation_policy",
   "house_rules",
   "access_type",
+  "access_code_template",
   "access_instructions",
   "check_in_instructions",
   "onsite_contact_name",

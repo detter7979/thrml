@@ -3,7 +3,7 @@ import { NextRequest, NextResponse } from "next/server"
 
 import { assertPublishableListingCopy } from "@/lib/listings/host-claim-policy"
 import { sanitizeText } from "@/lib/sanitize"
-import { missingAccessDetails } from "@/lib/access/access-readiness"
+import { accessMethodForType, missingAccessDetails } from "@/lib/access/access-readiness"
 import { createAdminClient } from "@/lib/supabase/admin"
 import { createClient } from "@/lib/supabase/server"
 
@@ -167,23 +167,30 @@ export async function PATCH(
     }
   }
 
-  // A live listing can't end up with code entry and no code: guests would get no way in.
+  // Door codes. access_code_template has no SELECT grant for signed-in sessions (it's private),
+  // so read the current values with the admin client, scoped to this host's listing.
+  let accessWarning: string | null = null
   if ("access_type" in updatePayload || "access_code_template" in updatePayload) {
-    const { data: currentAccess } = await supabase
+    const { data: currentAccess } = await createAdminClient()
       .from("listings")
       .select("is_active, access_type, access_code_template")
       .eq("id", id)
       .eq("host_id", user.id)
       .maybeSingle()
-    if (currentAccess?.is_active) {
-      const missing = missingAccessDetails({
-        access_type: "access_type" in updatePayload ? updatePayload.access_type : currentAccess.access_type,
-        access_code_template:
-          "access_code_template" in updatePayload
-            ? updatePayload.access_code_template
-            : currentAccess.access_code_template,
-      })
-      if (missing) return NextResponse.json({ error: missing }, { status: 400 })
+    const nextType = "access_type" in updatePayload ? updatePayload.access_type : currentAccess?.access_type
+    const nextCode =
+      "access_code_template" in updatePayload ? updatePayload.access_code_template : currentAccess?.access_code_template
+    const missing = missingAccessDetails({ access_type: nextType, access_code_template: nextCode })
+    if (missing && currentAccess?.is_active) {
+      // Clearing the code on a live code-entry listing would leave every guest without a way in.
+      if ("access_code_template" in updatePayload) return NextResponse.json({ error: missing }, { status: 400 })
+      // Switching to code entry before the code is saved is allowed (the editor saves the type
+      // first), but the host is told the code is still needed.
+      accessWarning = missing
+    }
+    // Keep the new-listing form's field in step with the editor's.
+    if ("access_type" in updatePayload && typeof updatePayload.access_type === "string" && !("access_method" in updatePayload)) {
+      updatePayload.access_method = accessMethodForType(updatePayload.access_type)
     }
   }
 
@@ -234,7 +241,7 @@ export async function PATCH(
         .eq("id", id)
         .eq("host_id", user.id)
         .maybeSingle()
-      return NextResponse.json({ listing: updated ?? data })
+      return NextResponse.json({ listing: updated ?? data, ...(accessWarning ? { warning: accessWarning } : {}) })
     }
 
     const message = error.message ?? ""

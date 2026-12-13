@@ -14,6 +14,7 @@ export const LISTING_PRIVATE_COLUMNS = [
   "exact_lat",
   "exact_lng",
   "access_instructions",
+  "access_code_template",
   "check_in_instructions",
   "access_method",
   "door_operation",

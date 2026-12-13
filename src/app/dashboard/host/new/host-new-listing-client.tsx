@@ -18,6 +18,7 @@ import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Checkbox } from "@/components/ui/checkbox"
 import { Input } from "@/components/ui/input"
+import { accessTypeForMethod, methodNeedsCode } from "@/lib/access/access-readiness"
 import { Label } from "@/components/ui/label"
 import {
   Select,
@@ -148,6 +149,7 @@ const listingFormSchema = z
     accessMethod: z.enum(accessMethods as [AccessMethod, ...AccessMethod[]], {
       message: "Select how guests access the space.",
     }),
+    accessCode: z.string().trim().max(20, "Keep the code to 20 characters or fewer.").optional(),
     hostAvailability: z.enum(hostAvailabilities as [HostAvailability, ...HostAvailability[]], {
       message: "Select your availability during the session.",
     }),
@@ -176,6 +178,13 @@ const listingFormSchema = z
     cancellationPolicy: z.enum(cancellationPolicies),
   })
   .superRefine((value, ctx) => {
+    if (methodNeedsCode(value.accessMethod) && !value.accessCode?.trim()) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        message: "Add the door code. We send it to guests automatically before their session.",
+        path: ["accessCode"],
+      })
+    }
     const enabledDays = value.availability.filter((day) => day.enabled).length
     if (enabledDays === 0) {
       ctx.addIssue({
@@ -346,6 +355,7 @@ const STEP_FIELDS: Record<number, Path<ListingFormInput>[]> = {
     "description",
     "doorOperation",
     "accessMethod",
+    "accessCode",
     "hostAvailability",
     "emergencyContact",
     "controlsInReach",
@@ -1054,6 +1064,10 @@ export function HostNewListingClient({
       description: sanitizedDescription,
       door_operation: values.doorOperation,
       access_method: values.accessMethod,
+      access_type: accessTypeForMethod(values.accessMethod),
+      ...(methodNeedsCode(values.accessMethod) && values.accessCode?.trim()
+        ? { access_code_template: values.accessCode.trim().slice(0, 20) }
+        : {}),
       host_availability: values.hostAvailability,
       emergency_contact: values.emergencyContact?.trim() || null,
       controls_in_reach: values.controlsInReach,
@@ -1503,6 +1517,26 @@ export function HostNewListingClient({
                         We&apos;ll share detailed entry instructions with guests after booking.
                       </p>
                     </div>
+
+                    {methodNeedsCode(watch("accessMethod")) ? (
+                      <div className="space-y-2">
+                        <Label htmlFor="accessCode">Door code</Label>
+                        <Input
+                          id="accessCode"
+                          autoComplete="off"
+                          maxLength={20}
+                          placeholder="e.g. 4821"
+                          {...register("accessCode")}
+                        />
+                        {errors.accessCode ? (
+                          <p className="text-sm text-destructive">{errors.accessCode.message}</p>
+                        ) : null}
+                        <p className="text-xs text-muted-foreground">
+                          Required. Only guests with a confirmed booking get it, sent automatically before their
+                          session. You can change it any time.
+                        </p>
+                      </div>
+                    ) : null}
 
                     <div className="space-y-2">
                       <Label>Are you available during the session?</Label>

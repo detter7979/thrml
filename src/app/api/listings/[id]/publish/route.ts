@@ -24,33 +24,16 @@ export async function POST(
 
   const body = (await req.json().catch(() => ({}))) as { deactivateOriginal?: boolean }
 
-  const selectCandidates = [
-    "id, host_id, parent_listing_id, title, description, access_type, access_code, access_code_template",
-    "id, host_id, parent_listing_id, title, description, access_type, access_code_template",
-    "id, host_id, parent_listing_id, title, description, access_type, access_code",
-    "id, host_id, parent_listing_id, title, description, access_type",
-    "id, host_id, parent_listing_id, access_type, access_code, access_code_template",
-    "id, host_id, parent_listing_id, access_type, access_code_template",
-    "id, host_id, parent_listing_id, access_type, access_code",
-    "id, host_id, parent_listing_id, access_type",
-  ] as const
-  let listing: Record<string, unknown> | null = null
-  let error: { message?: string } | null = null
-  for (const select of selectCandidates) {
-    const attempt = await supabase
-      .from("listings")
-      .select(select)
-      .eq("id", id)
-      .eq("host_id", user.id)
-      .maybeSingle()
-    if (!attempt.error) {
-      listing = attempt.data as Record<string, unknown> | null
-      error = null
-      break
-    }
-    error = attempt.error
-    if (!attempt.error.message.toLowerCase().includes("column")) break
-  }
+  // Admin client, scoped to this host's listing: access_code_template is private (no SELECT
+  // grant for signed-in sessions), so a session read would fail and hide a saved code.
+  const { data: listingRow, error: readError } = await createAdminClient()
+    .from("listings")
+    .select("id, host_id, parent_listing_id, title, description, access_type, access_code_template")
+    .eq("id", id)
+    .eq("host_id", user.id)
+    .maybeSingle()
+  const listing = (listingRow as Record<string, unknown> | null) ?? null
+  const error = readError ? { message: readError.message } : null
 
   if (error || !listing) {
     return NextResponse.json({ error: "Listing not found" }, { status: 404 })

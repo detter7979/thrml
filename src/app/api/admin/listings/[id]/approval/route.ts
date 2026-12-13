@@ -31,7 +31,7 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
 
   const { data: listing, error: readError } = await admin
     .from("listings")
-    .select("id, host_id, title, is_deleted, access_type, access_code_template")
+    .select("id, host_id, title, is_deleted, access_type, access_code_template, access_code_type")
     .eq("id", id)
     .maybeSingle()
   if (readError || !listing || listing.is_deleted) {

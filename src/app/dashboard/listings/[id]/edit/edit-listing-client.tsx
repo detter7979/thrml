@@ -320,7 +320,7 @@ export function EditListingClient({
     const response = await fetch(`/api/listings/${listing.id}`, {
       method: "PATCH",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ access_code_template: nextValue, access_code: nextValue }),
+      body: JSON.stringify({ access_code_template: nextValue }),
     })
     const payload = (await response.json()) as { error?: string }
     if (!response.ok) {
@@ -882,7 +882,7 @@ export function EditListingClient({
                 {accessCodeSaveState === "saving" ? "Saving..." : "Save"}
               </Button>
             </div>
-            {!savedAccessCodeTemplate ? (
+            {!savedAccessCodeTemplate && form.accessCodeType !== "dynamic" ? (
               <p className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-800">
                 Required. Without a saved code, guests get no way in. Add it and tap Save.
               </p>

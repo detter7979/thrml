@@ -142,20 +142,33 @@ export async function PATCH(
   // Door codes. access_code_template has no SELECT grant for signed-in sessions (it's private),
   // so read the current values with the admin client, scoped to this host's listing.
   let accessWarning: string | null = null
-  if ("access_type" in updatePayload || "access_code_template" in updatePayload) {
+  // access_code isn't a listings column (codes live in access_code_template); older clients send it.
+  delete updatePayload.access_code
+  if ("access_code_type" in updatePayload && !["static", "dynamic"].includes(String(updatePayload.access_code_type))) {
+    delete updatePayload.access_code_type
+  }
+  if ("access_type" in updatePayload || "access_code_template" in updatePayload || "access_code_type" in updatePayload) {
     const { data: currentAccess } = await createAdminClient()
       .from("listings")
-      .select("is_active, access_type, access_code_template")
+      .select("is_active, access_type, access_code_template, access_code_type")
       .eq("id", id)
       .eq("host_id", user.id)
       .maybeSingle()
     const nextType = "access_type" in updatePayload ? updatePayload.access_type : currentAccess?.access_type
     const nextCode =
       "access_code_template" in updatePayload ? updatePayload.access_code_template : currentAccess?.access_code_template
-    const missing = missingAccessDetails({ access_type: nextType, access_code_template: nextCode })
+    const nextCodeType = "access_code_type" in updatePayload ? updatePayload.access_code_type : currentAccess?.access_code_type
+    const missing = missingAccessDetails({
+      access_type: nextType,
+      access_code_template: nextCode,
+      access_code_type: nextCodeType,
+    })
     if (missing && currentAccess?.is_active) {
-      // Clearing the code on a live code-entry listing would leave every guest without a way in.
-      if ("access_code_template" in updatePayload) return NextResponse.json({ error: missing }, { status: 400 })
+      // Clearing the code (or going back to one standing code without one) on a live code-entry
+      // listing would leave every guest without a way in.
+      if ("access_code_template" in updatePayload || "access_code_type" in updatePayload) {
+        return NextResponse.json({ error: missing }, { status: 400 })
+      }
       // Switching to code entry before the code is saved is allowed (the editor saves the type
       // first), but the host is told the code is still needed.
       accessWarning = missing
@@ -198,6 +211,11 @@ export async function PATCH(
   }
 
   for (let attempt = 0; attempt < 8; attempt += 1) {
+    // Nothing left to write (for example every field was unknown and dropped): report success
+    // instead of PostgREST's "Cannot coerce the result to a single JSON object".
+    if (Object.keys(updatePayload).length === 0) {
+      return NextResponse.json({ listing: { id }, ...(accessWarning ? { warning: accessWarning } : {}) })
+    }
     const { data, error } = await supabase
       .from("listings")
       .update(updatePayload)

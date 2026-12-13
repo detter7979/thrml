@@ -114,7 +114,7 @@ export function TemplateEditor() {
   }
 
   return (
-    <div className={`${DASHBOARD_PAGE.narrow} space-y-4`}>
+    <div className={`${DASHBOARD_PAGE.wide} space-y-4`}>
       <header>
         <h1 className="font-serif text-4xl text-[#1A1410]">Host Message Templates</h1>
         <p className="mt-1 text-sm text-[#7A6A5D]">

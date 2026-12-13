@@ -5,6 +5,8 @@ import { useState } from "react"
 
 import { Button } from "@/components/ui/button"
 
+export type BannedRow = { id: string; name: string; banned_at: string | null; ban_reason: string | null }
+
 export type TrustUserRow = {
   id: string
   name: string
@@ -41,8 +43,17 @@ function formatDate(value: string | null) {
   return Number.isNaN(d.getTime()) ? "—" : d.toLocaleDateString()
 }
 
-export function TrustClient({ initialUsers, initialReports }: { initialUsers: TrustUserRow[]; initialReports: TrustReportRow[] }) {
+export function TrustClient({
+  initialUsers,
+  initialReports,
+  initialBanned,
+}: {
+  initialUsers: TrustUserRow[]
+  initialReports: TrustReportRow[]
+  initialBanned: BannedRow[]
+}) {
   const [users, setUsers] = useState(initialUsers)
+  const [banned, setBanned] = useState(initialBanned)
   const [reports, setReports] = useState(initialReports)
   const [busy, setBusy] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
@@ -112,11 +123,35 @@ export function TrustClient({ initialUsers, initialReports }: { initialUsers: Tr
       const payload = await call(`/api/admin/users/${user.id}/toggle-ban`, "PATCH", { reason: reason.trim() })
       const upcoming = (payload.upcomingBookings as Array<{ id: string; session_date: string | null }> | undefined) ?? []
       setUsers((rows) => rows.map((u) => (u.id === user.id ? { ...u, is_banned: true } : u)))
+      setBanned((rows) => [
+        { id: user.id, name: user.name, banned_at: new Date().toISOString(), ban_reason: reason.trim() },
+        ...rows.filter((b) => b.id !== user.id),
+      ])
       setNotice(
         `${user.name} banned. ${upcoming.length ? `${upcoming.length} upcoming booking(s) need a decision: ${upcoming.map((b) => `${b.id.slice(0, 8)} (${b.session_date ?? "?"})`).join(", ")}.` : "No upcoming bookings."}`
       )
     } catch (err) {
       setError(err instanceof Error ? err.message : "Couldn't ban")
+    } finally {
+      setBusy(null)
+    }
+  }
+
+  async function unban(user: { id: string; name: string }) {
+    const note = window.prompt(
+      `Unban ${user.name}?\n\nListings paused by the ban go live again and held payouts are released.\n\nOptional note for the audit log:`,
+      ""
+    )
+    if (note === null) return
+    setBusy(user.id)
+    setError(null)
+    try {
+      await call(`/api/admin/users/${user.id}/toggle-ban`, "PATCH", { reason: note.trim() })
+      setUsers((rows) => rows.map((u) => (u.id === user.id ? { ...u, is_banned: false } : u)))
+      setBanned((rows) => rows.filter((b) => b.id !== user.id))
+      setNotice(`${user.name} unbanned. Listings paused by the ban are live again and held payouts released.`)
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Couldn't unban")
     } finally {
       setBusy(null)
     }
@@ -190,7 +225,52 @@ export function TrustClient({ initialUsers, initialReports }: { initialUsers: Tr
                         Ban
                       </Button>
                     </>
-                  ) : null}
+                  ) : (
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      className={outline}
+                      disabled={busy === user.id}
+                      onClick={() => void unban(user)}
+                    >
+                      Unban
+                    </Button>
+                  )}
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
+      </section>
+
+      <section className="space-y-3">
+        <h2 className="text-lg font-medium text-[#2A2118]">Banned accounts ({banned.length})</h2>
+        {banned.length === 0 ? (
+          <p className="text-sm text-[#7A6A5D]">Nobody is banned.</p>
+        ) : (
+          <div className="divide-y divide-[#EFE5D8] rounded-xl border border-[#E4D8C8] bg-white">
+            {banned.map((b) => (
+              <div key={b.id} className="flex flex-wrap items-start justify-between gap-3 px-4 py-3">
+                <div className="min-w-0">
+                  <p className="font-medium text-[#2A2118]">{b.name}</p>
+                  <p className="text-xs text-[#7A6A5D]">
+                    {b.banned_at ? `Banned ${formatDate(b.banned_at)}` : "Banned"}
+                    {b.ban_reason ? ` · ${b.ban_reason}` : ""}
+                  </p>
+                </div>
+                <div className="flex gap-2">
+                  <Button asChild size="sm" variant="outline" className={outline}>
+                    <Link href={`/admin/bookings?userId=${b.id}`}>Bookings</Link>
+                  </Button>
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    className={outline}
+                    disabled={busy === b.id}
+                    onClick={() => void unban(b)}
+                  >
+                    Unban
+                  </Button>
                 </div>
               </div>
             ))}

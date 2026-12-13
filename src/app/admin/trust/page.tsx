@@ -2,14 +2,14 @@ import { requireAdmin } from "@/lib/admin-guard"
 import { loadTrustUsers } from "@/lib/trust/load-signals"
 import { REPORT_KIND_LABELS, type ReportKind } from "@/lib/trust/risk"
 
-import { TrustClient, type TrustReportRow, type TrustUserRow } from "./trust-client"
+import { TrustClient, type BannedRow, type TrustReportRow, type TrustUserRow } from "./trust-client"
 
 export const dynamic = "force-dynamic"
 
 export default async function AdminTrustPage() {
   const { admin } = await requireAdmin()
 
-  const [users, reportsRes] = await Promise.all([
+  const [users, reportsRes, bannedRes] = await Promise.all([
     loadTrustUsers(admin),
     admin
       .from("booking_reports")
@@ -18,7 +18,19 @@ export default async function AdminTrustPage() {
       )
       .order("created_at", { ascending: false })
       .limit(200),
+    admin
+      .from("profiles")
+      .select("id, full_name, banned_at, ban_reason")
+      .eq("is_banned", true)
+      .order("banned_at", { ascending: false })
+      .limit(200),
   ])
+  const bannedRows: BannedRow[] = (bannedRes.data ?? []).map((p) => ({
+    id: p.id as string,
+    name: (p.full_name as string | null) ?? "Unnamed",
+    banned_at: (p.banned_at as string | null) ?? null,
+    ban_reason: (p.ban_reason as string | null) ?? null,
+  }))
 
   const reports = reportsRes.data ?? []
   const nameIds = [...new Set(reports.flatMap((r) => [r.reporter_id, r.subject_user_id]))] as string[]
@@ -73,5 +85,5 @@ export default async function AdminTrustPage() {
       last_review_note: u.trust_review_note,
     }))
 
-  return <TrustClient initialUsers={userRows} initialReports={reportRows} />
+  return <TrustClient initialUsers={userRows} initialReports={reportRows} initialBanned={bannedRows} />
 }

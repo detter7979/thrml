@@ -16,6 +16,7 @@ import { createClient } from "@/lib/supabase/server"
 import { normalizeApprovalStatus } from "@/lib/host/listing-approval"
 import { listingCardCoverUrl } from "@/lib/listings/thumbnail-url"
 import { DashboardListingsClient } from "./listings-client"
+import { DASHBOARD_PAGE } from "@/components/dashboard/page-width"
 
 function firstListingPhotoUrl(value: unknown): string | null {
   if (!Array.isArray(value)) return null
@@ -439,7 +440,7 @@ export default async function DashboardListingsPage({
   )
 
   return (
-    <div className="space-y-5 px-4 py-6 md:px-8 md:py-8">
+    <div className={`${DASHBOARD_PAGE.wide} space-y-5`}>
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div className="hidden md:block">
           <h1 className="font-serif text-3xl text-[#1A1410]">My saunas</h1>

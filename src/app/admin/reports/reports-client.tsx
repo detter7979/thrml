@@ -3,6 +3,7 @@
 import Link from "next/link"
 import { useMemo, useState } from "react"
 
+import { useAdminDialog } from "@/components/admin/admin-dialog"
 import { REPORT_REASONS } from "@/lib/moderation/reasons"
 
 export type ReportRow = {
@@ -36,6 +37,7 @@ const reasonLabel = (value: string) => REPORT_REASONS.find((r) => r.value === va
 
 export function ReportsClient({ initialRows, loadError }: { initialRows: ReportRow[]; loadError: string | null }) {
   const [rows, setRows] = useState(initialRows)
+  const dialog = useAdminDialog()
   const [filter, setFilter] = useState<"open" | "all">("open")
   const [busyId, setBusyId] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(loadError)
@@ -44,7 +46,24 @@ export function ReportsClient({ initialRows, loadError }: { initialRows: ReportR
   const openCount = rows.filter((r) => r.status === "open").length
 
   async function update(row: ReportRow, status: ReportRow["status"], action?: "hide_review" | "deactivate_listing") {
-    const note = status === "open" ? undefined : window.prompt("Note for the record (optional)") ?? undefined
+    let note: string | undefined
+    if (status !== "open") {
+      const entered = await dialog.prompt({
+        title:
+          action === "hide_review"
+            ? "Hide this review and close the report?"
+            : action === "deactivate_listing"
+              ? "Deactivate this listing and close the report?"
+              : status === "dismissed"
+                ? "Dismiss this report?"
+                : "Close this report?",
+        label: "Note for the record",
+        confirmLabel: action ? "Do it" : "Save",
+        tone: action ? "danger" : "default",
+      })
+      if (entered === null) return
+      note = entered || undefined
+    }
     setBusyId(row.id)
     setError(null)
     try {

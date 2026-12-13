@@ -12,6 +12,7 @@ import {
   PUBLIC_PROFILES_TABLE,
 } from "@/lib/supabase/public-profiles"
 import { createClient } from "@/lib/supabase/server"
+import { DASHBOARD_PAGE } from "@/components/dashboard/page-width"
 
 type HostProfile = {
   name: string
@@ -581,7 +582,7 @@ async function YourSpacesSection({ userId }: { userId: string }) {
 
 export function HostOverviewPage({ userId }: { userId: string }) {
   return (
-    <div className="mx-auto w-full max-w-3xl space-y-4 px-4 py-4 md:px-8 md:py-8">
+    <div className={`${DASHBOARD_PAGE.narrow} space-y-4`}>
       <Suspense fallback={<SectionSkeleton heightClass="h-14" />}>
         <HostHeader userId={userId} />
       </Suspense>

@@ -34,6 +34,7 @@ import { guestCompletedTabBooking } from "@/lib/booking-session"
 import { resolveInstructions } from "@/lib/constants/access-types"
 import { formatServiceType } from "@/lib/constants/service-types"
 import { showServiceTypeTags } from "@/lib/launch-config"
+import { DASHBOARD_PAGE } from "@/components/dashboard/page-width"
 
 type BookingStatus = "pending" | "pending_host" | "confirmed" | "cancelled" | "completed" | "declined" | string
 type ViewMode = "list" | "calendar"
@@ -526,7 +527,7 @@ export function DashboardBookingsClient({ userRole = "guest" }: { userRole?: "gu
 
   return (
     <div className="min-h-screen bg-[#F7F3EE] text-[#1A1410]">
-      <div className="mx-auto max-w-6xl px-4 py-8 md:px-8">
+      <div className={DASHBOARD_PAGE.wide}>
         <header className="mb-6 flex flex-col justify-between gap-4 md:flex-row md:items-end">
           <div className="hidden md:block">
             <h1 className="font-serif text-4xl">Your Rituals</h1>

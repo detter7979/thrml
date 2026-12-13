@@ -7,6 +7,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Switch } from "@/components/ui/switch"
+import { DASHBOARD_PAGE } from "@/components/dashboard/page-width"
 
 type TemplateType =
   | "booking_confirmed"
@@ -113,7 +114,7 @@ export function TemplateEditor() {
   }
 
   return (
-    <div className="space-y-4 px-4 py-6 md:px-8">
+    <div className={`${DASHBOARD_PAGE.narrow} space-y-4`}>
       <header>
         <h1 className="font-serif text-4xl text-[#1A1410]">Host Message Templates</h1>
         <p className="mt-1 text-sm text-[#7A6A5D]">

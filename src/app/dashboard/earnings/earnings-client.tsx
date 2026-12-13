@@ -6,6 +6,7 @@ import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxi
 
 import { StripeConnectBanner } from "@/components/host/StripeConnectBanner"
 import { formatServiceType, getServiceType } from "@/lib/constants/service-types"
+import { DASHBOARD_PAGE } from "@/components/dashboard/page-width"
 
 type EarningRow = {
   id: string
@@ -182,7 +183,7 @@ export function EarningsClient({
   const showGuestEmpty = guestOnly && rows.length === 0 && breakdownRows.length === 0
 
   return (
-    <div className="space-y-5 px-4 py-6 md:px-8 md:py-8">
+    <div className={`${DASHBOARD_PAGE.wide} space-y-5`}>
       <h1 className="font-serif text-3xl text-[#1A1410]">Earnings</h1>
 
       {!stripeConnected ? (

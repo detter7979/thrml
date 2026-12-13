@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation"
 import { Search } from "lucide-react"
 import { useMemo, useState } from "react"
 
+import { useAdminDialog } from "@/components/admin/admin-dialog"
 import { Button } from "@/components/ui/button"
 
 type AdminUserRow = {
@@ -39,6 +40,7 @@ export function AdminUsersClient({ initialRows }: { initialRows: AdminUserRow[] 
   const [page, setPage] = useState(1)
   const pageSize = 10
   const [messagingId, setMessagingId] = useState<string | null>(null)
+  const dialog = useAdminDialog()
 
   const filteredRows = useMemo(() => {
     const normalized = query.trim().toLowerCase()
@@ -56,21 +58,26 @@ export function AdminUsersClient({ initialRows }: { initialRows: AdminUserRow[] 
     const label = user.full_name ?? user.email ?? user.id
     let reason = ""
     if (!user.is_banned) {
-      const entered = window.prompt(
-        `Ban ${label}?\n\nThey'll be signed out, their listings paused and unpaid payouts held. Upcoming bookings are NOT cancelled; you'll get a list to handle.\n\nThey'll get an email saying how to appeal.\n\nReason (kept in the audit log, not shown to the user):`
-      )
+      const entered = await dialog.prompt({
+        title: `Ban ${label}?`,
+        message:
+          "They'll be signed out, their listings paused and unpaid payouts held. Upcoming bookings are not cancelled; you'll get a list to handle. They'll get an email saying how to appeal.",
+        label: "Reason (kept in the audit log, not shown to the user)",
+        minLength: 10,
+        confirmLabel: "Ban",
+        tone: "danger",
+      })
       if (entered === null) return
-      reason = entered.trim()
-      if (reason.length < 10) {
-        setError("Add a reason of at least 10 characters to ban a user.")
-        return
-      }
+      reason = entered
     } else {
-      const entered = window.prompt(
-        `Unban ${label}? Listings paused by the ban go live again and held payouts are released.\n\nOptional note for the audit log:`
-      )
+      const entered = await dialog.prompt({
+        title: `Unban ${label}?`,
+        message: "Listings paused by the ban go live again and held payouts are released.",
+        label: "Note for the audit log",
+        confirmLabel: "Unban",
+      })
       if (entered === null) return
-      reason = entered.trim()
+      reason = entered
     }
 
     setBusyId(user.id)

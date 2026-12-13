@@ -1,5 +1,6 @@
 import type { ReactNode } from "react"
 
+import { AdminDialogProvider } from "@/components/admin/admin-dialog"
 import { SiteFooter } from "@/components/shared/SiteFooter"
 import { requireAdmin } from "@/lib/admin-guard"
 import { AdminMobileNav } from "./admin-mobile-nav"
@@ -23,7 +24,9 @@ export default async function AdminLayout({ children }: { children: ReactNode })
       <main className="min-w-0 overflow-auto">
         <div className="mx-auto w-full max-w-[1400px]">
           {/* At least one screen tall, so the footer always starts just below the fold. */}
-          <div className="min-h-[100svh]">{children}</div>
+          <div className="min-h-[100svh]">
+            <AdminDialogProvider>{children}</AdminDialogProvider>
+          </div>
           <SiteFooter />
         </div>
       </main>

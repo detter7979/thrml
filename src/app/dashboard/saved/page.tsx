@@ -7,6 +7,7 @@ import { useEffect, useMemo, useRef, useState } from "react"
 import { SavedListingCardSkeleton } from "@/components/dashboard/dashboard-loading-skeletons"
 import { ListingCard, type ListingCardData } from "@/components/listings/ListingCard"
 import { getServiceType } from "@/lib/constants/service-types"
+import { DASHBOARD_PAGE } from "@/components/dashboard/page-width"
 
 type SavedRow = {
   listing_id: string
@@ -132,7 +133,7 @@ export default function DashboardSavedPage() {
   }
 
   return (
-    <div className="space-y-5 px-4 py-6 md:px-8 md:py-8">
+    <div className={`${DASHBOARD_PAGE.wide} space-y-5`}>
       <div className="space-y-1">
         <h1 className="hidden font-serif text-[28px] text-[#1A1410] md:block">Saved Spaces</h1>
         <p className="text-sm text-[#6D5E51]">{savedCount} spaces saved</p>

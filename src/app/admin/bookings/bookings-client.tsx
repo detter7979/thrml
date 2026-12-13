@@ -3,6 +3,7 @@
 import Link from "next/link"
 import { useMemo, useState } from "react"
 
+import { useAdminDialog } from "@/components/admin/admin-dialog"
 import { Button } from "@/components/ui/button"
 
 type AdminBookingRow = {
@@ -49,6 +50,7 @@ export function AdminBookingsClient({
   preselectedUserId: string | null
 }) {
   const [statusFilter, setStatusFilter] = useState("all")
+  const dialog = useAdminDialog()
   const [startDate, setStartDate] = useState("")
   const [endDate, setEndDate] = useState("")
   const [busyId, setBusyId] = useState<string | null>(null)
@@ -67,7 +69,13 @@ export function AdminBookingsClient({
   }, [rows, preselectedUserId, statusFilter, startDate, endDate])
 
   async function cancelBooking(id: string) {
-    const confirmed = window.confirm("Cancel booking and issue host-style cancellation refund flow?")
+    const confirmed = await dialog.confirm({
+      title: "Cancel this booking?",
+      message: "It's cancelled as if the host cancelled: the guest gets a full refund, including the service fee, and both sides are emailed.",
+      confirmLabel: "Cancel booking",
+      cancelLabel: "Keep booking",
+      tone: "danger",
+    })
     if (!confirmed) return
     setBusyId(id)
     setError(null)
@@ -91,16 +99,24 @@ export function AdminBookingsClient({
   }
 
   async function setPayoutHold(id: string, action: "hold" | "release") {
-    const note = window.prompt(
+    const note = await dialog.prompt(
       action === "hold"
-        ? "Hold this host payout? It won't be sent until you release it. Reason (for the audit log):"
-        : "Release this payout? It goes out on the next daily run if nothing else blocks it. Optional note:"
+        ? {
+            title: "Hold this host payout?",
+            message: "It won't be sent until you release it, even after the session ends.",
+            label: "Reason for the audit log",
+            minLength: 5,
+            confirmLabel: "Hold payout",
+            tone: "danger",
+          }
+        : {
+            title: "Release this payout?",
+            message: "It goes out on the next 9 AM run if nothing else is holding it, such as an open support ticket.",
+            label: "Note for the audit log",
+            confirmLabel: "Release payout",
+          }
     )
     if (note === null) return
-    if (action === "hold" && note.trim().length < 5) {
-      setError("Add a short reason to hold a payout.")
-      return
-    }
     setBusyId(id)
     setError(null)
     try {

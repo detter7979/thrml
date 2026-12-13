@@ -96,7 +96,7 @@ export function ReferralsClient() {
 
   if (data?.error) {
     return (
-      <div className={DASHBOARD_PAGE.narrow}>
+      <div className={DASHBOARD_PAGE.wide}>
         <p className="text-sm text-destructive">{data.error}</p>
         <Button className="mt-4" variant="outline" onClick={() => void load()}>
           Retry
@@ -110,7 +110,7 @@ export function ReferralsClient() {
   const earnings = data?.earnings ?? []
 
   return (
-    <div className={`${DASHBOARD_PAGE.narrow} space-y-8`}>
+    <div className={`${DASHBOARD_PAGE.wide} space-y-8`}>
       <div className="flex items-start gap-3">
         <div className="rounded-2xl bg-[#FFF0E9] p-3 text-[#C75B3A]">
           <Gift className="size-7" />

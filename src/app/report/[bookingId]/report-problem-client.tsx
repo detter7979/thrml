@@ -1,7 +1,8 @@
 "use client"
 
 import Link from "next/link"
-import { useState } from "react"
+import { useRef, useState } from "react"
+import { Camera, Loader2, X } from "lucide-react"
 
 import { REPORT_KIND_LABELS, type ReportKind } from "@/lib/trust/risk"
 import { compressImageForUpload } from "@/lib/uploads/compress-image"
@@ -48,6 +49,8 @@ export function ReportProblemClient({
   const [overstay, setOverstay] = useState("")
   const [damage, setDamage] = useState("")
   const [photos, setPhotos] = useState<File[]>([])
+  const [preparingPhotos, setPreparingPhotos] = useState(false)
+  const photoInputRef = useRef<HTMLInputElement>(null)
   const [submitting, setSubmitting] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [done, setDone] = useState(false)
@@ -211,21 +214,63 @@ export function ReportProblemClient({
         />
       </label>
 
-      <label className="block text-sm text-[#1A1410]">
-        Photos (optional, up to 5)
-        <span className="block text-xs text-[#7A6A5D]">Especially helpful for damage. JPG, PNG, WebP or HEIC, under 10 MB each.</span>
+      <div className="text-sm text-[#1A1410]">
+        <p>Photos (optional, up to 5)</p>
+        <p className="text-xs text-[#7A6A5D]">Especially helpful for damage. Only the thrml team sees them.</p>
         <input
+          ref={photoInputRef}
           type="file"
           accept="image/jpeg,image/png,image/webp,image/heic"
           multiple
+          className="sr-only"
+          tabIndex={-1}
           onChange={async (e) => {
-            // Shrink phone photos so the upload stays under Vercel's 4.5 MB request limit.
-            const picked = Array.from(e.target.files ?? []).slice(0, 5)
-            setPhotos(await Promise.all(picked.map((file) => compressImageForUpload(file))))
+            const picked = Array.from(e.target.files ?? [])
+            e.target.value = ""
+            if (picked.length === 0) return
+            setPreparingPhotos(true)
+            try {
+              // Shrink phone photos so the upload stays under Vercel's 4.5 MB request limit.
+              const shrunk = await Promise.all(picked.map((file) => compressImageForUpload(file)))
+              setPhotos((current) => [...current, ...shrunk].slice(0, 5))
+            } finally {
+              setPreparingPhotos(false)
+            }
           }}
-          className="mt-1 block text-sm"
         />
-      </label>
+        <button
+          type="button"
+          onClick={() => photoInputRef.current?.click()}
+          disabled={submitting || preparingPhotos || photos.length >= 5}
+          className="mt-2 inline-flex items-center gap-2 rounded-xl border border-[#E9DFD3] bg-[#FBF8F4] px-4 py-2.5 text-sm font-medium text-[#1A1410] transition-colors hover:border-[#C75B3A] disabled:cursor-not-allowed disabled:opacity-50"
+        >
+          {preparingPhotos ? <Loader2 className="size-4 animate-spin" /> : <Camera className="size-4" />}
+          {preparingPhotos ? "Preparing…" : photos.length ? "Add more photos" : "Add photos"}
+        </button>
+        {photos.length > 0 ? (
+          <ul className="mt-3 grid grid-cols-3 gap-2 sm:grid-cols-5">
+            {photos.map((photo, index) => (
+              <li key={`${photo.name}-${index}`} className="relative">
+                {/* eslint-disable-next-line @next/next/no-img-element -- local preview of an unsent file */}
+                <img
+                  src={URL.createObjectURL(photo)}
+                  alt={photo.name}
+                  className="aspect-square w-full rounded-lg border border-[#E9DFD3] object-cover"
+                />
+                <button
+                  type="button"
+                  onClick={() => setPhotos((current) => current.filter((_, i) => i !== index))}
+                  disabled={submitting}
+                  aria-label={`Remove ${photo.name}`}
+                  className="absolute -right-1.5 -top-1.5 rounded-full bg-[#1F1712] p-1 text-white shadow"
+                >
+                  <X className="size-3" />
+                </button>
+              </li>
+            ))}
+          </ul>
+        ) : null}
+      </div>
 
       {error ? <p className="rounded-xl bg-rose-50 px-3 py-2 text-sm text-rose-700">{error}</p> : null}
 

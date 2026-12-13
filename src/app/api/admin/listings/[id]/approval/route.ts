@@ -3,6 +3,7 @@ import { z } from "zod"
 
 import { logAdminAction } from "@/lib/admin-audit"
 import { requireAdminApi } from "@/lib/admin-guard"
+import { missingAccessDetails } from "@/lib/access/access-readiness"
 import { sendHostListingDecisionEmail } from "@/lib/emails/host-applications"
 
 const payloadSchema = z.object({
@@ -30,11 +31,25 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
 
   const { data: listing, error: readError } = await admin
     .from("listings")
-    .select("id, host_id, title, is_deleted")
+    .select("id, host_id, title, is_deleted, access_type, access_code_template")
     .eq("id", id)
     .maybeSingle()
   if (readError || !listing || listing.is_deleted) {
     return NextResponse.json({ error: "Listing not found" }, { status: 404 })
+  }
+
+  // A live code-entry listing with no code leaves every guest without a way in.
+  if (approved) {
+    const missing = missingAccessDetails(listing)
+    if (missing) {
+      return NextResponse.json(
+        {
+          error:
+            "This listing has no access code yet, so guests wouldn't get a way in. Ask the host to add it under Edit listing → Access, then approve.",
+        },
+        { status: 409 }
+      )
+    }
   }
 
   // A listing only goes live once the host has verified their ID. Approving an unverified host's

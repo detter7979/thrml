@@ -3,6 +3,7 @@ import { NextRequest, NextResponse } from "next/server"
 
 import { assertPublishableListingCopy } from "@/lib/listings/host-claim-policy"
 import { sanitizeText } from "@/lib/sanitize"
+import { missingAccessDetails } from "@/lib/access/access-readiness"
 import { createAdminClient } from "@/lib/supabase/admin"
 import { createClient } from "@/lib/supabase/server"
 
@@ -163,6 +164,26 @@ export async function PATCH(
       }
       // Unchanged values: nothing to write.
       for (const key of lockedKeys) delete updatePayload[key]
+    }
+  }
+
+  // A live listing can't end up with code entry and no code: guests would get no way in.
+  if ("access_type" in updatePayload || "access_code_template" in updatePayload) {
+    const { data: currentAccess } = await supabase
+      .from("listings")
+      .select("is_active, access_type, access_code_template")
+      .eq("id", id)
+      .eq("host_id", user.id)
+      .maybeSingle()
+    if (currentAccess?.is_active) {
+      const missing = missingAccessDetails({
+        access_type: "access_type" in updatePayload ? updatePayload.access_type : currentAccess.access_type,
+        access_code_template:
+          "access_code_template" in updatePayload
+            ? updatePayload.access_code_template
+            : currentAccess.access_code_template,
+      })
+      if (missing) return NextResponse.json({ error: missing }, { status: 400 })
     }
   }
 

@@ -882,6 +882,11 @@ export function EditListingClient({
                 {accessCodeSaveState === "saving" ? "Saving..." : "Save"}
               </Button>
             </div>
+            {!savedAccessCodeTemplate ? (
+              <p className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-800">
+                Required. Without a saved code, guests get no way in. Add it and tap Save.
+              </p>
+            ) : null}
             <p className="text-xs text-[#6A5848]">
               Automatically sent to your guest based on your send timing setting.
             </p>
@@ -891,7 +896,7 @@ export function EditListingClient({
               ) : accessCodeSaveState === "saved" ? (
                 <span className="text-emerald-700">Saved ✓</span>
               ) : accessCodeSaveState === "error" ? (
-                <span className="text-red-600">Failed to save. Try again.</span>
+                <span className="text-red-600">{accessSaveError ?? "Failed to save. Try again."}</span>
               ) : null}
             </p>
             <p className="text-xs text-[#6A5848]">

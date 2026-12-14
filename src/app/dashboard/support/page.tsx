@@ -1,6 +1,7 @@
 import { redirect } from "next/navigation"
 
 import { parseAttachments, signSupportAttachments } from "@/lib/support-attachments"
+import { syncTicketEmailReplies } from "@/lib/support-attachments/email-sync"
 import { friendlyTicketStatus } from "@/lib/support-attachments/thread"
 import { createAdminClient } from "@/lib/supabase/admin"
 import { createClient } from "@/lib/supabase/server"
@@ -25,6 +26,8 @@ export default async function DashboardSupportPage() {
     .limit(50)
 
   const ticketIds = (tickets ?? []).map((t) => t.id as string)
+  // Pull in replies sent by email (throttled; never blocks the page for long).
+  if (ticketIds.length) await withTimeout(syncTicketEmailReplies(admin), 4000)
   const { data: messages } = ticketIds.length
     ? await admin
         .from("support_ticket_messages")
@@ -61,4 +64,8 @@ export default async function DashboardSupportPage() {
   )
 
   return <SupportTicketsClient tickets={views} />
+}
+
+function withTimeout<T>(promise: Promise<T>, ms: number): Promise<T | null> {
+  return Promise.race([promise, new Promise<null>((resolve) => setTimeout(() => resolve(null), ms))])
 }

@@ -2,7 +2,9 @@ import { NextRequest, NextResponse } from "next/server"
 
 import { callAgentJson } from "@/lib/agent/claude"
 import { createAdminClient } from "@/lib/supabase/admin"
-import { addTicketMessage, stripQuotedReply, TICKET_NUMBER_PATTERN } from "@/lib/support-attachments/thread"
+import { syncTicketEmailReplies } from "@/lib/support-attachments/email-sync"
+import { TICKET_NUMBER_PATTERN } from "@/lib/support-attachments/thread"
+import { getZohoMessageText, getZohoSession, markZohoMessageRead, searchZohoMessages } from "@/lib/zoho/mail"
 
 function cronAuth(req: NextRequest) {
   return (
@@ -20,119 +22,6 @@ type ClassifiedEmail = {
   category: EmailCategory
   draft_reply: string | null
   reasoning: string
-}
-
-// ── Zoho token management ──────────────────────────────────────────────────
-
-async function refreshZohoToken(admin: ReturnType<typeof createAdminClient>): Promise<string | null> {
-  const { data: settings } = await admin
-    .from("platform_settings")
-    .select("key, value")
-    .in("key", ["zoho_refresh_token", "zoho_access_token", "zoho_token_expiry",
-                "zoho_client_id", "zoho_client_secret"])
-
-  const byKey = new Map((settings ?? []).map(s => {
-    // value column is jsonb — may be a plain string or a JSON-encoded string
-    // Strip surrounding quotes that result from double-encoding
-    const raw = s.value as string
-    const cleaned = raw.replace(/^"+|"+$/g, "").replace(/\\"/g, '"')
-    return [s.key, cleaned]
-  }))
-  const refreshToken = byKey.get("zoho_refresh_token")
-  if (!refreshToken) return null
-
-  // Return cached token if still valid (5 min buffer)
-  const expiry = byKey.get("zoho_token_expiry")
-  if (expiry && Date.now() < Number(expiry) - 300_000) {
-    return byKey.get("zoho_access_token") ?? null
-  }
-
-  // Read client credentials from env first, fall back to Supabase
-  const clientId = process.env.ZOHO_CLIENT_ID ?? byKey.get("zoho_client_id")
-  const clientSecret = process.env.ZOHO_CLIENT_SECRET ?? byKey.get("zoho_client_secret")
-  if (!clientId || !clientSecret) return null
-
-  const res = await fetch("https://accounts.zoho.com/oauth/v2/token", {
-    method: "POST",
-    headers: { "Content-Type": "application/x-www-form-urlencoded" },
-    body: new URLSearchParams({
-      refresh_token: refreshToken,
-      client_id: clientId,
-      client_secret: clientSecret,
-      grant_type: "refresh_token",
-    }),
-  })
-
-  if (!res.ok) {
-    console.error("[agent-inbox] Zoho token refresh failed", res.status)
-    return null
-  }
-
-  const data = await res.json() as { access_token?: string; expires_in?: number }
-  if (!data.access_token) return null
-
-  const newExpiry = Date.now() + (data.expires_in ?? 3600) * 1000
-  await admin.from("platform_settings").upsert([
-    { key: "zoho_access_token", value: data.access_token },
-    { key: "zoho_token_expiry", value: String(newExpiry) },
-  ], { onConflict: "key" })
-
-  return data.access_token
-}
-
-// ── Zoho API helpers ───────────────────────────────────────────────────────
-
-async function getZohoAccountId(token: string): Promise<string | null> {
-  const res = await fetch("https://mail.zoho.com/api/accounts", {
-    headers: { Authorization: `Zoho-oauthtoken ${token}` },
-  })
-  if (!res.ok) return null
-  const data = await res.json() as { data?: { accountId: string }[] }
-  return data?.data?.[0]?.accountId ?? null
-}
-
-async function fetchUnreadMessages(token: string, accountId: string): Promise<ZohoMessage[]> {
-  const res = await fetch(
-    `https://mail.zoho.com/api/accounts/${accountId}/messages/view?limit=20&status=unread&folderId=INBOX`,
-    { headers: { Authorization: `Zoho-oauthtoken ${token}` } }
-  )
-  if (!res.ok) return []
-  const data = await res.json() as { data?: ZohoMessage[] }
-  return data?.data ?? []
-}
-
-async function getMessageBody(token: string, accountId: string, messageId: string): Promise<string> {
-  const res = await fetch(
-    `https://mail.zoho.com/api/accounts/${accountId}/messages/${messageId}/content`,
-    { headers: { Authorization: `Zoho-oauthtoken ${token}` } }
-  )
-  if (!res.ok) return ""
-  const data = await res.json() as { data?: { content?: string } }
-  const html = data?.data?.content ?? ""
-  // Strip HTML tags for Claude
-  return html.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim().slice(0, 2000)
-}
-
-async function markAsRead(token: string, accountId: string, messageId: string): Promise<void> {
-  await fetch(
-    `https://mail.zoho.com/api/accounts/${accountId}/updatemessage`,
-    {
-      method: "PUT",
-      headers: {
-        Authorization: `Zoho-oauthtoken ${token}`,
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify({ messageId, isRead: true }),
-    }
-  )
-}
-
-type ZohoMessage = {
-  messageId: string
-  subject: string
-  fromAddress: string
-  sender: string
-  summary: string
 }
 
 // ── Main handler ───────────────────────────────────────────────────────────
@@ -167,58 +56,42 @@ export async function GET(req: NextRequest) {
       return NextResponse.json({ ok: true, skipped: true, reason: "Zoho not configured" })
     }
 
-    const token = await refreshZohoToken(admin)
-    if (!token) {
-      throw new Error("Could not obtain Zoho access token — check zoho_refresh_token in platform_settings")
+    const session = await getZohoSession(admin)
+    if (!session) {
+      throw new Error("Could not get a Zoho session: check zoho_refresh_token and zoho_account_id in platform_settings")
     }
 
-    // Get account ID (cached in platform_settings)
-    const { data: acctSetting } = await admin
-      .from("platform_settings").select("value").eq("key", "zoho_account_id").maybeSingle()
-    let accountId = acctSetting?.value as string | undefined
-    if (!accountId) {
-      accountId = await getZohoAccountId(token) ?? undefined
-      if (accountId) {
-        await admin.from("platform_settings").upsert({ key: "zoho_account_id", value: accountId }, { onConflict: "key" })
-      }
-    }
-    if (!accountId) throw new Error("Could not resolve Zoho account ID")
+    // Emailed replies to tickets join their threads (read or unread, deduplicated).
+    const ticketSync = await syncTicketEmailReplies(admin, { force: true })
+    results.ticket_replies = ticketSync.added
+    if (!ticketSync.ok && ticketSync.error) throw new Error(ticketSync.error)
 
-    const messages = await fetchUnreadMessages(token, accountId)
+    // Triage of other new mail (classify, draft replies, open tickets) never ran before
+    // because the old Zoho calls failed silently. It stays off until INBOX_TRIAGE_ENABLED=true.
+    // Only new mail from the last 3 days, so an old unread backlog is never bulk-classified.
+    const messages =
+      process.env.INBOX_TRIAGE_ENABLED === "true"
+        ? await searchZohoMessages(session, "newMails", { sinceMs: Date.now() - 3 * 24 * 60 * 60 * 1000, limit: 20 })
+        : []
 
     for (const msg of messages) {
       try {
         results.processed++
-        const body = await getMessageBody(token, accountId, msg.messageId)
+        const body = (await getZohoMessageText(session, msg.folderId, msg.messageId)).replace(/\s+/g, " ").slice(0, 2000)
         const fromEmail = msg.fromAddress ?? ""
         const subject = msg.subject ?? "(no subject)"
 
         // Skip internal notifications silently
         const internalDomains = ["stripe.com", "supabase.io", "resend.com", "vercel.com", "github.com", "zoho.com"]
         if (internalDomains.some(d => fromEmail.includes(d))) {
-          await markAsRead(token, accountId, msg.messageId)
+          await markZohoMessageRead(session, msg.messageId)
           continue
         }
 
-        // Replies to a ticket email ("Re: TRM-2026-00008 …") join that ticket's thread
-        // instead of being classified as a new email.
-        const ticketMatch = subject.match(TICKET_NUMBER_PATTERN)
-        if (ticketMatch) {
-          const { data: ticket } = await admin
-            .from("support_requests")
-            .select("id, status")
-            .ilike("ticket_number", ticketMatch[0])
-            .maybeSingle()
-          if (ticket?.id) {
-            const replyText = stripQuotedReply(body) || body.slice(0, 2000)
-            await addTicketMessage(admin, { ticketId: ticket.id, author: "user", channel: "email", body: replyText })
-            if (["agent_resolved", "resolved", "closed"].includes(String(ticket.status))) {
-              await admin.from("support_requests").update({ status: "pending_human" }).eq("id", ticket.id)
-            }
-            results.ticket_replies++
-            await markAsRead(token, accountId, msg.messageId)
-            continue
-          }
+        // Ticket replies were handled by syncTicketEmailReplies above.
+        if (TICKET_NUMBER_PATTERN.test(subject)) {
+          await markZohoMessageRead(session, msg.messageId)
+          continue
         }
 
         // Classify with Claude
@@ -244,7 +117,7 @@ Return JSON:
 
         // Route based on category
         if (category === "spam" || category === "internal") {
-          await markAsRead(token, accountId, msg.messageId)
+          await markZohoMessageRead(session, msg.messageId)
           results.other++
           continue
         }
@@ -296,7 +169,7 @@ Return JSON:
           })
         }
 
-        await markAsRead(token, accountId, msg.messageId)
+        await markZohoMessageRead(session, msg.messageId)
       } catch (msgErr) {
         results.errors++
         console.error("[agent-inbox] message error", msg.messageId, msgErr)

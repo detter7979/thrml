@@ -16,8 +16,10 @@ export type ZohoMessage = {
   fromAddress: string
   sender?: string
   summary?: string
-  /** Milliseconds, as a string. Zoho spells this one in lowercase. */
+  /** Milliseconds, as a string. Zoho's docs spell it both ways, so both are read. */
   receivedtime?: string
+  receivedTime?: string
+  sentDateInGMT?: string
   status?: string
 }
 
@@ -136,6 +138,15 @@ export async function getZohoSession(admin: AdminClient): Promise<ZohoSession | 
   return { token, accountId: match.accountId }
 }
 
+/** When a message was received (ms), or 0 if Zoho didn't say. */
+export function zohoMessageTime(m: ZohoMessage): number {
+  for (const value of [m.receivedtime, m.receivedTime, m.sentDateInGMT]) {
+    const n = Number(value)
+    if (Number.isFinite(n) && n > 0) return n
+  }
+  return 0
+}
+
 function zohoDate(ms: number): string {
   const d = new Date(ms)
   const month = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"][d.getUTCMonth()]
@@ -168,7 +179,11 @@ export async function searchZohoMessages(
     throw new Error(`Zoho search failed (${res.status}): ${detail.slice(0, 200)}`)
   }
   const data = (await res.json()) as { data?: ZohoMessage[] }
-  return (data?.data ?? []).filter((m) => Number(m.receivedtime ?? 0) >= opts.sinceMs)
+  // fromDate already limits the search; this only drops anything clearly older.
+  return (data?.data ?? []).filter((m) => {
+    const at = zohoMessageTime(m)
+    return at === 0 || at >= opts.sinceMs
+  })
 }
 
 /** Plain text of one message. Zoho needs the folder id for this call. */
@@ -205,7 +220,7 @@ export async function markZohoMessageRead(session: ZohoSession, messageId: strin
 }
 
 /** Admin diagnostics: tries a few search forms and reports Zoho's status for each. No mail content. */
-export async function probeZohoSearch(session: ZohoSession): Promise<Array<{ variant: string; status: number; count: number; error?: string }>> {
+export async function probeZohoSearch(session: ZohoSession): Promise<Array<{ variant: string; status: number; count: number; fields?: string[]; error?: string }>> {
   const since = zohoDate(Date.now() - 30 * 24 * 60 * 60 * 1000)
   const variants: Array<Record<string, string>> = [
     { searchKey: "subject:TRM" },
@@ -214,7 +229,7 @@ export async function probeZohoSearch(session: ZohoSession): Promise<Array<{ var
     { searchKey: "subject:TRM", receivedTime: String(Date.now() + 60_000) },
     { searchKey: "newMails" },
   ]
-  const out: Array<{ variant: string; status: number; count: number; error?: string }> = []
+  const out: Array<{ variant: string; status: number; count: number; fields?: string[]; error?: string }> = []
   for (const v of variants) {
     const params = new URLSearchParams({ ...v, start: "1", limit: "50" })
     const res = await fetch(`${ZOHO_API}/accounts/${session.accountId}/messages/search?${params}`, {
@@ -223,10 +238,13 @@ export async function probeZohoSearch(session: ZohoSession): Promise<Array<{ var
     })
     const text = await res.text().catch(() => "")
     let count = 0
+    let fields: string[] | undefined
     try {
-      count = ((JSON.parse(text) as { data?: unknown[] }).data ?? []).length
+      const rows = (JSON.parse(text) as { data?: Array<Record<string, unknown>> }).data ?? []
+      count = rows.length
+      if (rows[0]) fields = Object.keys(rows[0])
     } catch {}
-    out.push({ variant: params.toString().replace(/&start=1&limit=50$/, ""), status: res.status, count, ...(res.ok ? {} : { error: text.slice(0, 160) }) })
+    out.push({ variant: params.toString().replace(/&start=1&limit=50$/, ""), status: res.status, count, ...(fields ? { fields } : {}), ...(res.ok ? {} : { error: text.slice(0, 160) }) })
   }
   return out
 }

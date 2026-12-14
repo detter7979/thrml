@@ -19,6 +19,7 @@ import { stripe } from "@/lib/stripe"
 import { isAccessDetailsDue } from "@/lib/access/access-timing"
 import { marketDateString, sessionInstant } from "@/lib/session-time"
 import { createAdminClient } from "@/lib/supabase/admin"
+import { reportError } from "@/lib/monitoring/report-error"
 
 type BookingRow = {
   id: string
@@ -146,6 +147,7 @@ export async function GET(request: NextRequest) {
     .eq("status", "confirmed")
 
   if (bookingError) {
+    reportError(new Error(`Reminders cron: booking query failed: ${bookingError.message}`), "reminders")
     return NextResponse.json({ error: bookingError.message }, { status: 500 })
   }
 
@@ -343,6 +345,7 @@ export async function GET(request: NextRequest) {
     .not("confirmation_deadline", "is", null)
 
   if (pendingHostError) {
+    reportError(new Error(`Reminders cron: pending-host query failed: ${pendingHostError.message}`), "reminders")
     return NextResponse.json({ error: pendingHostError.message }, { status: 500 })
   }
 

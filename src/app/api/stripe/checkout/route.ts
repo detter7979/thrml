@@ -27,6 +27,7 @@ import { createClient } from "@/lib/supabase/server"
 import { UTM_COOKIE, parseUtmCookie, utmBookingColumns } from "@/lib/attribution/utm-cookie"
 import { LISTING_PUBLIC_COLUMNS } from "@/lib/listings/private-fields"
 import { restrictedResponseIfBanned } from "@/lib/account-restrictions"
+import { reportError } from "@/lib/monitoring/report-error"
 
 const checkoutSchema = z.object({
   listingId: z.string().trim().min(1),
@@ -864,6 +865,7 @@ export async function POST(req: NextRequest) {
       await admin.from("bookings").update({ status: "cancelled" }).eq("id", booking.id)
       await admin.from("booked_slots").delete().eq("id", slotReservation.slotId)
       console.error("[stripe/checkout] PaymentIntent creation failed", stripeError)
+      reportError(stripeError, "checkout", { bookingId: booking.id, step: "payment_intent" })
       throw stripeError
     }
 
@@ -877,6 +879,10 @@ export async function POST(req: NextRequest) {
         bookingId: booking.id,
         paymentIntentId: paymentIntent.id,
         updateError: updateError.message,
+      })
+      reportError(new Error(`Booking update failed after PaymentIntent: ${updateError.message}`), "checkout", {
+        bookingId: booking.id,
+        paymentIntentId: paymentIntent.id,
       })
       return NextResponse.json(
         { error: "Payment created, but booking update failed." },
@@ -896,6 +902,7 @@ export async function POST(req: NextRequest) {
   } catch (error) {
     const message = error instanceof Error ? error.message : "Unknown server error"
     console.error("[stripe/checkout] Unhandled error response", { message, error })
+    reportError(error, "checkout", { step: "unhandled" })
     return NextResponse.json({ error: message }, { status: 500 })
   }
 }

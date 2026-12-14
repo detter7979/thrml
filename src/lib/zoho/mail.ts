@@ -79,28 +79,61 @@ export async function refreshZohoToken(admin: AdminClient): Promise<string | nul
   return data.access_token
 }
 
-async function getZohoAccountId(token: string): Promise<string | null> {
-  const res = await fetch(`${ZOHO_API}/accounts`, {
-    headers: { Authorization: `Zoho-oauthtoken ${token}` },
-  })
-  if (!res.ok) return null
-  const data = await res.json() as { data?: { accountId: string }[] }
-  return data?.data?.[0]?.accountId ?? null
+type ZohoAccount = {
+  accountId: string
+  primaryEmailAddress?: string
+  mailboxAddress?: string
+  incomingUserName?: string
+  emailAddress?: Array<{ mailId?: string }>
 }
 
-/** Token plus account id (cached in platform_settings). Null when Zoho isn't set up. */
+/** The support mailbox the sync reads. */
+export const SUPPORT_MAILBOX = (process.env.ZOHO_SUPPORT_MAILBOX ?? "hello@usethrml.com").toLowerCase()
+
+function accountEmails(account: ZohoAccount): string[] {
+  return [
+    account.primaryEmailAddress,
+    account.mailboxAddress,
+    account.incomingUserName,
+    ...(account.emailAddress ?? []).map((e) => e.mailId),
+  ]
+    .filter((v): v is string => typeof v === "string" && v.length > 0)
+    .map((v) => v.toLowerCase())
+}
+
+/** Mail accounts the token can read, with their addresses. */
+export async function listZohoAccounts(token: string): Promise<Array<{ accountId: string; emails: string[] }>> {
+  const res = await fetch(`${ZOHO_API}/accounts`, {
+    headers: { Authorization: `Zoho-oauthtoken ${token}` },
+    cache: "no-store",
+  })
+  if (!res.ok) throw new Error(`Zoho accounts lookup failed (${res.status})`)
+  const data = (await res.json()) as { data?: ZohoAccount[] }
+  return (data?.data ?? []).map((a) => ({ accountId: String(a.accountId), emails: accountEmails(a) }))
+}
+
+/**
+ * Token plus the account id of the support mailbox. The id is looked up by address and cached in
+ * platform_settings; a cached id that no longer matches (Zoho: "Account not exists") is replaced.
+ */
 export async function getZohoSession(admin: AdminClient): Promise<ZohoSession | null> {
   const token = await refreshZohoToken(admin)
   if (!token) return null
   const { data: acctSetting } = await admin.from("platform_settings").select("value").eq("key", "zoho_account_id").maybeSingle()
-  let accountId = typeof acctSetting?.value === "string" ? acctSetting.value.replace(/^"+|"+$/g, "") : undefined
-  if (!accountId) {
-    accountId = (await getZohoAccountId(token)) ?? undefined
-    if (accountId) {
-      await admin.from("platform_settings").upsert({ key: "zoho_account_id", value: accountId }, { onConflict: "key" })
-    }
+  const cached = typeof acctSetting?.value === "string" ? acctSetting.value.replace(/^"+|"+$/g, "") : undefined
+
+  const accounts = await listZohoAccounts(token)
+  const match =
+    accounts.find((a) => a.emails.includes(SUPPORT_MAILBOX)) ?? accounts.find((a) => a.accountId === cached) ?? null
+  if (!match) {
+    throw new Error(
+      `Zoho token can't read ${SUPPORT_MAILBOX} (it can read: ${accounts.flatMap((a) => a.emails.slice(0, 1)).join(", ") || "no mailboxes"})`
+    )
   }
-  return accountId ? { token, accountId } : null
+  if (match.accountId !== cached) {
+    await admin.from("platform_settings").upsert({ key: "zoho_account_id", value: match.accountId }, { onConflict: "key" })
+  }
+  return { token, accountId: match.accountId }
 }
 
 function zohoDate(ms: number): string {

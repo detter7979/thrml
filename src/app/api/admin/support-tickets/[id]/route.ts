@@ -3,6 +3,7 @@ import { NextResponse } from "next/server"
 import { requireAdminApi } from "@/lib/admin-guard"
 import { parseAttachments, signSupportAttachments } from "@/lib/support-attachments"
 import { syncTicketEmailReplies } from "@/lib/support-attachments/email-sync"
+import { getZohoSession, probeZohoSearch } from "@/lib/zoho/mail"
 
 /** Attachments (signed for an hour), thread and hold for one ticket, for the disputes dashboard. */
 export async function GET(req: Request, { params }: { params: Promise<{ id: string }> }) {
@@ -16,6 +17,11 @@ export async function GET(req: Request, { params }: { params: Promise<{ id: stri
     .eq("id", id)
     .maybeSingle()
   if (!ticket) return NextResponse.json({ error: "Ticket not found" }, { status: 404 })
+
+  if (new URL(req.url).searchParams.get("sync") === "probe") {
+    const session = await getZohoSession(admin)
+    return NextResponse.json({ session: Boolean(session), probe: session ? await probeZohoSearch(session) : [] })
+  }
 
   // Pull in replies sent by email first. ?sync=force skips the 30s throttle.
   const force = new URL(req.url).searchParams.get("sync") === "force"

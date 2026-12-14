@@ -1,5 +1,5 @@
 import type { createAdminClient } from "@/lib/supabase/admin"
-import { getZohoMessageText, getZohoSession, searchZohoMessages, type ZohoMessage } from "@/lib/zoho/mail"
+import { getZohoMessageText, getZohoSession, searchZohoMessages, zohoMessageTime, type ZohoMessage } from "@/lib/zoho/mail"
 
 import { stripQuotedReply, TICKET_NUMBER_PATTERN } from "./thread"
 
@@ -28,6 +28,11 @@ function cleanAddress(address: string | undefined): string {
   const raw = (address ?? "").trim().toLowerCase()
   const angle = raw.match(/<([^>]+)>/)
   return (angle ? angle[1] : raw).trim()
+}
+
+/** name+tag@x.com and name@x.com are the same inbox (replies often come from the base address). */
+function baseAddress(address: string): string {
+  return address.replace(/\+[^@]*@/, "@")
 }
 
 async function throttled(admin: AdminClient): Promise<boolean> {
@@ -78,7 +83,7 @@ export async function syncTicketEmailReplies(
 
     let added = 0
     // Oldest first, so the thread keeps its order.
-    const ordered = [...ticketMail].sort((a, b) => Number(a.receivedtime ?? 0) - Number(b.receivedtime ?? 0))
+    const ordered = [...ticketMail].sort((a, b) => zohoMessageTime(a) - zohoMessageTime(b))
     for (const msg of ordered) {
       const externalId = `zoho:${msg.messageId}`
       if (seen.has(externalId)) continue
@@ -91,7 +96,7 @@ export async function syncTicketEmailReplies(
       const text = stripQuotedReply(await getZohoMessageText(session, msg.folderId, msg.messageId))
       if (!text) continue
 
-      const receivedMs = Number(msg.receivedtime ?? 0)
+      const receivedMs = zohoMessageTime(msg)
       const { error } = await admin.from("support_ticket_messages").insert({
         ticket_id: ticket.id,
         author,
@@ -136,10 +141,10 @@ async function authorFor(
   if (from.endsWith(SUPPORT_DOMAIN)) return "thrml"
 
   const owners = new Set<string>()
-  if (ticket.email) owners.add(ticket.email.trim().toLowerCase())
+  if (ticket.email) owners.add(baseAddress(ticket.email.trim().toLowerCase()))
   if (ticket.user_id) {
     const { data } = await admin.auth.admin.getUserById(ticket.user_id)
-    if (data?.user?.email) owners.add(data.user.email.toLowerCase())
+    if (data?.user?.email) owners.add(baseAddress(data.user.email.toLowerCase()))
   }
-  return owners.has(from) ? "user" : null
+  return owners.has(baseAddress(from)) ? "user" : null
 }

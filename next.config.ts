@@ -1,3 +1,4 @@
+import { withSentryConfig } from "@sentry/nextjs/config";
 import type { NextConfig } from "next";
 
 const supabaseHostname = (() => {
@@ -187,4 +188,15 @@ const nextConfig: NextConfig = {
   },
 };
 
-export default nextConfig;
+export default withSentryConfig(nextConfig, {
+  org: process.env.SENTRY_ORG ?? "thrml-llc",
+  project: process.env.SENTRY_PROJECT ?? "thrml",
+  authToken: process.env.SENTRY_AUTH_TOKEN,
+  // Readable stack traces when SENTRY_AUTH_TOKEN is set; builds still pass without it.
+  sourcemaps: { disable: !process.env.SENTRY_AUTH_TOKEN },
+  widenClientFileUpload: true,
+  // Browser reports go through our own domain: no CSP change, and ad blockers don't drop them.
+  tunnelRoute: "/monitoring",
+  silent: !process.env.CI,
+  telemetry: false,
+});

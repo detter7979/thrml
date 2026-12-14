@@ -5,6 +5,9 @@ import { fetchFoundingHostSettings, foundingSpotsRemaining } from "@/lib/host/fo
 import { guestBookingsOpen } from "@/lib/host/host-funnel"
 import { LAUNCH_CRITERIA } from "@/lib/launch/readiness"
 import { loadLaunchReadiness } from "@/lib/launch/load-readiness"
+import { SENTRY_DSN } from "@/lib/monitoring/sentry-options"
+
+import { SentryTestButton } from "./sentry-test-button"
 
 export const dynamic = "force-dynamic"
 
@@ -129,6 +132,19 @@ export default async function LaunchReadinessPage() {
           </table>
         )}
       </section>
+      <section className="space-y-3 rounded-xl border bg-white p-4">
+        <div className="flex items-center gap-3">
+          <Mark ok={Boolean(SENTRY_DSN)} />
+          <h2 className="text-sm font-semibold text-neutral-900">Error alerting (Sentry)</h2>
+        </div>
+        <p className="text-sm text-neutral-500">
+          {SENTRY_DSN
+            ? "Connected. Send a test error to confirm the alert email reaches you."
+            : "Not connected. Add NEXT_PUBLIC_SENTRY_DSN in Vercel and redeploy."}
+        </p>
+        <SentryTestButton configured={Boolean(SENTRY_DSN)} />
+      </section>
+
       <p className="text-xs text-neutral-400">
         Areas are approximated from listing coordinates (~4 km cells). Test or demo listings count here — deactivate
         them before launch.

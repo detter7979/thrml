@@ -3,6 +3,7 @@ import { NextRequest, NextResponse } from "next/server"
 import { releaseDuePayouts } from "@/lib/payouts/host-payouts"
 import { stripe } from "@/lib/stripe"
 import { createAdminClient } from "@/lib/supabase/admin"
+import { reportError } from "@/lib/monitoring/report-error"
 
 export const maxDuration = 60
 
@@ -22,6 +23,7 @@ export async function GET(request: NextRequest) {
     return NextResponse.json({ ok: true, ...summary })
   } catch (error) {
     console.error("[cron/release-payouts] failed", error)
+    reportError(error, "payouts")
     return NextResponse.json({ ok: false, error: error instanceof Error ? error.message : String(error) }, { status: 500 })
   }
 }

@@ -170,3 +170,30 @@ export async function markZohoMessageRead(session: ZohoSession, messageId: strin
     body: JSON.stringify({ mode: "markAsRead", messageId: [messageId] }),
   })
 }
+
+/** Admin diagnostics: tries a few search forms and reports Zoho's status for each. No mail content. */
+export async function probeZohoSearch(session: ZohoSession): Promise<Array<{ variant: string; status: number; count: number; error?: string }>> {
+  const since = zohoDate(Date.now() - 30 * 24 * 60 * 60 * 1000)
+  const variants: Array<Record<string, string>> = [
+    { searchKey: "subject:TRM" },
+    { searchKey: `subject:TRM::fromDate:${since}` },
+    { searchKey: "entire:TRM-2026-00011" },
+    { searchKey: "subject:TRM", receivedTime: String(Date.now() + 60_000) },
+    { searchKey: "newMails" },
+  ]
+  const out: Array<{ variant: string; status: number; count: number; error?: string }> = []
+  for (const v of variants) {
+    const params = new URLSearchParams({ ...v, start: "1", limit: "50" })
+    const res = await fetch(`${ZOHO_API}/accounts/${session.accountId}/messages/search?${params}`, {
+      headers: { Authorization: `Zoho-oauthtoken ${session.token}` },
+      cache: "no-store",
+    })
+    const text = await res.text().catch(() => "")
+    let count = 0
+    try {
+      count = ((JSON.parse(text) as { data?: unknown[] }).data ?? []).length
+    } catch {}
+    out.push({ variant: params.toString().replace(/&start=1&limit=50$/, ""), status: res.status, count, ...(res.ok ? {} : { error: text.slice(0, 160) }) })
+  }
+  return out
+}

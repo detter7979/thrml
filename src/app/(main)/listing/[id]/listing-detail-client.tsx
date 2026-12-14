@@ -63,6 +63,7 @@ import {
 import { DurationSelector } from "@/components/booking/DurationSelector"
 import { RatingSummary } from "@/components/reviews/RatingSummary"
 import { ReviewCard } from "@/components/reviews/ReviewCard"
+import { ListingMoreMenu } from "@/components/moderation/ListingMoreMenu"
 import { ReportLink } from "@/components/moderation/ReportDialog"
 import { VerifiedHostBadge } from "@/components/host/verified-host-badge"
 import { SaveButton } from "@/components/listings/SaveButton"
@@ -1528,6 +1529,7 @@ export function ListingDetailClient({
                       variant="detail"
                       listingMeta={{ serviceType: serviceTypeId, city }}
                     />
+                    {!isHostView ? <ListingMoreMenu listingId={id} /> : null}
                   </div>
                 </div>
               </div>

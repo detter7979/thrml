@@ -665,28 +665,84 @@ export async function sendHostTwoHourReminder(args: {
   if (!args.hostEmail) return { sent: false, error: "Missing host email" }
   const accessType = normalizeAccessType(args.accessType)
   const when = formatBookingWindow(args.sessionDate, args.startTime, args.endTime)
-  const line =
+  const accessLine =
     accessType === "host_onsite"
       ? `You're meeting this guest in person, so plan to be there at ${when}.`
-      : "We've sent your guest the entry details. Nothing else to do."
+      : "We've sent your guest the entry details, so there's nothing to send."
+  const preheatLine =
+    "Most saunas take 45 to 60 minutes to heat, and wood-fired ones can take longer. Now is a good time to start, so it's ready when your guest arrives."
 
   return sendThrmlLayoutEmail({
     to: args.hostEmail,
-    subject: `Starting soon: a guest at ${args.listingTitle}`,
+    subject: `In 2 hours: a guest at ${args.listingTitle}`,
     userId: args.hostId ?? null,
-    push: true,
+    push: { title: "Time to heat the sauna", body: `Your guest arrives at ${when}.`, url: hostBookingUrl(args.bookingId) },
     preferenceKey: "new_booking",
     layout: {
-      preview: "Your guest arrives soon",
-      kicker: "Reminder",
-      title: "Your guest is arriving soon.",
+      preview: "Time to start heating your sauna",
+      kicker: "Starting soon",
+      title: "Your guest arrives in about 2 hours.",
       summary: [
         { label: "Guest", value: args.guestName ?? "Guest" },
         { label: "Sauna", value: args.listingTitle },
         { label: "Date & time", value: when },
       ],
-      paragraphs: [line],
+      paragraphs: [preheatLine, accessLine],
       cta: { label: "View booking", href: hostBookingUrl(args.bookingId) },
+    },
+  })
+}
+
+/** Guest reminder about 2 hours before the session. Sent by the notifications tick. */
+export async function sendGuestStartingSoonEmail(args: {
+  guestId: string | null
+  guestEmail: string | null
+  guestName: string | null
+  listingTitle: string
+  sessionDate: string | null
+  startTime: string | null
+  endTime: string | null
+  address: string | null
+  accessType: string | null
+  accessDetailsSent: boolean
+  onsiteContactName: string | null
+  onsiteContactPhone: string | null
+  bookingId: string
+}) {
+  if (!args.guestEmail) return { sent: false, error: "Missing guest email" }
+  const accessType = normalizeAccessType(args.accessType)
+  const when = formatBookingWindow(args.sessionDate, args.startTime, args.endTime)
+  const accessLine =
+    accessType === "host_onsite"
+      ? "Your host will meet you when you arrive."
+      : args.accessDetailsSent
+        ? "Your entry details are in your earlier email and under Bookings."
+        : "Your entry details are on their way and will also show under Bookings."
+  const contactLine =
+    args.onsiteContactName && args.onsiteContactPhone
+      ? `Need help finding it? Call ${args.onsiteContactName} at ${args.onsiteContactPhone}.`
+      : "Running late or can't find it? Message your host from your booking."
+
+  const summary: SummaryRow[] = [
+    { label: "Sauna", value: args.listingTitle },
+    { label: "Date & time", value: when },
+  ]
+  if (args.address) summary.push({ label: "Address", value: args.address })
+
+  return sendThrmlLayoutEmail({
+    to: args.guestEmail,
+    subject: `In 2 hours: your session at ${args.listingTitle}`,
+    userId: args.guestId ?? null,
+    push: { title: "Your session starts soon", body: `${args.listingTitle}, ${when}`, url: `${APP_URL}/dashboard/bookings` },
+    preferenceKey: "new_booking",
+    layout: {
+      preview: "Here's what you need for today",
+      kicker: "Starting soon",
+      title: "Your session starts in about 2 hours.",
+      greeting: `Hi ${firstName(args.guestName)},`,
+      summary,
+      paragraphs: [accessLine, "Drink some water beforehand and bring a towel if your host doesn't provide one.", contactLine],
+      cta: { label: "View booking", href: `${APP_URL}/dashboard/bookings` },
     },
   })
 }

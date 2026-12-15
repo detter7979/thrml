@@ -185,7 +185,8 @@ export async function GET(req: NextRequest) {
         // Sauna-specific harm: burns, smoke, fire, fainting, slips.
         "burn",
         "injur",
-        "fire",
+        "caught fire",
+        "on fire",
         "smoke",
         "faint",
         "passed out",

@@ -21,18 +21,23 @@ export default async function AdminReportsPage() {
   const reviewIds = reports.filter((r) => r.target_type === "review").map((r) => r.target_id)
   const messageIds = reports.filter((r) => r.target_type === "message").map((r) => r.target_id)
 
-  const [profiles, listings, reviews, messages] = await Promise.all([
+  const [profiles, listings, reviews, listingReviews, messages] = await Promise.all([
     userIds.length ? admin.from("profiles").select("id, full_name").in("id", userIds) : { data: [] },
     listingIds.length ? admin.from("listings").select("id, title, is_active").in("id", listingIds) : { data: [] },
     reviewIds.length
       ? admin.from("reviews").select("id, comment, listing_id, is_published").in("id", reviewIds)
+      : { data: [] },
+    reviewIds.length
+      ? admin.from("listing_reviews").select("id, comment, listing_id, is_published").in("id", reviewIds)
       : { data: [] },
     messageIds.length ? admin.from("messages").select("id, body, conversation_id").in("id", messageIds) : { data: [] },
   ])
 
   const nameById = new Map((profiles.data ?? []).map((p) => [p.id as string, (p.full_name as string | null) ?? "Unnamed"]))
   const listingById = new Map((listings.data ?? []).map((l) => [l.id as string, l]))
-  const reviewById = new Map((reviews.data ?? []).map((r) => [r.id as string, r]))
+  const reviewById = new Map(
+    [...(reviews.data ?? []), ...(listingReviews.data ?? [])].map((r) => [r.id as string, r])
+  )
   const messageById = new Map((messages.data ?? []).map((m) => [m.id as string, m]))
 
   const rows: ReportRow[] = reports.map((r) => {

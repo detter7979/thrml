@@ -43,8 +43,18 @@ export async function POST(req: NextRequest) {
     const { data } = await admin.from("listings").select("id, host_id, title").eq("id", targetId).maybeSingle()
     if (data) resolved = { reportedUserId: data.host_id, conversationId: null, summary: `Listing "${data.title ?? data.id}"` }
   } else if (targetType === "review") {
-    const { data } = await admin.from("reviews").select("id, reviewer_id, listing_id").eq("id", targetId).maybeSingle()
-    if (data) resolved = { reportedUserId: data.reviewer_id, conversationId: null, summary: `Review on listing ${data.listing_id}` }
+    // Reviews live in listing_reviews (current) or reviews (older); the listing page shows both.
+    const { data: current } = await admin
+      .from("listing_reviews")
+      .select("id, guest_id, listing_id")
+      .eq("id", targetId)
+      .maybeSingle()
+    if (current) {
+      resolved = { reportedUserId: current.guest_id, conversationId: null, summary: `Review on listing ${current.listing_id}` }
+    } else {
+      const { data } = await admin.from("reviews").select("id, reviewer_id, listing_id").eq("id", targetId).maybeSingle()
+      if (data) resolved = { reportedUserId: data.reviewer_id, conversationId: null, summary: `Review on listing ${data.listing_id}` }
+    }
   } else if (targetType === "message") {
     const { data } = await admin
       .from("messages")

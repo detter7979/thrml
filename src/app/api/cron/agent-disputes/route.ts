@@ -182,6 +182,19 @@ export async function GET(req: NextRequest) {
         "threat",
         "scared",
         "safety",
+        // Sauna-specific harm: burns, smoke, fire, fainting, slips.
+        "burn",
+        "injur",
+        "fire",
+        "smoke",
+        "faint",
+        "passed out",
+        "dizzy",
+        "slipped",
+        "bleeding",
+        "ambulance",
+        "hospital",
+        "911",
       ]
       bookingContext.has_safety_mention = safetyKeywords.some((k) =>
         (ticket.message as string | null)?.toLowerCase().includes(k)

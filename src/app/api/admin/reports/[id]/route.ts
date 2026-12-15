@@ -30,11 +30,20 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
 
   if (action === "hide_review") {
     if (report.target_type !== "review") return NextResponse.json({ error: "Not a review" }, { status: 400 })
-    const { error: hideError } = await admin
-      .from("reviews")
-      .update({ is_published: false, flagged: true, flagged_reason: `Report ${id}` })
+    // The review is in listing_reviews (current) or reviews (older).
+    const { data: hiddenCurrent, error: currentError } = await admin
+      .from("listing_reviews")
+      .update({ is_published: false })
       .eq("id", report.target_id)
-    if (hideError) return NextResponse.json({ error: hideError.message }, { status: 500 })
+      .select("id")
+    if (currentError) return NextResponse.json({ error: currentError.message }, { status: 500 })
+    if (!hiddenCurrent?.length) {
+      const { error: hideError } = await admin
+        .from("reviews")
+        .update({ is_published: false, flagged: true, flagged_reason: `Report ${id}` })
+        .eq("id", report.target_id)
+      if (hideError) return NextResponse.json({ error: hideError.message }, { status: 500 })
+    }
   }
   if (action === "deactivate_listing") {
     if (report.target_type !== "listing") return NextResponse.json({ error: "Not a listing" }, { status: 400 })

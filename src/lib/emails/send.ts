@@ -8,10 +8,10 @@ import {
 import { createAdminClient } from "@/lib/supabase/admin"
 
 /** Verified on Resend; used for all transactional sends unless RESEND_FROM_EMAIL overrides. */
-export const THRML_TRANSACTIONAL_FROM = "Thrml <notifications@usethrml.com>"
+export const THRML_TRANSACTIONAL_FROM = "thrml <notifications@usethrml.com>"
 
 /** Replies go to Zoho (hello@); override with RESEND_REPLY_TO. Pass `replyTo: null` to omit. */
-export const THRML_REPLY_TO = "Thrml <hello@usethrml.com>"
+export const THRML_REPLY_TO = "thrml <hello@usethrml.com>"
 
 export function resolveResendFrom(): string {
   const override = process.env.RESEND_FROM_EMAIL?.trim()

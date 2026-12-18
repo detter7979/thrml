@@ -85,9 +85,29 @@ export async function executeResolution(
         const paymentIntentId = bookingRow?.stripe_payment_intent_id as string | null | undefined
 
         if (paymentIntentId) {
-          const refundAmountCents = Math.round(classification.refund_amount * 100)
           const maxRefundableCents = Math.round(Number(bookingRow?.total_charged ?? 0) * 100)
           const alreadyRefundedCents = Math.round(Number(bookingRow?.refunded_amount ?? 0) * 100)
+          const remainingCents = Math.max(0, maxRefundableCents - alreadyRefundedCents)
+          // A "full refund" on a booking that was already partly refunded (for example a late
+          // cancellation) refunds what's left, instead of failing for exceeding the charge.
+          const requestedCents = Math.round(classification.refund_amount * 100)
+          const refundAmountCents =
+            classification.recommended_action === "full_refund" ? Math.min(requestedCents, remainingCents) : requestedCents
+          if (refundAmountCents <= 0) {
+            await supabase
+              .from("support_requests")
+              .update({ status: "pending_human", resolution_source: "agent_draft" })
+              .eq("id", supportRequestId)
+            return {
+              action_taken: "refund_needs_manual",
+              action_executed: false,
+              execution_error: "Booking was already fully refunded; nothing left to refund",
+              stripe_refund_id: null,
+            }
+          }
+          if (refundAmountCents !== requestedCents) {
+            classification = { ...classification, refund_amount: refundAmountCents / 100 }
+          }
           if (refundAmountCents > 0 && alreadyRefundedCents + refundAmountCents <= maxRefundableCents) {
             const refund = await stripe.refunds.create({
               payment_intent: paymentIntentId,

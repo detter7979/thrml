@@ -57,6 +57,20 @@ type BookingOption = {
   id: string
   title: string
   sessionDate: string | null
+  status: string | null
+}
+
+/** Bookings that never happened (or were never paid) can't be the subject of a safety report. */
+const NOT_A_SESSION_STATUSES = new Set(["cancelled", "declined", "expired", "pending", "pending_host", "payment_failed"])
+
+const BOOKING_STATUS_LABEL: Record<string, string> = {
+  confirmed: "Upcoming",
+  completed: "Completed",
+  cancelled: "Cancelled",
+  declined: "Declined",
+  expired: "Expired",
+  pending: "Unpaid",
+  pending_host: "Awaiting host",
 }
 
 type FormErrors = Partial<Record<keyof FormState, string>>
@@ -277,7 +291,7 @@ export default function SupportPage() {
         supabase.from("profiles").select("full_name").eq("id", user.id).maybeSingle(),
         supabase
           .from("bookings")
-          .select("id, session_date, listing:listings(title)")
+          .select("id, session_date, status, listing:listings(title)")
           .or(`guest_id.eq.${user.id},host_id.eq.${user.id}`)
           .order("session_date", { ascending: false })
           .limit(10),
@@ -301,6 +315,7 @@ export default function SupportPage() {
             id: booking.id,
             sessionDate: booking.session_date,
             title: listingTitle,
+            status: typeof booking.status === "string" ? booking.status : null,
           }
         }) ?? []
 
@@ -769,15 +784,23 @@ export default function SupportPage() {
                     >
                       Not related to a booking
                     </SelectItem>
-                    {bookings.map((booking) => (
-                      <SelectItem
-                        key={booking.id}
-                        value={booking.id}
-                        className="cursor-pointer text-[#2F241E] focus:bg-[#F7ECE3] focus:text-[#1A1410]"
-                      >
-                      {`${booking.title} · ${formatBookingDate(booking.sessionDate)} (#${booking.id.slice(0, 8)})`}
-                      </SelectItem>
-                    ))}
+                    {bookings
+                      .filter(
+                        (booking) =>
+                          form.subject !== "Safety Concern" || !NOT_A_SESSION_STATUSES.has(booking.status ?? "")
+                      )
+                      .map((booking) => {
+                        const statusLabel = booking.status ? BOOKING_STATUS_LABEL[booking.status] : null
+                        return (
+                          <SelectItem
+                            key={booking.id}
+                            value={booking.id}
+                            className="cursor-pointer text-[#2F241E] focus:bg-[#F7ECE3] focus:text-[#1A1410]"
+                          >
+                            {`${booking.title} · ${formatBookingDate(booking.sessionDate)}${statusLabel ? ` · ${statusLabel}` : ""}`}
+                          </SelectItem>
+                        )
+                      })}
                   </SelectContent>
                 </Select>
                 {fieldErrors.bookingId ? <p className="text-xs text-[#B93838]">{fieldErrors.bookingId}</p> : null}

@@ -5,7 +5,7 @@ export default function DisclaimersPage() {
     <main className="mx-auto max-w-4xl px-4 py-12 text-[#1A1410] md:px-8">
       <h1 className="font-serif text-4xl">Health, Safety &amp; Liability Disclaimers</h1>
       <p className="mt-2 text-sm text-[#5F5148]">thrml Wellness Marketplace - usethrml.com</p>
-      <p className="mt-1 text-sm text-[#5F5148]">Effective Date: March 2026</p>
+      <p className="mt-1 text-sm text-[#5F5148]">Last updated: December 18, 2026</p>
 
       <div className="mt-8 whitespace-pre-line text-sm leading-relaxed text-[#2F241E]">
         {`These disclaimers form part of thrml LLC's Terms of Service and apply to all users. Please read carefully before booking or hosting any wellness experience.
@@ -41,7 +41,7 @@ By using the thrml platform to book a wellness experience, you voluntarily assum
 The appearance of a listing on the thrml platform does not constitute an endorsement, certification, or recommendation by thrml. thrml does not independently verify Hosts' professional qualifications, regulatory compliance, or insurance documentation; thrml relies on Host warranties and may request proof at its discretion. thrml does not guarantee the adequacy, scope, or continued validity of any Host's coverage. Guests are encouraged to review listings carefully and communicate with Hosts directly before booking.
 
 5. Insurance Disclaimer
-thrml does not provide insurance coverage for Hosts, Guests, wellness spaces, or equipment. Hosts are responsible for maintaining their own property, liability, and business insurance appropriate for hosting guests. thrml requires Hosts to warrant that they maintain liability insurance appropriate for hosting paid guests. Hosts remain solely responsible for ensuring their coverage is adequate for their specific space and activities. thrml reserves the right to request proof of coverage at any time and to suspend listings for false warranties, lapses, or refusal to provide requested proof.
+thrml does not provide insurance coverage for Hosts, Guests, wellness spaces, or equipment. Hosts are responsible for maintaining their own property, liability, and business insurance appropriate for hosting guests. thrml requires Hosts to warrant that they maintain liability insurance appropriate for hosting paid guests. Hosts remain solely responsible for ensuring their coverage is adequate for their specific space and activities. thrml does not currently offer a host protection program or guarantee. thrml reserves the right to request proof of coverage at any time and to suspend listings for false warranties, lapses, or refusal to provide requested proof.
 Guests are responsible for their own health, travel, or personal liability insurance. thrml accepts no liability for injuries, illness, property damage, or loss sustained during a booked session.
 
 6. Access Code Disclaimer

@@ -23,7 +23,7 @@ const FAQS = [
   },
   {
     question: "How much does thrml charge?",
-    answer: "Guests pay a 12% service fee added to the listing price at checkout. Listing your space is free — hosts keep 88% of each booking.",
+    answer: "Guests pay a 5% service fee, added to the listing price at checkout. Listing your space is free: thrml keeps a 20% host fee from each booking, so hosts receive 80% of the booking subtotal.",
   },
   {
     question: "Can I list my own wellness space?",

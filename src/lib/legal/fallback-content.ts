@@ -79,7 +79,7 @@ const HOST_TERMS_BODY = `## 1. About this Agreement
 
 2.1 You are an independent host. You are not an employee, agent, partner or joint venturer of thrml. You decide whether, when and at what price to make your space available, and how to run your sessions, within this Agreement.
 
-2.2 thrml provides a marketplace: listing tools, booking, messaging and payment processing through our payments partner. thrml does not own, operate, inspect or control your space, and is not a party to the arrangement between you and your guest except as described in this Agreement and the Terms.
+2.2 thrml provides a marketplace: listing tools, booking, messaging and payment processing through our payments partner. thrml does not own, operate, inspect or control your space, and is not a party to the arrangement between you and your guest except as described in this Agreement and the Terms. You alone are responsible for the condition, safety, cleanliness and operation of your space, sauna and equipment, and for the sessions you host.
 
 2.3 You may not say or imply that thrml employs you, inspects your space or certifies it as safe.
 
@@ -101,6 +101,8 @@ const HOST_TERMS_BODY = `## 1. About this Agreement
 
 4.3 You own the photos and text you upload. You give thrml the license described in the Terms of Service to display them and to use them in thrml's marketing, social media and advertising. You can opt out of social media promotion by emailing hello@usethrml.com.
 
+4.4 You promise that each listing describes your space, sauna and amenities as they will actually be at every booked session, and that your photos show the space as it is now. thrml relies on your listing and does not check it.
+
 ## 5. Following the law
 
 5.1 You are responsible for making sure hosting paying guests at your property is lawful, including zoning and home occupation rules, business licenses your city requires, building, electrical and fire codes for the sauna and its installation, and any lease, HOA or insurance conditions.
@@ -118,6 +120,7 @@ You agree to meet these standards for every session:
 - Give guests the property address and nearest cross streets for emergency calls, and tell them where the first aid kit is.
 - For wood-fired saunas: keep a working fire extinguisher within reach, maintain the clearances the manufacturer requires, and never leave guests to manage the fire unless your listing says so and you have shown them how.
 - Clean the sauna and any shared areas between bookings.
+- Make sure the space matches your listing when the guest arrives: clean, ready to use, and with the amenities you listed.
 - Not allow more guests than your listed capacity.
 
 ## 7. Insurance
@@ -126,7 +129,9 @@ You agree to meet these standards for every session:
 
 7.2 You must give us proof of coverage whenever we ask, and tell us within 2 business days if your coverage lapses, is cancelled or changes materially. We may pause your listing until you provide current proof.
 
-7.3 thrml does not provide insurance for hosts or guests. Any insurance thrml carries for itself does not replace yours and may not cover you.
+7.3 thrml does not provide insurance for hosts or guests. Any insurance thrml carries for itself does not replace yours and may not cover you. thrml does not currently offer a host protection program or guarantee, so your own insurance is what protects you when you host.
+
+7.4 By publishing a listing, you confirm that you have told your insurer you host paying guests and that your policy covers it.
 
 ## 8. Bookings and access
 
@@ -188,7 +193,7 @@ You agree to meet these standards for every session:
 
 ## 15. Indemnity
 
-You will defend, indemnify and hold harmless thrml and its members, officers and agents from claims, losses, damages and costs (including reasonable legal fees) arising from your space or equipment, your hosting, your acts or omissions, your breach of this Agreement or the Terms, or your violation of law or anyone's rights, except to the extent caused by thrml's own gross negligence or willful misconduct.
+You will defend, indemnify and hold harmless thrml and its members, officers and agents from claims, losses, damages and costs (including reasonable legal fees) arising from your space or equipment (including claims by guests, or anyone they bring, for bodily injury, illness, death or property damage), your hosting, your acts or omissions, your breach of this Agreement or the Terms, or your violation of law or anyone's rights, except to the extent caused by thrml's own gross negligence or willful misconduct. You will cooperate with thrml and its insurers in the defense of any claim, thrml may choose its own counsel, and you won't settle a claim that affects thrml without our written consent.
 
 ## 16. Limits on thrml's liability to you
 

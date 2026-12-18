@@ -1,0 +1,187 @@
+-- Publish Host Agreement host-v2.1-2026-12.
+-- Adds the attorney-meeting changes from the v2.0 draft (Dec 15): host alone responsible for the
+-- space (2.2), accurate-listing promise (4.4), space matches the listing on arrival (6), no host
+-- protection program (7.3), host has told their insurer (7.4), indemnity covers guest injury and
+-- death claims with cooperation, choice of counsel and no settlement without consent (15).
+-- Open [DECISION] items keep the choices already live in host-v2.0.
+-- Keep in sync with src/lib/legal/fallback-content.ts and LEGAL_VERSIONS.
+begin;
+
+insert into public.legal_documents (doc_type, version, title, body, effective_at, is_active)
+select 'host_terms', 'host-v2.1-2026-12', title, $legal$## 1. About this Agreement
+
+1.1 This Host Agreement ("Agreement") is between THRML LLC, a Washington limited liability company ("thrml", "we", "us"), and you, the person who lists a space on thrml ("Host", "you").
+
+1.2 This Agreement adds to thrml's [Terms of Service](/legal/terms) and [Privacy Policy](/privacy), which also apply to you. If this Agreement and the Terms of Service conflict on a matter about hosting, this Agreement controls.
+
+1.3 You accept this Agreement when you tick the acceptance box while creating a listing. We record the version you accepted and when.
+
+## 2. Your relationship with thrml
+
+2.1 You are an independent host. You are not an employee, agent, partner or joint venturer of thrml. You decide whether, when and at what price to make your space available, and how to run your sessions, within this Agreement.
+
+2.2 thrml provides a marketplace: listing tools, booking, messaging and payment processing through our payments partner. thrml does not own, operate, inspect or control your space, and is not a party to the arrangement between you and your guest except as described in this Agreement and the Terms. You alone are responsible for the condition, safety, cleanliness and operation of your space, sauna and equipment, and for the sessions you host.
+
+2.3 You may not say or imply that thrml employs you, inspects your space or certifies it as safe.
+
+## 3. Who can host
+
+3.1 You must be at least 18 and able to enter a binding contract.
+
+3.2 You must own the property where the sauna is, or have the owner's written permission to host paying guests there, and any approval required by your lease, HOA or other property rules. We may ask you for proof at any time.
+
+3.3 Before a listing is published you must verify your identity through our payments partner (currently Stripe Identity) and complete payout setup. thrml receives the result of the verification, not your ID documents.
+
+3.4 One person or business per host account. You may not list on behalf of someone else unless we agree in writing.
+
+## 4. Your listing
+
+4.1 Your listing must be accurate and kept current, including the type of sauna (electric, wood-fired or infrared), its location, capacity, session lengths, amenities, access instructions, house rules and photos. Update it promptly when anything material changes.
+
+4.2 You set your price, availability, maximum guests, session lengths, minimum booking notice, whether bookings are instant or need your approval, and a cancellation policy from the options thrml offers. While a listing has upcoming bookings, the location, sauna type, time slot length and cancellation policy are locked to protect those guests.
+
+4.3 You own the photos and text you upload. You give thrml the license described in the Terms of Service to display them and to use them in thrml's marketing, social media and advertising. You can opt out of social media promotion by emailing hello@usethrml.com.
+
+4.4 You promise that each listing describes your space, sauna and amenities as they will actually be at every booked session, and that your photos show the space as it is now. thrml relies on your listing and does not check it.
+
+## 5. Following the law
+
+5.1 You are responsible for making sure hosting paying guests at your property is lawful, including zoning and home occupation rules, business licenses your city requires, building, electrical and fire codes for the sauna and its installation, and any lease, HOA or insurance conditions.
+
+5.2 thrml does not check these for you and does not give legal advice. If you are unsure, check with your city or a professional before listing.
+
+## 6. Safety standards
+
+You agree to meet these standards for every session:
+
+- Keep the sauna, heater, electrical work, benches, doors and surrounding area in safe working order, and follow the manufacturer's instructions for installation, use and maintenance.
+- Show a working thermometer, and a timer or clock, inside or right beside the sauna.
+- Post sauna safety guidance where guests will see it, including session time limits, hydration and when to stop.
+- Make drinking water available.
+- Give guests the property address and nearest cross streets for emergency calls, and tell them where the first aid kit is.
+- For wood-fired saunas: keep a working fire extinguisher within reach, maintain the clearances the manufacturer requires, and never leave guests to manage the fire unless your listing says so and you have shown them how.
+- Clean the sauna and any shared areas between bookings.
+- Make sure the space matches your listing when the guest arrives: clean, ready to use, and with the amenities you listed.
+- Not allow more guests than your listed capacity.
+
+## 7. Insurance
+
+7.1 While your listing is active you must carry liability insurance appropriate for hosting paid guests, covering bodily injury and property damage to guests at your property. We recommend limits of at least $1,000,000 per occurrence. Most homeowner's policies exclude business use, so you may need a home business endorsement, a separate policy or an umbrella that covers hosting.
+
+7.2 You must give us proof of coverage whenever we ask, and tell us within 2 business days if your coverage lapses, is cancelled or changes materially. We may pause your listing until you provide current proof.
+
+7.3 thrml does not provide insurance for hosts or guests. Any insurance thrml carries for itself does not replace yours and may not cover you. thrml does not currently offer a host protection program or guarantee, so your own insurance is what protects you when you host.
+
+7.4 By publishing a listing, you confirm that you have told your insurer you host paying guests and that your policy covers it.
+
+## 8. Bookings and access
+
+8.1 You must honor every confirmed booking. For request-to-book listings, respond by the deadline shown (the earlier of 24 hours after the request or 1 hour before the session), or the request expires.
+
+8.2 Give guests working access at the booked time, whether you are on site, nearby or use a code. Keep door and lockbox codes for the booked window only, and change shared codes regularly.
+
+8.3 Communicate with guests through thrml's messaging for anything about the booking, so there is a record if something goes wrong.
+
+8.4 Guests may reschedule up to 24 hours before a session. For request-to-book listings, you approve or decline the new time.
+
+## 9. When you cancel
+
+9.1 If you cancel a confirmed booking, the guest gets a full refund including thrml's service fee.
+
+9.2 Host cancellations hurt guests, so thrml may suspend or remove a listing after repeated cancellations. We won't count a cancellation made for a documented safety reason or an emergency outside your control.
+
+## 10. Fees and payouts
+
+10.1 thrml charges you a host fee of 20% of each booking subtotal, deducted from your payout. Guests also pay thrml a separate service fee. Fees are shown in your dashboard and may change with 30 days' notice; changes don't affect bookings already confirmed.
+
+10.2 Guests pay thrml at booking. We release your payout, less the host fee, through our payments partner about 24 hours after the session ends. Your bank's timing after that is outside our control.
+
+10.3 We may hold a payout while a support request, incident report, chargeback or account review about that booking is open, or while your account is restricted. We release it, or the part not refunded to the guest, when the matter is resolved, and within 60 days unless the law or a payment network requires longer.
+
+10.4 If a guest is refunded after your payout was released, or a guest wins a chargeback, we may recover your proportional share by reversing the transfer in your payments account or deducting it from future payouts. We won't recover your share of a goodwill refund thrml chooses to give a guest after a safety report unless the review finds you were at fault.
+
+10.5 All booking payments must go through thrml. You may not ask for or accept payment from a thrml guest outside the platform, including for extra time, extra guests or add-ons, for 12 months after their booking.
+
+## 11. Taxes
+
+11.1 You are responsible for taxes on your hosting income and for any tax, license or permit your city or state requires of you.
+
+11.2 If the law requires thrml to collect and pay sales or other taxes on bookings, we will add them at checkout and pay them, and tell you.
+
+11.3 Our payments partner may issue tax forms (such as a 1099-K) and may ask you for tax information to do so.
+
+## 12. Guests, conduct and damage
+
+12.1 You may refuse entry, or end a session early, if guests exceed the booked number or listed capacity, appear intoxicated, or behave in a way that puts people or property at risk. Tell thrml through the app as soon as you can, and we'll decide any refund under our resolution process.
+
+12.2 If a guest damages your property, report it through thrml within 48 hours of the session with photos and a description. thrml will review it under our resolution process.
+
+12.3 You may not discriminate against guests on the basis of race, color, religion, national origin, sex, sexual orientation, gender identity, disability, age, marital status or any other characteristic protected by law. You may set house rules that apply equally to everyone.
+
+## 13. Incidents
+
+13.1 If anyone needs urgent help, call 911 first.
+
+13.2 Report any injury, medical event, fire, or other safety incident during or right after a session to thrml through the app or at hello@usethrml.com within 24 hours. Keep any related photos, messages and records, and cooperate with thrml's review and with any insurer.
+
+13.3 Don't admit fault or promise payment on thrml's behalf.
+
+## 14. Guest privacy
+
+14.1 Use guest names, contact details and messages only to host the booking. Don't share them or add guests to marketing lists without their consent.
+
+14.2 No cameras, microphones or other recording devices inside the sauna, changing areas or bathrooms, ever. Any other recording device that covers areas guests use must be disclosed in your listing.
+
+## 15. Indemnity
+
+You will defend, indemnify and hold harmless thrml and its members, officers and agents from claims, losses, damages and costs (including reasonable legal fees) arising from your space or equipment (including claims by guests, or anyone they bring, for bodily injury, illness, death or property damage), your hosting, your acts or omissions, your breach of this Agreement or the Terms, or your violation of law or anyone's rights, except to the extent caused by thrml's own gross negligence or willful misconduct. You will cooperate with thrml and its insurers in the defense of any claim, thrml may choose its own counsel, and you won't settle a claim that affects thrml without our written consent.
+
+## 16. Limits on thrml's liability to you
+
+The limitation of liability in the Terms of Service applies to this Agreement. thrml is not liable for lost bookings or income caused by outages, payment partner delays, or our removal of a listing under this Agreement.
+
+## 17. Suspension and removal
+
+17.1 We may pause or remove a listing, hold payouts, or suspend or close your account if you break this Agreement or the Terms, your insurance or identity verification lapses, we receive a credible safety report, or we reasonably believe it's needed to protect guests, other hosts or thrml.
+
+17.2 A person at thrml makes every suspension decision and records the reason. We will tell you by email and, unless the law or safety requires otherwise, explain how to ask for a review. You may request a review within 30 days.
+
+17.3 While suspended, your listings are hidden, unpaid payouts may be held, and upcoming bookings are reviewed one by one. Guests affected by a removal get refunds under the Terms.
+
+## 18. Leaving thrml
+
+18.1 You can unpublish your listing or close your account at any time. You must still honor confirmed bookings, or cancel them under section 9.
+
+18.2 Sections 10.4, 11, 13, 14, 15, 16 and 19 continue after you leave.
+
+## 19. Changes and general terms
+
+19.1 We may update this Agreement. We'll tell you at least 14 days before material changes take effect, and may ask you to accept the new version before you can accept new bookings.
+
+19.2 Governing law, dispute resolution, severability and notices follow the Terms of Service.
+
+19.3 Questions: hello@usethrml.com.
+
+## Founding Host Addendum
+
+A.1 The first 3 hosts thrml invites to the founding host program pay a host fee of 10% instead of 20%.
+
+A.2 The 90-day window starts when a guest first pays for one of your bookings. The reduced fee applies to bookings made before the window ends. After that, the standard host fee applies automatically.
+
+A.3 The founding host rate is personal to you and your current listing, and ends early if your account is suspended for breaking this Agreement. thrml may end the program for new hosts at any time without affecting a founding host's remaining window.$legal$, '2026-12-18T00:00:00Z', false
+from public.legal_documents where doc_type = 'host_terms' and is_active;
+update public.legal_documents set is_active = false where doc_type = 'host_terms' and is_active;
+update public.legal_documents set is_active = true where doc_type = 'host_terms' and version = 'host-v2.1-2026-12';
+
+do $check$
+declare h text;
+begin
+  select body into h from public.legal_documents where doc_type = 'host_terms' and is_active and version = 'host-v2.1-2026-12';
+  if h is null or strpos(h, '4.4 You promise') = 0 or strpos(h, 'host protection program') = 0
+     or strpos(h, 'Founding Host Addendum') = 0 then
+    raise exception 'Host Agreement update did not apply cleanly; nothing published';
+  end if;
+end
+$check$;
+
+commit;

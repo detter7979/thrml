@@ -971,7 +971,7 @@ export function DashboardBookingsClient({ userRole = "guest" }: { userRole?: "gu
                               <div className="min-w-0 flex-1">
                                 <p className="text-sm">${Number(booking.price_per_person ?? 0).toFixed(0)} × {booking.guest_count ?? 1} guests × {booking.duration_hours ?? 1}h</p>
                                 <p className="text-sm text-[#6C5B4F]">Subtotal: ${subtotal.toFixed(0)}</p>
-                                <p className="text-sm text-[#6C5B4F]">Service fee (12%): ${serviceFee.toFixed(0)}</p>
+                                <p className="text-sm text-[#6C5B4F]">Service fee: ${serviceFee.toFixed(0)}</p>
                                 <p className="mt-2 border-t border-dashed pt-2 text-sm font-semibold">Total: ${total.toFixed(0)}</p>
                               </div>
                               <span className={`shrink-0 rounded-full px-3 py-1 text-xs capitalize ${statusPill(booking.status)}`}>

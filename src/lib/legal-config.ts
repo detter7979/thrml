@@ -7,5 +7,5 @@ export const LEGAL_VERSIONS = {
   // Must match the active rows in legal_documents (the published text).
   TERMS: "v1.4",
   PRIVACY: "v1.4",
-  HOST_AGREEMENT: "host-v2.0-2026-12",
+  HOST_AGREEMENT: "host-v2.1-2026-12",
 } as const

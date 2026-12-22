@@ -167,13 +167,13 @@ You agree to meet these standards for every session:
 
 11.2 If the law requires thrml to collect and pay sales or other taxes on bookings, we will add them at checkout and pay them, and tell you.
 
-11.3 Our payments partner may issue tax forms (such as a 1099-K) and may ask you for tax information to do so.
+11.3 thrml, through our payments partner, may issue tax forms (such as a 1099-K) and may ask you for tax information to do so.
 
 ## 12. Guests, conduct and damage
 
 12.1 You may refuse entry, or end a session early, if guests exceed the booked number or listed capacity, appear intoxicated, or behave in a way that puts people or property at risk. Tell thrml through the app as soon as you can, and we'll decide any refund under our resolution process.
 
-12.2 If a guest damages your property, report it through thrml within 48 hours of the session with photos and a description. thrml will review it under our resolution process.
+12.2 If a guest damages your property, report it through thrml within 7 days of the session with photos and a description. thrml will review it under our resolution process.
 
 12.3 You may not discriminate against guests on the basis of race, color, religion, national origin, sex, sexual orientation, gender identity, disability, age, marital status or any other characteristic protected by law. You may set house rules that apply equally to everyone.
 

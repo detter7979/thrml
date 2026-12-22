@@ -66,7 +66,7 @@ export function DashboardShell({
   const hostDesktopPrimaryItems = [
     { href: "/dashboard", label: "Overview", icon: Home },
     { href: "/dashboard/messages", label: "Messages", icon: MessageCircle },
-    { href: "/dashboard/listings", label: "My saunas", icon: Sparkles },
+    { href: "/dashboard/listings", label: "My listings", icon: Sparkles },
     { href: "/dashboard/bookings", label: "Bookings", icon: CalendarDays },
     { href: "/dashboard/referrals", label: "Referrals", icon: Gift },
   ]
@@ -88,7 +88,7 @@ export function DashboardShell({
   const mobileHeaderTitle = pathname.startsWith("/dashboard/messages")
     ? "Inbox"
     : pathname.startsWith("/dashboard/listings")
-      ? "My saunas"
+      ? "My listings"
       : pathname.startsWith("/dashboard/bookings")
         ? "Bookings"
         : pathname.startsWith("/dashboard/saved")
@@ -111,7 +111,7 @@ export function DashboardShell({
         : `${upcomingBookingsCount} upcoming session${upcomingBookingsCount === 1 ? "" : "s"}`
       : null
   // Guests: become a host. Hosts with no listing yet: list your sauna. Hosts with a listing don't
-  // need a sidebar CTA; "Add another sauna" lives on the My saunas page instead.
+  // need a sidebar CTA; "Add another sauna" lives on the My listings page instead.
   const showDashboardPrimaryCta = !isHost || !hasListings
   const dashboardPrimaryCtaHref = !isHost ? "/become-a-host" : "/dashboard/host/new"
   const dashboardPrimaryCtaLabel = !isHost ? "Become a host" : "List your sauna"

@@ -62,7 +62,7 @@ export async function POST(req: NextRequest) {
       if (updateError) {
         return NextResponse.json({ error: "Failed to save Stripe account." }, { status: 500 })
       }
-    } else if (!accountId.startsWith("acct_mock_")) {
+    } else if (!accountId.startsWith("acct_mock_")) { // TODO(pre-launch): isMockHost bypass - skips ensureHostConnectAccountIsIndividual for test accounts. Remove when Stripe goes live.
       await ensureHostConnectAccountIsIndividual(accountId)
     }
 
@@ -126,7 +126,7 @@ export async function GET() {
         charges_enabled: false,
       })
     }
-    const isMockHost = accountId?.startsWith("acct_mock_")
+    const isMockHost = accountId?.startsWith("acct_mock_") // TODO(pre-launch): isMockHost bypass - returns fake connected/enabled status for test accounts. Remove when Stripe goes live.
     if (isMockHost) {
       return NextResponse.json({
         connected: true,

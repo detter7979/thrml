@@ -190,7 +190,7 @@ export function CancelModal({ booking, userRole, onConfirm }: CancelModalProps) 
 
         <div className="space-y-4 text-sm">
           <div className="rounded-xl border border-[#E8DED2] bg-[#FCF8F3] p-3">
-            <p className="font-medium text-[#1A1410]">{booking.listing_title ?? "Thrml session"}</p>
+            <p className="font-medium text-[#1A1410]">{booking.listing_title ?? "thrml session"}</p>
             <p className="text-[#6C5B4F]">{formatSessionSummary(booking)}</p>
           </div>
 

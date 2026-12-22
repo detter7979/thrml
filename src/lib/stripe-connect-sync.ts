@@ -12,7 +12,7 @@ const SYNC_THROTTLE_MS = 2 * 60 * 1000
  * shows payouts as connected.
  */
 export async function syncStripeConnectStatus(userId: string, stripeAccountId: string): Promise<StripeConnectStatus> {
-  if (stripeAccountId.startsWith("acct_mock_")) {
+  if (stripeAccountId.startsWith("acct_mock_")) { // TODO(pre-launch): isMockHost bypass - returns fake connected status. Remove when Stripe goes live.
     return { onboardingComplete: true, payoutsEnabled: true, chargesEnabled: true }
   }
   const account = await stripe.accounts.retrieve(stripeAccountId)

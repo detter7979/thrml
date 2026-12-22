@@ -133,7 +133,7 @@ export async function GET(req: NextRequest) {
     const id = typeof row.id === "string" ? row.id : null
     if (!id) continue
     listingMap.set(id, {
-      title: typeof row.title === "string" ? row.title : "Thrml session",
+      title: typeof row.title === "string" ? row.title : "thrml session",
       service_type: typeof row.service_type === "string" ? row.service_type : "wellness session",
     })
   }

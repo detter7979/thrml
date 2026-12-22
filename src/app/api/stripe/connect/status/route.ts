@@ -33,7 +33,7 @@ export async function GET() {
         charges_enabled: false,
       })
     }
-    const isMockHost = profile.stripe_account_id?.startsWith("acct_mock_")
+    const isMockHost = profile.stripe_account_id?.startsWith("acct_mock_") // TODO(pre-launch): isMockHost bypass - returns fake enabled status. Remove when Stripe goes live.
     if (isMockHost) {
       return NextResponse.json({
         onboarding_complete: true,

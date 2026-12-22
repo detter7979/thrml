@@ -434,7 +434,7 @@ export default async function ListingDetailPage({
       : { data: null as null }
   const hostStripeProfile = hostStripeById ?? hostStripeByUserId
   const host = hostStripeProfile
-  const isMockHost = host?.stripe_account_id?.startsWith("acct_mock_")
+  const isMockHost = host?.stripe_account_id?.startsWith("acct_mock_") // TODO(pre-launch): isMockHost bypass - allows booking flow for test hosts without real Stripe. Remove when Stripe goes live.
 
   const [{ data: ratingsRow, error: ratingsError }, reviewsResult, listingReviewsResult] = await Promise.all([
     admin.from("listing_ratings").select("avg_overall, review_count").eq("listing_id", id).maybeSingle(),
@@ -616,7 +616,7 @@ export default async function ListingDetailPage({
       ) : null}
       {isPreview ? (
         <div className="sticky top-0 z-40 border-b border-[#E7D9C8] bg-[#FFF4E8] px-4 py-2 text-center text-sm text-[#7A4A23]">
-          Preview — this listing isn&apos;t live yet{listing.approval_status === "pending" ? " (pending review)" : ""}. Guests can&apos;t see or book it.
+          Preview: this listing isn&apos;t live yet{listing.approval_status === "pending" ? " (pending review)" : ""}. Guests can&apos;t see or book it.
         </div>
       ) : (
         <script

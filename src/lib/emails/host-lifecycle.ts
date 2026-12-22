@@ -125,7 +125,7 @@ async function sendListingBestPracticesEmail(profile: HostProfileRow): Promise<b
         "Open the times people want. Evenings and weekend mornings are popular for a sauna.",
         "Leave a buffer between sessions so you have time to reset the sauna.",
       ],
-      cta: { label: "Open my saunas", href: `${APP_URL}/dashboard/listings` },
+      cta: { label: "View my listings", href: `${APP_URL}/dashboard/listings` },
     },
   })
 
@@ -414,7 +414,7 @@ async function sendHostTipsEmail(args: {
             "Block your personal time ahead, so you don't have to decline requests.",
             "Turn on instant book once your routine feels easy. Guests can book without waiting on you.",
           ],
-      cta: { label: "Open my saunas", href: `${APP_URL}/dashboard/listings` },
+      cta: { label: "View my listings", href: `${APP_URL}/dashboard/listings` },
       footnote: `You're receiving host tips because product updates are enabled. Manage preferences: ${APP_URL}/dashboard/account#notifications`,
     },
   })

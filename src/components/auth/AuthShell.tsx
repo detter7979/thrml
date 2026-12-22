@@ -5,9 +5,9 @@ import Image from "next/image"
 import Link from "next/link"
 
 const QUOTES = [
-  "Finally a sauna I can actually get into. — Marcus T., Seattle",
-  "Booked a float tank 10 minutes from home. Unreal. — Priya K.",
-  "Listed my barrel sauna in 5 minutes. Booked the next day. — Erik L.",
+  "Finally a sauna I can actually get into. - Marcus T., Seattle",
+  "Booked a float tank 10 minutes from home. Unreal. - Priya K.",
+  "Listed my barrel sauna in 5 minutes. Booked the next day. - Erik L.",
 ]
 
 export function AuthShell({

@@ -149,7 +149,7 @@ export function WaiverModal({
                 <Link href="/support" className="font-medium text-destructive underline underline-offset-2">
                   support page
                 </Link>{" "}
-                — we will help before you continue.
+                and we will help before you continue.
               </p>
             </div>
 
@@ -175,7 +175,7 @@ export function WaiverModal({
             <label className="flex items-start gap-3 rounded-md border border-[#E6DDD3] px-3 py-2">
               <Checkbox checked={checked} onCheckedChange={(value) => setChecked(Boolean(value))} />
               <span className="text-[13px] leading-5 text-[#1A1410]">
-                I have read and agree to the above Assumption of Risk, Thrml&apos;s{" "}
+                I have read and agree to the above Assumption of Risk, thrml&apos;s{" "}
                 <Link href="/legal/terms" target="_blank" rel="noopener noreferrer" className="underline">
                   Terms of Service
                 </Link>

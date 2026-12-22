@@ -921,7 +921,7 @@ export function HostNewListingClient({
     if (minTotal === maxTotal) {
       return `${formatHoursMinutes(serviceDurationMinHours, serviceDurationMinMinutes)} sessions`
     }
-    return `${formatHoursMinutes(serviceDurationMinHours, serviceDurationMinMinutes)}—${formatHoursMinutes(serviceDurationMaxHours, serviceDurationMaxMinutes)} sessions`
+    return `${formatHoursMinutes(serviceDurationMinHours, serviceDurationMinMinutes)}–${formatHoursMinutes(serviceDurationMaxHours, serviceDurationMaxMinutes)} sessions`
   }, [
     serviceDurationMaxHours,
     serviceDurationMaxMinutes,
@@ -1224,7 +1224,7 @@ export function HostNewListingClient({
             {draftSaveState === "saving" || draftSaveState === "pending"
               ? "Saving draft…"
               : draftSaveState === "saved"
-                ? "Draft saved — you can leave and finish later."
+                ? "Draft saved. You can leave and finish later."
                 : draftSaveState === "error"
                   ? "Couldn't save your draft. Check your connection."
                   : null}
@@ -1236,7 +1236,7 @@ export function HostNewListingClient({
             <div className="transition-all duration-200">
               {!SKIP_SERVICE_TYPE_STEP && step === 1 ? (
                 <div className="space-y-5">
-                  <h2 className="type-h2">Step 1 — Select service type</h2>
+                  <h2 className="type-h2">Step 1: Select service type</h2>
                   <div className="space-y-2">
                     <Label>Service type</Label>
                     <div className="grid gap-2 sm:grid-cols-2">
@@ -1269,7 +1269,7 @@ export function HostNewListingClient({
 
               {step === 2 ? (
                 <div className="space-y-5">
-                  <h2 className="type-h2">Step {getWizardDisplayStep(2)} — Service details</h2>
+                  <h2 className="type-h2">Step {getWizardDisplayStep(2)}: Service details</h2>
                   {SKIP_SERVICE_TYPE_STEP ? (
                     <p className="text-sm text-muted-foreground">
                       You&apos;re listing a private sauna on thrml. Payouts and identity verification are available
@@ -1609,7 +1609,7 @@ export function HostNewListingClient({
 
               {step === 4 ? (
                 <div className="space-y-5">
-                  <h2 className="type-h2">Step {getWizardDisplayStep(4)} — Photos & amenities</h2>
+                  <h2 className="type-h2">Step {getWizardDisplayStep(4)}: Photos & amenities</h2>
                   <div className="space-y-3">
                     <Label>Photos (minimum 3)</Label>
                     <div
@@ -1707,7 +1707,7 @@ export function HostNewListingClient({
 
               {step === 5 ? (
                 <div className="space-y-5">
-                  <h2 className="type-h2">Step {getWizardDisplayStep(5)} — Location & availability</h2>
+                  <h2 className="type-h2">Step {getWizardDisplayStep(5)}: Location & availability</h2>
                   <div className="space-y-2">
                     <Label htmlFor="address">Address</Label>
                     <Input
@@ -1811,7 +1811,7 @@ export function HostNewListingClient({
 
               {step === 3 ? (
                 <div className="space-y-5">
-                  <h2 className="type-h2">Step {getWizardDisplayStep(3)} — Pricing</h2>
+                  <h2 className="type-h2">Step {getWizardDisplayStep(3)}: Pricing</h2>
                   {bookingModel === "fixed_session" ? (
                     <div className="space-y-2">
                       <Label htmlFor="price-session">Price per session</Label>
@@ -2056,7 +2056,7 @@ export function HostNewListingClient({
             {step === TOTAL_STEPS && !insuranceAttested && !insuranceAttestationChecked ? (
               <p className="text-sm text-[#6D5E51]">
                 Confirm the insurance attestation on this step to publish. Identity verification and payouts can be
-                completed afterward from My saunas.
+                completed afterward from My listings.
               </p>
             ) : null}
 

@@ -337,7 +337,7 @@ export function Navbar() {
                   <>
                     <DropdownMenuItem asChild>
                       <Link href="/dashboard/listings" onClick={closeUserMenu}>
-                        My saunas
+                        My listings
                       </Link>
                     </DropdownMenuItem>
                     <DropdownMenuItem asChild>

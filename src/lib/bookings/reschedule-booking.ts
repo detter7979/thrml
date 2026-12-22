@@ -256,7 +256,7 @@ export async function rescheduleBooking(params: RescheduleBookingParams): Promis
   try {
     await sendBookingRescheduledEmails({
       booking: updatedBooking,
-      listingTitle: (listing?.title as string | null) ?? "Thrml session",
+      listingTitle: (listing?.title as string | null) ?? "thrml session",
       guestEmail: guestAuth.data.user?.email ?? null,
       hostEmail: hostAuth.data.user?.email ?? null,
       requestedBy,

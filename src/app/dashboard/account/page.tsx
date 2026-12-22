@@ -46,7 +46,7 @@ export default async function DashboardAccountPage() {
         house_rules: profileById.house_rules ?? legacyProfile?.house_rules ?? [],
       }
     : legacyProfile
-  const isMockHost = profile?.stripe_account_id?.startsWith("acct_mock_")
+  const isMockHost = profile?.stripe_account_id?.startsWith("acct_mock_") // TODO(pre-launch): isMockHost bypass - skips Stripe onboarding/verification UI for test hosts. Remove when Stripe goes live.
   const houseRules = Array.isArray(profile?.house_rules)
     ? profile.house_rules.filter((rule): rule is string => typeof rule === "string")
     : []

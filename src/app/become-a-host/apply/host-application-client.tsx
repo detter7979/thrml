@@ -122,7 +122,7 @@ export function HostApplicationClient({
     founding && founding.spotsLeft > 0
       ? `${founding.spotsLeft} of ${founding.cap} founding spots open`
       : founding
-        ? "Founding spots are full — apply for the next group"
+        ? "Founding spots are full. Apply for the next group"
         : null
 
   function choose(value: OwnsSauna) {

@@ -421,7 +421,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<Param
     guest_email: guestEmail,
     host_name: hostProfile?.full_name ?? null,
     host_email: hostEmail,
-    listing_title: listing?.title ?? "Thrml session",
+    listing_title: listing?.title ?? "thrml session",
     service_type: listing?.service_type ?? "sauna",
     cancellation_policy: listing?.cancellation_policy ?? null,
     cancellation_reason: parsed.data.reason ?? null,

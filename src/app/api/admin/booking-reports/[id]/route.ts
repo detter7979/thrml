@@ -92,11 +92,11 @@ async function notifyReporter(
       ? [
           `Thanks for your report about ${visit}${what}. We reviewed it and took action under our guest rules.`,
           "To protect everyone's privacy, we don't share the details of what happens to another person's account. The guest isn't told who reported them.",
-          "If anything else comes up, report it from My saunas or reply to this email.",
+          "If anything else comes up, report it from My listings or reply to this email.",
         ]
       : [
           `Thanks for your report about ${visit}${what}. We reviewed it and didn't take action this time.`,
-          "That usually means we couldn't confirm what happened from the details we had. If something else comes up, report it from My saunas with photos if you can, or reply to this email.",
+          "That usually means we couldn't confirm what happened from the details we had. If something else comes up, report it from My listings with photos if you can, or reply to this email.",
         ]
     const { html, text } = await renderThrmlEmailPair({
       preview: "We reviewed your report",

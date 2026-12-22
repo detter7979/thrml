@@ -107,7 +107,7 @@ function buildFaqs(input: {
     {
       question: "What does it cost?",
       answer: input.foundingOffer
-        ? `Listing is free and there are no monthly fees. When a session is booked, thrml keeps a service fee and you keep ${input.hostKeepLabel} of your price. Founding hosts pay just ${input.foundingOffer.feePercent}% for their first ${input.foundingOffer.windowDays} days of bookings — the clock starts at your first booking.`
+        ? `Listing is free and there are no monthly fees. When a session is booked, thrml keeps a service fee and you keep ${input.hostKeepLabel} of your price. Founding hosts pay just ${input.foundingOffer.feePercent}% for their first ${input.foundingOffer.windowDays} days of bookings. The clock starts at your first booking.`
         : `Listing is free. When a session is booked, thrml keeps a service fee and you keep ${input.hostKeepLabel} of your price. There are no monthly fees.`,
     },
     {
@@ -142,7 +142,7 @@ function buildFaqs(input: {
     {
       question: "When will I get bookings?",
       answer: input.guestBookingsOpen
-        ? "Guests can book now. Demand varies with location, availability and pricing — hosts who keep their calendar open and share their listing tend to see bookings soonest."
+        ? "Guests can book now. Demand varies with location, availability and pricing. Hosts who keep their calendar open and share their listing tend to see bookings soonest."
         : "We're welcoming founding hosts across the Seattle area first, and we'll open bookings to guests once there's a strong mix of spaces. We'll email you before guests can book. After launch, demand will vary with your location, availability and pricing.",
     },
   ]
@@ -180,7 +180,7 @@ export function HostLandingIntro({
       className="h-12 w-full rounded-full bg-[#C4623A] text-base font-medium text-white hover:bg-[#b05530]"
       onClick={() => onStart(placement)}
     >
-      {applyFirst ? `Apply to host your ${spaceNoun} →` : signedOut ? `List your ${spaceNoun} — it's free →` : "Get started →"}
+      {applyFirst ? `Apply to host your ${spaceNoun} →` : signedOut ? `List your ${spaceNoun}, it's free →` : "Get started →"}
     </Button>
   )
 
@@ -200,7 +200,7 @@ export function HostLandingIntro({
         </h1>
         <p className="text-sm leading-relaxed text-neutral-500">
           thrml lets people book private time in your {spaceNoun} by the session. You set the price, the hours and the
-          rules — we handle bookings and payments.
+          rules. We handle bookings and payments.
         </p>
       </div>
 
@@ -239,11 +239,11 @@ export function HostLandingIntro({
         <ol className="space-y-2 text-sm text-[#2F241E]">
           <li>
             <span className="font-medium">1. List your {spaceNoun}.</span>{" "}
-            <span className="text-neutral-500">3+ photos, your price per session and your hours — about 10 minutes.</span>
+            <span className="text-neutral-500">3+ photos, your price per session and your hours. About 10 minutes.</span>
           </li>
           <li>
             <span className="font-medium">2. Guests book.</span>{" "}
-            <span className="text-neutral-500">Instantly or by request — your call. They agree to your house rules.</span>
+            <span className="text-neutral-500">Instantly or by request, your call. They agree to your house rules.</span>
           </li>
           <li>
             <span className="font-medium">3. You get paid.</span>{" "}
@@ -264,7 +264,7 @@ export function HostLandingIntro({
           <ul className="space-y-1 text-sm text-[#2F241E]">
             <li>
               <span className="font-medium">Live on day one</span>{" "}
-              <span className="text-neutral-500">— your listing is ready when guest bookings open.</span>
+              <span className="text-neutral-500">: your listing is ready when guest bookings open.</span>
             </li>
             <li>
               <span className="font-medium">Direct support</span>{" "}
@@ -275,13 +275,13 @@ export function HostLandingIntro({
                 <li>
                   <span className="font-medium">{foundingOffer.feePercent}% host fee</span>{" "}
                   <span className="text-neutral-500">
-                    instead of the standard rate for your first {foundingOffer.windowDays} days of bookings — the clock
+                    instead of the standard rate for your first {foundingOffer.windowDays} days of bookings. The clock
                     starts at your first booking.
                   </span>
                 </li>
                 <li>
                   <span className="font-medium">First {foundingOffer.cap} hosts only</span>{" "}
-                  <span className="text-neutral-500">— publish your listing before guest launch to claim a spot.</span>
+                  <span className="text-neutral-500">: publish your listing before guest launch to claim a spot.</span>
                 </li>
               </>
             ) : null}
@@ -310,7 +310,7 @@ export function HostLandingIntro({
         <h2 className="font-serif text-xl text-[#1A1410]">Why we built thrml</h2>
         <p className="text-sm leading-relaxed text-neutral-600">
           We&apos;re a small Seattle team. The people who built backyard saunas and home recovery spaces have them
-          sitting empty most of the day, while most people never get to experience one. thrml closes that gap — no
+          sitting empty most of the day, while most people never get to experience one. thrml closes that gap: no
           memberships, no front desks, just private time in a space someone cared enough to build.
         </p>
         <Link href="/our-story" className="text-xs text-[#8B4513] underline underline-offset-2">

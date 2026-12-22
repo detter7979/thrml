@@ -706,7 +706,7 @@ export function AccountClient({
     return `${stripeAccountId.slice(0, 8)}...${stripeAccountId.slice(-4)}`
   }, [stripeAccountId])
   const hasStripeAccount = Boolean(stripeAccountId)
-  const isMockHost = stripeAccountId?.startsWith("acct_mock_")
+  const isMockHost = stripeAccountId?.startsWith("acct_mock_") // TODO(pre-launch): isMockHost bypass - treats test hosts as fully onboarded. Remove when Stripe goes live.
   const payoutsFullyEnabled = Boolean(
     isMockHost || stripePayoutsEnabled || connectStatus.payoutsEnabled
   )
@@ -904,7 +904,7 @@ export function AccountClient({
                 <CheckCircle2 className="size-4" />
                 Password reset email sent to {email}.
               </p>
-              <p className="mt-1 text-xs">Check your inbox — the link expires in 1 hour.</p>
+              <p className="mt-1 text-xs">Check your inbox. The link expires in 1 hour.</p>
             </div>
             <Button variant="outline" onClick={sendPasswordResetEmail} disabled={isSendingPasswordReset}>
               {isSendingPasswordReset ? (
@@ -1193,6 +1193,53 @@ export function AccountClient({
             or update your{" "}
             <CookieSettingsLink className="underline" />.
           </p>
+        </div>
+      </section>
+
+      {/* Legal references */}
+      <section className="space-y-4">
+        <h2 className="font-serif text-lg text-[#1A1410]">Legal</h2>
+        <div className="space-y-2 text-sm">
+          <div>
+            <Link href="/legal/terms" className="text-[#8B4513] underline-offset-2 hover:underline">
+              Terms of Service
+            </Link>
+          </div>
+          <div>
+            <Link href="/privacy" className="text-[#8B4513] underline-offset-2 hover:underline">
+              Privacy Policy
+            </Link>
+          </div>
+          <div>
+            <Link href="/legal/consumer-health-data" className="text-[#8B4513] underline-offset-2 hover:underline">
+              Consumer Health Data Privacy Policy
+            </Link>
+          </div>
+          {hostingEnabled ? (
+            <div>
+              <Link href="/legal/host-terms" className="text-[#8B4513] underline-offset-2 hover:underline">
+                Host Agreement
+              </Link>
+            </div>
+          ) : null}
+          <div>
+            <Link href="/faq" className="text-[#8B4513] underline-offset-2 hover:underline">
+              FAQ
+            </Link>
+          </div>
+          <div>
+            <Link href="/disclaimers" className="text-[#8B4513] underline-offset-2 hover:underline">
+              Disclaimers
+            </Link>
+          </div>
+          <div>
+            <Link href="/copyright" className="text-[#8B4513] underline-offset-2 hover:underline">
+              Copyright &amp; DMCA
+            </Link>
+          </div>
+          <div>
+            <CookieSettingsLink className="text-[#8B4513] underline-offset-2 hover:underline" />
+          </div>
         </div>
       </section>
 

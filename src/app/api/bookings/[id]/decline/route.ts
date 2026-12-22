@@ -87,7 +87,7 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<Para
   void Promise.allSettled([
     sendGuestBookingRequestDeclinedEmail({
       booking_id: booking.id,
-      listing_title: listing.title ?? "Thrml session",
+      listing_title: listing?.title ?? "thrml session",
       listing_id: booking.listing_id,
       service_type: listing.service_type ?? "sauna",
       session_date: booking.session_date ?? null,

@@ -63,7 +63,7 @@ const TRUST_POINTS = [
   {
     icon: Lock,
     title: "Yours alone",
-    body: "Book by the session. The space is private for your time — no memberships, no crowds.",
+    body: "Book by the session. The space is private for your time: no memberships, no crowds.",
   },
 ] as const
 
@@ -106,7 +106,7 @@ export default async function GuestLandingPage({ params }: { params: Promise<Pag
           </h1>
           <p className="mx-auto mt-4 max-w-2xl text-lg text-white/70">
             Backyard and home {labelLower}s hosted by locals around {cityDisplay}. The space is yours alone for
-            your session — no memberships, no crowded spa.
+            your session. No memberships, no crowded spa.
           </p>
           {preLaunch ? (
             <p className="mx-auto mt-5 inline-block rounded-full border border-white/20 px-4 py-1.5 text-sm text-[#F5EFE8]">

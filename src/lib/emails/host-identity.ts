@@ -52,7 +52,7 @@ export async function sendHostIdentityVerifiedEmail(args: {
         "Your Verified Host badge shows on your listings. It confirms who you are. It doesn't speak to the safety, quality or condition of your sauna.",
         "Thanks for helping guests book with confidence.",
       ],
-      cta: { label: "Open my saunas", href: `${APP_URL}/dashboard/listings` },
+      cta: { label: "View my listings", href: `${APP_URL}/dashboard/listings` },
       footnote: "Questions? Just reply to this email.",
     },
   })

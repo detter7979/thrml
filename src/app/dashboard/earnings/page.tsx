@@ -95,7 +95,7 @@ export default async function DashboardEarningsPage() {
   const guestOnly = !hasListings && (profile?.ui_intent ?? "guest") === "guest"
   const hostingEnabled = hasListings || profile?.ui_intent === "host" || profile?.ui_intent === "both"
   if (!hostingEnabled) redirect("/dashboard")
-  const isMockHost = profile?.stripe_account_id?.startsWith("acct_mock_")
+  const isMockHost = profile?.stripe_account_id?.startsWith("acct_mock_") // TODO(pre-launch): isMockHost bypass - shows mock earnings data for test hosts. Remove when Stripe goes live.
 
   const now = new Date()
   const currentMonth = now.getMonth()

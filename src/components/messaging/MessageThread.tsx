@@ -250,7 +250,7 @@ export function MessageThread({
           </div>
         </div>
         <p className="mt-3 rounded-md border border-[#E6DDD3] bg-[#FCF8F3] px-3 py-2 text-xs text-[#6C5B4F]">
-          Thrml never asks you to pay outside the platform. Report any requests to do so.
+          thrml never asks you to pay outside the platform. Report any requests to do so.
         </p>
       </header>
 

@@ -6,7 +6,7 @@ import { loadBookingConfirmationExtras } from "@/lib/emails/booking-confirmation
 
 const APP_URL = THRML_APP_URL
 
-/** Hosts see bookings under My saunas; ?booking= opens that sauna's list at the booking. */
+/** Hosts see bookings under My listings; ?booking= opens that listing's list at the booking. */
 export function hostBookingUrl(bookingId?: string | null) {
   return `${APP_URL}/dashboard/listings${bookingId ? `?booking=${encodeURIComponent(bookingId)}` : ""}`
 }
@@ -272,7 +272,7 @@ export async function sendHostCancellationNotice(
         { label: "Date & time", value: when },
       ],
       paragraphs: ["That time is open on your calendar again, so another guest can book it."],
-      cta: { label: "View my saunas", href: `${APP_URL}/dashboard/listings` },
+      cta: { label: "View my listings", href: `${APP_URL}/dashboard/listings` },
     },
   })
 }
@@ -328,7 +328,7 @@ export async function sendHostCancellationConfirmation(booking: BookingEmailPayl
         { label: "Date & time", value: when },
       ],
       paragraphs: ["We've let your guest know, and they get a full refund."],
-      cta: { label: "View my saunas", href: `${APP_URL}/dashboard/listings` },
+      cta: { label: "View my listings", href: `${APP_URL}/dashboard/listings` },
     },
   })
 }

@@ -51,7 +51,7 @@ function refundsRow(label: string) {
     sumRefunds(last90Start, today),
     sumRefunds(ytdStart, today),
     "",
-    "Marketplace Data · refunds + chargebacks",
+    "Total returned to guests · part comes from host payouts",
   ]
 }
 
@@ -77,7 +77,7 @@ function buildPnLDashboardRows() {
     periodRow("  Gross Platform Take (fees)", "D", "Guest + host fees"),
     periodRow("  Cash Platform Revenue", "E", "Guest paid − host payout"),
     refundsRow("  Refunds & Chargebacks"),
-    periodRow("  Net Platform Revenue", "J", "Marketplace Data · net after refunds"),
+    periodRow("  Net Platform Revenue", "J", "Marketplace Data · after thrml's part of refunds"),
     periodRow("  Host Payouts (pass-through)", "F", "Paid to hosts — informational", {
       negate: true,
     }),

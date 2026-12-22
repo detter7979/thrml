@@ -8,6 +8,7 @@ type PostSessionBooking = {
   host_payout: number | null
   session_date?: string | null
   post_session_email_sent?: boolean | null
+  review_submitted?: boolean | null
   host_review_submitted?: boolean | null
   host_review_requested_at?: string | null
   listings: {
@@ -40,13 +41,6 @@ export async function sendPostSessionEmails(
 
   try {
     const hostReviewTasks: Promise<unknown>[] = [
-      sendGuestReviewRequest({
-        bookingId: booking.id,
-        guestId: booking.guest_id,
-        guestEmail: guest.email,
-        guestFirstName: guest.full_name,
-        listingTitle: listing.title ?? "your session",
-      }),
       sendHostPayoutNotice({
         bookingId: booking.id,
         hostId: booking.host_id,
@@ -58,6 +52,19 @@ export async function sendPostSessionEmails(
         hostPayout: Number(booking.host_payout ?? 0),
       }),
     ]
+
+    // Skip the ask if the guest already left a review from their dashboard.
+    if (!booking.review_submitted) {
+      hostReviewTasks.push(
+        sendGuestReviewRequest({
+          bookingId: booking.id,
+          guestId: booking.guest_id,
+          guestEmail: guest.email,
+          guestFirstName: guest.full_name,
+          listingTitle: listing.title ?? "your session",
+        })
+      )
+    }
 
     if (!booking.host_review_submitted && !booking.host_review_requested_at) {
       hostReviewTasks.push(

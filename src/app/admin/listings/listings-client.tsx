@@ -96,6 +96,7 @@ export function AdminListingsClient({ rows }: { rows: AdminListingRow[] }) {
       })
       const payload = (await response.json().catch(() => ({}))) as {
         error?: string
+        founding?: boolean
         foundingRequestedButFull?: boolean
         awaitingIdVerification?: boolean
       }
@@ -103,14 +104,17 @@ export function AdminListingsClient({ rows }: { rows: AdminListingRow[] }) {
         setError(payload.error ?? "Unable to update approval.")
         return
       }
+      const feeNote = payload.founding
+        ? " Founding host rate is on."
+        : payload.foundingRequestedButFull
+          ? " Founding host rate was NOT applied (spots may be full), so the host gets the standard fee."
+          : ""
       setNotice(
         action === "decline"
           ? "Declined. The host was emailed."
           : payload.awaitingIdVerification
-            ? "Approved. It goes live once the host verifies their ID; they were emailed how."
-            : payload.foundingRequestedButFull
-              ? "Approved and live, but founding spots are full, so the host gets the standard fee."
-              : "Approved and live. The host was emailed."
+            ? `Approved. It goes live once the host verifies their ID; they were emailed how.${feeNote}`
+            : `Approved and live. The host was emailed.${feeNote}`
       )
       router.refresh()
     } finally {

@@ -101,8 +101,44 @@ async function ensureConversationId(params: {
   })
 }
 
+/**
+ * Emails and messages the guest how to get in.
+ *
+ * Pass `once` from anything automatic. Approving a request runs this from the approval and again
+ * from the payment webhook a moment later, so automatic sends claim the booking first and only
+ * one goes out. Hosts pressing "send" leave it off so they can resend.
+ */
 export async function sendAccessCode(
-  bookingId: string
+  bookingId: string,
+  options: { once?: boolean } = {}
+): Promise<{ sent: boolean; alreadySent?: boolean; error?: string }> {
+  if (!options.once) return deliverAccessCode(bookingId)
+
+  const admin = createAdminClient()
+  const { data: claimed, error: claimError } = await admin
+    .from("bookings")
+    .update({ access_code_sent: true, access_code_sent_at: new Date().toISOString() })
+    .eq("id", bookingId)
+    .is("access_code_sent_at", null)
+    .select("id")
+    .maybeSingle()
+  if (claimError) return { sent: false, error: claimError.message }
+  if (!claimed) return { sent: true, alreadySent: true }
+
+  const result = await deliverAccessCode(bookingId, { firstSend: true })
+  if (!result.sent) {
+    // Let the next daily run try again.
+    await admin
+      .from("bookings")
+      .update({ access_code_sent: false, access_code_sent_at: null })
+      .eq("id", bookingId)
+  }
+  return result
+}
+
+async function deliverAccessCode(
+  bookingId: string,
+  options: { firstSend?: boolean } = {}
 ): Promise<{ sent: boolean; error?: string }> {
   try {
     const admin = createAdminClient()
@@ -192,7 +228,7 @@ export async function sendAccessCode(
       listing.house_rules_custom ?? null
     )
     const bookingUrl = `${process.env.NEXT_PUBLIC_APP_URL ?? "http://localhost:3000"}/dashboard/bookings`
-    const wasAlreadySent = Boolean(booking.access_code_sent_at)
+    const wasAlreadySent = !options.firstSend && Boolean(booking.access_code_sent_at)
     const subject = `How to get in: ${listing.title ?? "your sauna"} on ${dateLabel}`
     const html = await render(
       AccessCodeEmail({

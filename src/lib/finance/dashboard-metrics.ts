@@ -6,7 +6,7 @@ import {
   grossPlatformTakeCents,
   promoCreditsAppliedCents,
 } from "@/lib/finance/booking-economics"
-import { bookingRefundedDollars } from "@/lib/finance/load-earnings-bookings"
+import { keepPaidBookings, loadRefundTotals } from "@/lib/finance/paid-bookings"
 import {
   readFinanceTrackerCosts,
   type TrackerCostsSummary,
@@ -99,7 +99,7 @@ export type FinanceDashboardPayload = {
 }
 
 const BOOKING_SELECT =
-  "id, listing_id, guest_count, total_charged, host_payout, guest_fee, host_fee, service_fee, subtotal, referral_credit_applied_cents, user_credit_applied_cents, status, created_at"
+  "id, listing_id, guest_count, total_charged, host_payout, guest_fee, host_fee, service_fee, subtotal, referral_credit_applied_cents, user_credit_applied_cents, refunded_amount, status, created_at"
 
 type BookingListingInfo = {
   service_type: string | null
@@ -114,6 +114,7 @@ type BookingWithListing = BookingEconomicsRow & {
   listing_id: string | null
   guest_count: number | null
   status: string | null
+  refunded_amount: number | null
   created_at: string | null
   listings?: BookingListingInfo | null
 }
@@ -132,6 +133,7 @@ function normalizeBookingRow(row: Record<string, unknown>): BookingWithListing {
     listing_id: typeof row.listing_id === "string" ? row.listing_id : null,
     guest_count: row.guest_count != null ? Number(row.guest_count) : null,
     status: typeof row.status === "string" ? row.status : null,
+    refunded_amount: row.refunded_amount != null ? Number(row.refunded_amount) : null,
     created_at: typeof row.created_at === "string" ? row.created_at : null,
     subtotal: row.subtotal as BookingEconomicsRow["subtotal"],
     total_charged: row.total_charged as BookingEconomicsRow["total_charged"],
@@ -175,14 +177,13 @@ function serviceLabel(value: string | null | undefined) {
 function aggregateBreakdown(
   key: string,
   label: string,
-  rows: BookingWithListing[],
-  refundsByBooking: Map<string, number>
+  paid: BookingWithListing[],
+  platformRefundCentsByBooking: Map<string, number>
 ) {
-  const paid = rows.filter((r) => ["confirmed", "completed"].includes(String(r.status)))
   const gmv = paid.reduce((s, r) => s + Number(r.total_charged ?? 0), 0)
   const grossTake = paid.reduce((s, r) => s + dollarsFromCents(grossPlatformTakeCents(r)), 0)
   const cashTake = paid.reduce((s, r) => s + dollarsFromCents(cashPlatformTakeCents(r)), 0)
-  const refunds = paid.reduce((s, r) => s + (refundsByBooking.get(String(r.id)) ?? bookingRefundedDollars(r)), 0)
+  const refunds = paid.reduce((s, r) => s + dollarsFromCents(platformRefundCentsByBooking.get(r.id) ?? 0), 0)
   const guestTotal = paid.reduce((s, r) => s + Math.max(1, Number(r.guest_count ?? 1)), 0)
 
   return {
@@ -217,26 +218,19 @@ async function loadBookingsInRange(admin: AdminClient, start: string, end: strin
 }
 
 async function loadRefundsInRange(admin: AdminClient, start: string, end: string) {
-  const { data } = await admin
-    .from("financial_events")
-    .select("booking_id, amount_cents, event_type")
-    .in("event_type", ["refund", "chargeback", "chargeback_fee"])
-    .gte("occurred_at", `${start}T00:00:00.000Z`)
-    .lte("occurred_at", `${end}T23:59:59.999Z`)
-
-  const byBooking = new Map<string, number>()
-  let chargebacks = 0
-
-  for (const row of data ?? []) {
-    const amount = Math.abs(Number(row.amount_cents ?? 0)) / 100
-    if (row.event_type === "refund" && row.booking_id) {
-      byBooking.set(String(row.booking_id), (byBooking.get(String(row.booking_id)) ?? 0) + amount)
-    } else if (row.event_type === "chargeback" || row.event_type === "chargeback_fee") {
-      chargebacks += amount
-    }
-  }
-
-  return { byBooking, chargebacks }
+  const from = `${start}T00:00:00.000Z`
+  const to = `${end}T23:59:59.999Z`
+  const [refunds, { data: chargebackEvents }] = await Promise.all([
+    loadRefundTotals(admin, from, to),
+    admin
+      .from("financial_events")
+      .select("amount_cents")
+      .in("event_type", ["chargeback", "chargeback_fee"])
+      .gte("occurred_at", from)
+      .lte("occurred_at", to),
+  ])
+  const chargebacks = (chargebackEvents ?? []).reduce((s, r) => s + Math.abs(Number(r.amount_cents ?? 0)) / 100, 0)
+  return { refunds, chargebacks }
 }
 
 export async function buildFinanceDashboard(
@@ -297,7 +291,7 @@ export async function buildFinanceDashboard(
     })(),
   ])
 
-  const paidBookings = bookings.filter((b) => ["confirmed", "completed"].includes(String(b.status)))
+  const paidBookings = await keepPaidBookings(admin, bookings)
   const gmv = paidBookings.reduce((s, b) => s + Number(b.total_charged ?? 0), 0)
   const grossTake = paidBookings.reduce((s, b) => s + dollarsFromCents(grossPlatformTakeCents(b)), 0)
   const cashTake = paidBookings.reduce((s, b) => s + dollarsFromCents(cashPlatformTakeCents(b)), 0)
@@ -305,14 +299,10 @@ export async function buildFinanceDashboard(
     (s, b) => s + dollarsFromCents(promoCreditsAppliedCents(b)),
     0
   )
-  const hostPayouts = paidBookings.reduce((s, b) => s + Number(b.host_payout ?? 0), 0)
-  const refundsFromEvents = Array.from(refundData.byBooking.values()).reduce((s, v) => s + v, 0)
-  const refundsFromBookings = paidBookings.reduce(
-    (s, b) => s + bookingRefundedDollars(b as Record<string, unknown>),
-    0
-  )
-  const refunds = Math.max(refundsFromEvents, refundsFromBookings)
-  const netRevenue = cashTake - refunds - refundData.chargebacks
+  const hostPayouts =
+    paidBookings.reduce((s, b) => s + Number(b.host_payout ?? 0), 0) - dollarsFromCents(refundData.refunds.hostCents)
+  const refunds = dollarsFromCents(refundData.refunds.refundedCents)
+  const netRevenue = cashTake - dollarsFromCents(refundData.refunds.platformCents) - refundData.chargebacks
   const guestTotal = paidBookings.reduce((s, b) => s + Math.max(1, Number(b.guest_count ?? 1)), 0)
 
   const costs = costsResult.costs
@@ -420,11 +410,11 @@ export async function buildFinanceDashboard(
     },
     breakdown: {
       byServiceType: Array.from(byService.entries())
-        .map(([key, rows]) => aggregateBreakdown(key, serviceLabel(key), rows, refundData.byBooking))
+        .map(([key, rows]) => aggregateBreakdown(key, serviceLabel(key), rows, refundData.refunds.platformCentsByBooking))
         .sort((a, b) => b.gmv - a.gmv),
       byGeo: Array.from(byGeo.entries())
         .map(([key, rows]) =>
-          aggregateBreakdown(key, key === "unknown" ? "Unknown" : rows[0]?.listings ? marketLabel(rows[0].listings) : key, rows, refundData.byBooking)
+          aggregateBreakdown(key, key === "unknown" ? "Unknown" : rows[0]?.listings ? marketLabel(rows[0].listings) : key, rows, refundData.refunds.platformCentsByBooking)
         )
         .sort((a, b) => b.gmv - a.gmv),
     },

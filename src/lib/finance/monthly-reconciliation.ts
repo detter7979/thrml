@@ -341,8 +341,8 @@ export function buildCloseRows(r: ReconciliationResult): CloseRow[] {
   const m = r.marketplace
   push("money", ["Booking value (what guests paid)", "", m.grossBookingValue, "", "", `${m.bookings} bookings`])
   push("money", ["Platform take (guest + host fees)", "", m.grossPlatformTake, "", "", ""])
-  push("money", ["Host payouts (passed through)", "", m.hostPayouts, "", "", "Not revenue — paid out to hosts"])
-  push("money", ["Refunds", "", -m.refunds, "", "", ""])
+  push("money", ["Host payouts (passed through)", "", m.hostPayouts, "", "", "Not revenue — paid out to hosts, less their part of refunds"])
+  push("money", ["Refunds", "", -m.refunds, "", "", "Total returned to guests"])
   push("money", ["Credits applied", "", -m.creditsApplied, "", "", "Promo / referral credits"])
   push("money", ["Chargebacks", "", -m.chargebacks, "", "", ""])
   push("total", ["NET PLATFORM REVENUE", "", m.netPlatformRevenue, "", "", ""])

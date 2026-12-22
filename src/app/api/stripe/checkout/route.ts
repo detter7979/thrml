@@ -4,6 +4,7 @@ import {
   minNoticeLabel,
   requestConfirmationDeadline,
 } from "@/lib/bookings/min-notice"
+import { prelaunchBookingBlock } from "@/lib/bookings/prelaunch-gate"
 import { sessionInstant } from "@/lib/session-time"
 import { NextRequest, NextResponse } from "next/server"
 import Stripe from "stripe"
@@ -264,6 +265,9 @@ export async function POST(req: NextRequest) {
     }
     const restricted = await restrictedResponseIfBanned(user.id)
     if (restricted) return restricted
+
+    const notOpenYet = prelaunchBookingBlock(user.email)
+    if (notOpenYet) return NextResponse.json({ error: notOpenYet }, { status: 403 })
 
     const body = await req.json()
     const parsed = checkoutSchema.safeParse(body)

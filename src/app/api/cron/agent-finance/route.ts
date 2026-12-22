@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server"
 
 import {
-  upsertDailyFinanceSnapshot,
+  refreshRecentFinanceSnapshots,
 } from "@/lib/finance/snapshot-builder"
 import { renderThrmlEmail } from "@/lib/emails/render-layout"
 import { sendEmail } from "@/lib/emails/send"
@@ -117,7 +117,7 @@ export async function GET(req: NextRequest) {
 
   try {
     const date = yesterday()
-    const snapshot = await upsertDailyFinanceSnapshot(admin, date)
+    const snapshot = await refreshRecentFinanceSnapshots(admin, date)
 
     const refundRate =
       snapshot.gross_booking_value > 0

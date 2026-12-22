@@ -362,7 +362,7 @@ function LoginForm() {
                 required
               />
               <p className="text-sm leading-relaxed text-[#746558]">
-                We&apos;ll email you a secure link — no password needed.
+                We&apos;ll email you a secure link. No password needed.
               </p>
               <Button className={authPrimaryButtonClassName} disabled={isBusy}>
                 {isMagicLinkLoading ? "Sending link..." : "Email me a login link"}

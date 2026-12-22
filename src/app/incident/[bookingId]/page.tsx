@@ -60,13 +60,13 @@ export default async function IncidentReportPage({ params }: { params: Promise<P
           <h1 className="mt-2 font-serif text-[26px] leading-tight text-[#1A1410]">Tell us what happened</h1>
           <p className="mt-3 text-sm leading-relaxed text-[#6C5B4F]">
             <span className="font-medium text-[#3F342B]">Your refund has already been processed.</span> This form helps
-            us document what happened and support you — it is not required to receive your refund.
+            us document what happened and support you. It is not required to receive your refund.
           </p>
           <p className="mt-3 text-[13px] text-[#8D7D70]">
             {listingTitle} · {sessionLabel}
           </p>
           <p className="mt-4 rounded-xl border border-[#E8DDD2] bg-[#FFFCF8] px-4 py-3 text-sm leading-relaxed text-[#6C5B4F]">
-            We are sorry you had this experience. Share whatever you are comfortable with — optional fields help us
+            We are sorry you had this experience. Share whatever you are comfortable with. Optional fields help us
             understand the situation more fully, but only a brief description is required.
           </p>
         </header>

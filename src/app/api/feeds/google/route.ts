@@ -41,7 +41,7 @@ export async function GET() {
       <g:price>${formatFeedPrice(listing.price)}</g:price>
       <g:availability>${escapeXml(listing.availability)}</g:availability>
       <g:condition>new</g:condition>
-      <g:brand>Thrml</g:brand>
+      <g:brand>thrml</g:brand>
       <g:product_type>${escapeXml(getServiceLabel(listing.service_type))}</g:product_type>
       <g:custom_label_0>${escapeXml(listing.service_type)}</g:custom_label_0>
       <g:custom_label_1>${escapeXml(`${listing.location_city}, ${listing.location_state}`)}</g:custom_label_1>
@@ -54,7 +54,7 @@ export async function GET() {
     const xml = `<?xml version="1.0" encoding="UTF-8"?>
 <rss version="2.0" xmlns:g="http://base.google.com/ns/1.0">
   <channel>
-    <title>Thrml — Private Wellness Spaces</title>
+    <title>thrml - Private Wellness Spaces</title>
     <link>${escapeXml(appUrl)}</link>
     <description>Book private saunas, cold plunges, float tanks and more near you.</description>
     <lastBuildDate>${escapeXml(now)}</lastBuildDate>

@@ -137,8 +137,8 @@ const GROUND_RULES = [
   },
   {
     icon: "💳",
-    title: "Payments through Thrml only",
-    body: "Never accept payment outside the platform. Thrml handles all transactions securely.",
+    title: "Payments through thrml only",
+    body: "Never accept payment outside the platform. thrml handles all transactions securely.",
   },
 ]
 
@@ -368,7 +368,7 @@ export function BecomeAHostClient({
                   <div className="space-y-2">
                     <h1 className="font-serif text-3xl text-[#1A1410]">A few ground rules</h1>
                     <p className="text-sm leading-relaxed text-neutral-500">
-                      Thrml hosts share a commitment to quality experiences. These are not complicated
+                      thrml hosts share a commitment to quality experiences. These are not complicated
                       - they are just good hosting.
                     </p>
                   </div>
@@ -395,7 +395,7 @@ export function BecomeAHostClient({
                       className="mt-0.5"
                     />
                     <span className="text-sm leading-relaxed text-[#1A1410]">
-                      I understand and agree to host responsibly on Thrml.
+                      I understand and agree to host responsibly on thrml.
                     </span>
                   </label>
 
@@ -422,7 +422,7 @@ export function BecomeAHostClient({
                   <div className="space-y-2">
                     <h1 className="font-serif text-3xl text-[#1A1410]">Host agreement</h1>
                     <p className="text-sm leading-relaxed text-neutral-500">
-                      A brief summary of what you are agreeing to as a Thrml host.
+                      A brief summary of what you are agreeing to as a thrml host.
                     </p>
                   </div>
 
@@ -430,7 +430,7 @@ export function BecomeAHostClient({
                     <div className="space-y-1">
                       <p className="font-semibold">Independent host status</p>
                       <p className="text-xs text-neutral-500">
-                        You are an independent host, not an employee or agent of Thrml. You are
+                        You are an independent host, not an employee or agent of thrml. You are
                         responsible for the operation, safety, and condition of your space and the
                         experiences you provide.
                       </p>
@@ -462,7 +462,7 @@ export function BecomeAHostClient({
                     <div className="space-y-1">
                       <p className="font-semibold">Platform payments</p>
                       <p className="text-xs text-neutral-500">
-                        All payments must be processed through Thrml. Accepting payment outside the
+                        All payments must be processed through thrml. Accepting payment outside the
                         platform is a violation of the Host Terms and may result in account suspension.
                       </p>
                     </div>
@@ -472,7 +472,7 @@ export function BecomeAHostClient({
                         Host Agreement
                       </Link>
                       , which also covers payouts, cancellations and safety standards. By agreeing,
-                      you also accept Thrml&apos;s{" "}
+                      you also accept thrml&apos;s{" "}
                       <Link href="/legal/terms" target="_blank" className="underline">
                         Terms of Service
                       </Link>{" "}
@@ -491,7 +491,7 @@ export function BecomeAHostClient({
                       className="mt-0.5"
                     />
                     <span className="text-sm leading-relaxed text-[#1A1410]">
-                      I accept the Thrml Host Terms and confirm I have read the agreement above.
+                      I accept the thrml Host Terms and confirm I have read the agreement above.
                     </span>
                   </label>
 

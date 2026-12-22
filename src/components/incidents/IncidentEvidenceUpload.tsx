@@ -258,7 +258,7 @@ export function IncidentEvidenceUpload({
           Photos, video, or documents <span className="font-normal text-[#9D8D80]">(optional)</span>
         </p>
         <p className="mt-1 text-xs text-[#8C7C70]">
-          Upload anything that helps document what happened — photos, video clips, medical paperwork, or other
+          Upload anything that helps document what happened: photos, video clips, medical paperwork, or other
           supporting files.
         </p>
       </div>

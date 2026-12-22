@@ -96,7 +96,7 @@ export function payoutHoldReason(booking: PayoutBooking, checks: PayoutHoldCheck
   const host = booking.host_id ? checks.hostsById.get(booking.host_id) : undefined
   if (!host) return "host_not_found"
   if (host.is_banned) return "host_banned"
-  if (!host.stripe_account_id || host.stripe_account_id.startsWith("acct_mock_")) return "host_payouts_not_set_up"
+  if (!host.stripe_account_id || host.stripe_account_id.startsWith("acct_mock_")) return "host_payouts_not_set_up" // TODO(pre-launch): isMockHost bypass - blocks payouts for test accounts. Remove acct_mock_ check when Stripe goes live.
   if (host.stripe_payouts_enabled === false) return "host_payouts_not_set_up"
   return null
 }

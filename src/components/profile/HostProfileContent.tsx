@@ -239,7 +239,7 @@ export async function HostProfileContent({
 
   const profileSafe = profile ?? {
     id: hostId,
-    full_name: "Thrml Host",
+    full_name: "thrml Host",
     avatar_url: null,
     tagline: null,
     bio: null,
@@ -253,7 +253,7 @@ export async function HostProfileContent({
   const ownerNameFromAuth =
     canViewAsOwner && typeof user?.user_metadata?.full_name === "string" ? user.user_metadata.full_name : null
   const hostName =
-    (typeof profileSafe.full_name === "string" && profileSafe.full_name.trim()) || ownerNameFromAuth || "Thrml Host"
+    (typeof profileSafe.full_name === "string" && profileSafe.full_name.trim()) || ownerNameFromAuth || "thrml Host"
   const hostIdVerified = profileSafe.id_verified === true
   const hostFirstName = firstName(hostName)
   const hostInitials = initials(hostName || "Host")

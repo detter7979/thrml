@@ -91,7 +91,7 @@ export default async function DashboardListingsPage({
     (profile?.ui_intent ?? "guest") === "host" ||
     (profile?.ui_intent ?? "guest") === "both" ||
     (listings ?? []).length > 0
-  const isMockHost = profile?.stripe_account_id?.startsWith("acct_mock_")
+  const isMockHost = profile?.stripe_account_id?.startsWith("acct_mock_") // TODO(pre-launch): isMockHost bypass - treats test hosts as payout-connected. Remove when Stripe goes live.
   const payoutsConnected = Boolean(
     isMockHost ||
       (profile?.stripe_account_id &&
@@ -443,7 +443,7 @@ export default async function DashboardListingsPage({
     <div className={`${DASHBOARD_PAGE.wide} space-y-5`}>
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div className="hidden md:block">
-          <h1 className="font-serif text-3xl text-[#1A1410]">My saunas</h1>
+          <h1 className="font-serif text-3xl text-[#1A1410]">My listings</h1>
           <p className="text-sm text-[#7A6A5D]">
             {activeCount} active · {draftCount} draft
           </p>

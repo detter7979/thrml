@@ -6,7 +6,7 @@ export const revalidate = 3600
 export const metadata: Metadata = {
   title: "Our Story | Why We Built thrml",
   description:
-    "thrml exists to make private wellness spaces — saunas, cold plunges, float tanks — accessible to everyone. No spa membership required.",
+    "thrml exists to make private wellness spaces (saunas, cold plunges, float tanks) accessible to everyone. No spa membership required.",
   alternates: { canonical: "https://usethrml.com/our-story" },
   openGraph: {
     type: "website",
@@ -32,14 +32,14 @@ export default function OurStoryPage() {
       <section className="mx-auto mt-20 max-w-[65ch] space-y-9 text-base leading-relaxed text-[#2F241E] md:mt-24 md:text-lg">
         <p>
           Most people have never experienced a proper sauna, a true cold plunge, or an hour of genuine sensory
-          stillness — not because they don&apos;t want to, but because access has always been the barrier. Wellness
+          stillness, not because they don&apos;t want to, but because access has always been the barrier. Wellness
           infrastructure worth having costs tens of thousands of dollars to build and lives behind spa memberships,
           hotel day passes, and waitlists.
         </p>
 
         <p>
-          Meanwhile, the people who built these spaces — the biohackers, the recovery obsessives, the homeowners who
-          poured their savings into a backyard barrel sauna — have them sitting empty most of the day.
+          Meanwhile, the people who built these spaces (the biohackers, the recovery obsessives, the homeowners who
+          poured their savings into a backyard barrel sauna) have them sitting empty most of the day.
         </p>
 
         <p className="border-l-2 border-[#C75B3A] pl-5 font-serif text-3xl leading-tight text-[#1A1410] md:text-4xl">
@@ -53,7 +53,7 @@ export default function OurStoryPage() {
         </p>
 
         <p>
-          We are starting in Seattle because the city already has the culture — the cold plunge
+          We are starting in Seattle because the city already has the culture: the cold plunge
           communities, the sauna clubs, the biohacking crowd. But the vision is bigger: a world where access to
           restorative wellness is not a luxury, it is something anyone can find in their neighborhood on a Tuesday
           afternoon.
@@ -61,7 +61,7 @@ export default function OurStoryPage() {
 
         <p>
           We are a small team building something we genuinely believe in. If you are a host with a space worth
-          sharing, or a guest looking for something the mainstream wellness industry has not figured out yet —
+          sharing, or a guest looking for something the mainstream wellness industry has not figured out yet:
           welcome.
         </p>
       </section>

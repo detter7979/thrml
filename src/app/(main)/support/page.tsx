@@ -143,7 +143,7 @@ const GUIDE_CATEGORIES: GuideCategory[] = [
       {
         question: "Can I reschedule instead of cancelling?",
         answer:
-          "Yes. From My Bookings (guest) or your listing dashboard (host), open an upcoming confirmed booking and choose Reschedule. Pick a new available time — same session length and price, no extra charge. Guests must reschedule at least 24 hours before the session.",
+          "Yes. From My Bookings (guest) or your listing dashboard (host), open an upcoming confirmed booking and choose Reschedule. Pick a new available time, same session length and price, no extra charge. Guests must reschedule at least 24 hours before the session.",
       },
     ],
   },
@@ -742,7 +742,7 @@ export default function SupportPage() {
                     fieldErrors.subject ? "border-[#B93838]" : ""
                   )}
                 >
-                  <SelectValue placeholder="— Select a topic —" />
+                  <SelectValue placeholder="Select a topic" />
                 </SelectTrigger>
                 <SelectContent className="z-[400] border-warm-100 bg-[#FFFEFD] text-[#1A1410]">
                   {SUPPORT_TOPIC_OPTIONS.map((option) => (

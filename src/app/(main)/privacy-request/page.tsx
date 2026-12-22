@@ -38,7 +38,7 @@ export default async function PrivacyRequestPage() {
       <header>
         <h1 className="font-serif text-4xl">Privacy request</h1>
         <p className="mt-4 text-sm leading-relaxed text-[#5F5148]">
-          Use this form to exercise your privacy rights under applicable state laws — including access, correction,
+          Use this form to exercise your privacy rights under applicable state laws, including access, correction,
           deletion, portability, opt-out of sale or sharing, and consumer health data requests. You do not need an
           account to submit a request.
         </p>

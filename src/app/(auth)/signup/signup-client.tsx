@@ -578,7 +578,7 @@ function SignupForm() {
                     intent === "both" ? "border-[#C75B3A] bg-[#FFF5F0]" : "hover:bg-[#FAF8F4]"
                   )}
                 >
-                  <span className="text-sm font-medium text-[#1A1410]">Both — book and list</span>
+                  <span className="text-sm font-medium text-[#1A1410]">Both: book and list</span>
                 </button>
               </div>
             </div>

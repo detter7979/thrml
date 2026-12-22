@@ -15,7 +15,7 @@ const FAQS = [
   },
   {
     question: "What is the cancellation policy?",
-    answer: "Cancellation policies vary by listing — flexible, moderate, or strict. The policy is displayed on every listing page before you book.",
+    answer: "Cancellation policies vary by listing: flexible, moderate, or strict. The policy is displayed on every listing page before you book.",
   },
   {
     question: "How do I get access to the space?",

@@ -363,7 +363,7 @@ export async function POST(req: NextRequest) {
     console.log("[stripe/checkout] Evaluating mock host check", {
       stripeAccountId: host?.stripe_account_id ?? null,
     })
-    const isMockHost = host?.stripe_account_id?.startsWith("acct_mock_")
+    const isMockHost = host?.stripe_account_id?.startsWith("acct_mock_") // TODO(pre-launch): isMockHost bypass - skips host verification, payout checks, and Stripe session creation for test accounts. Remove all isMockHost branches in this file when Stripe goes live.
     console.log("[stripe/checkout] Mock host check result", { isMockHost })
 
     if (!isMockHost && (host?.is_banned === true || host?.id_verified !== true)) {

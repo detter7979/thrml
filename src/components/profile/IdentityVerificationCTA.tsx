@@ -171,7 +171,7 @@ export function IdentityVerificationCTA({ status, verified, verifiedAt, compact 
         className={`rounded-2xl border border-[#FECACA] bg-[#FEF2F2] p-5 shadow-sm ${compact ? "mb-4" : ""}`}
       >
         <h2 className="text-sm font-medium tracking-wide text-[#991B1B]">IDENTITY</h2>
-        <p className="mt-2 text-sm text-[#7F1D1D]">We need a bit more — please try again.</p>
+        <p className="mt-2 text-sm text-[#7F1D1D]">We need a bit more. Please try again.</p>
         <Button type="button" className="mt-3 bg-[#B45309] hover:bg-[#9A3412]" disabled={starting} onClick={() => void startVerification()}>
           {starting ? (
             <>

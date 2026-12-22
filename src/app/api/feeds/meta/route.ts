@@ -50,7 +50,7 @@ export async function GET() {
       csvField(formatFeedPrice(listing.price)),
       csvField(listing.url),
       csvField(listing.image_url ?? ""),
-      csvField("Thrml"),
+      csvField("thrml"),
       csvField(getServiceLabel(listing.service_type)),
       csvField(listing.service_type),
       csvField(listing.location_city),

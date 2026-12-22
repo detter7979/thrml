@@ -356,7 +356,7 @@ export async function POST(req: NextRequest) {
                     {
                       item_id: booking.listing_id,
                       item_name:
-                        ((listing as Record<string, unknown> | null)?.title as string | null) ?? "Thrml Session",
+                        ((listing as Record<string, unknown> | null)?.title as string | null) ?? "thrml session",
                       item_category:
                         ((listing as Record<string, unknown> | null)?.service_type as string | null) ?? "wellness",
                       price: Number(booking.total_charged ?? 0),

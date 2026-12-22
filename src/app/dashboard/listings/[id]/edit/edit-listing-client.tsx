@@ -1005,7 +1005,7 @@ export function EditListingClient({
           <div className="rounded-xl border border-blue-100 bg-blue-50 p-4">
             <p className="text-sm font-medium text-blue-800">You&apos;ll receive a reminder</p>
             <p className="mt-1 text-xs text-blue-700">
-              Since you&apos;ll be on-site, Thrml sends a reminder 2 hours before each session so you&apos;re ready
+              Since you&apos;ll be on-site, thrml sends a reminder 2 hours before each session so you&apos;re ready
               to greet your guest.
             </p>
           </div>

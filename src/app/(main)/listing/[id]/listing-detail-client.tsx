@@ -283,7 +283,7 @@ function buildServiceDurationLabel(params: {
     const minMinutes = toDisplayMinutes(min, unit)
     const maxMinutes = toDisplayMinutes(max, unit)
     if (minMinutes === maxMinutes) return `${formatCompactDuration(minMinutes)} sessions`
-    return `${formatCompactDuration(minMinutes)}—${formatCompactDuration(maxMinutes)} sessions`
+    return `${formatCompactDuration(minMinutes)}–${formatCompactDuration(maxMinutes)} sessions`
   }
   return `From ${formatCompactDuration(fallbackBlockMins)}`
 }
@@ -707,7 +707,7 @@ function BookingWidget({
     )
     if (selectedStartTime && !selectedStillValid) {
       setSelectedStartTime(null)
-      setSlotNotice("Selected time no longer available for this duration — please choose another slot")
+      setSlotNotice("Selected time no longer available for this duration. Please choose another slot.")
       return
     }
     if (!selectedStartTime) {
@@ -1328,7 +1328,7 @@ export function ListingDetailClient({
                     <motion.div {...heroMotionProps} className="aspect-[4/3] w-full overflow-hidden">
                       <img
                         src={sizedPhoto(photo.url, LISTING_MOBILE_HERO_WIDTH)}
-                        alt={`${title} — photo ${index + 1}`}
+                        alt={`${title} - photo ${index + 1}`}
                         className="h-full w-full object-cover object-center"
                         fetchPriority="high"
                       />
@@ -1337,7 +1337,7 @@ export function ListingDetailClient({
                     <div className="aspect-[4/3] w-full overflow-hidden">
                       <img
                         src={sizedPhoto(photo.url, LISTING_MOBILE_HERO_WIDTH)}
-                        alt={`${title} — photo ${index + 1}`}
+                        alt={`${title} - photo ${index + 1}`}
                         className="h-full w-full object-cover object-center"
                         loading={index === 0 ? undefined : "lazy"}
                         fetchPriority={index === 0 ? "high" : undefined}
@@ -1369,7 +1369,7 @@ export function ListingDetailClient({
             <motion.div {...heroMotionProps} className="overflow-hidden rounded-2xl">
               <img
                 src={sizedPhoto(photos[0].url, 1600)}
-                alt={`${title} — photo 1`}
+                alt={`${title} - photo 1`}
                 className="aspect-[16/9] w-full object-cover object-center"
                 loading="lazy"
               />
@@ -1378,7 +1378,7 @@ export function ListingDetailClient({
               <div className="overflow-hidden rounded-2xl">
                 <img
                   src={sizedPhoto(photos[0].url, 1600)}
-                  alt={`${title} — photo 1`}
+                  alt={`${title} - photo 1`}
                   className="aspect-[16/9] w-full object-cover object-center"
                   loading="lazy"
                 />
@@ -1395,7 +1395,7 @@ export function ListingDetailClient({
                   >
                     <img
                       src={sizedPhoto(photo.url, 960)}
-                      alt={`${title} — photo ${index + 1}`}
+                      alt={`${title} - photo ${index + 1}`}
                       className="h-full w-full object-cover object-center"
                       loading="lazy"
                     />
@@ -1405,7 +1405,7 @@ export function ListingDetailClient({
                     <img
                       src={sizedPhoto(photo.url, 960)}
                       loading="lazy"
-                      alt={`${title} — photo ${index + 1}`}
+                      alt={`${title} - photo ${index + 1}`}
                       className="h-full w-full object-cover object-center"
                     />
                   </div>
@@ -1418,7 +1418,7 @@ export function ListingDetailClient({
               <motion.div {...heroMotionProps} className="relative min-h-0 overflow-hidden">
               <img
                 src={sizedPhoto(galleryPhotos[0]?.url, 1280)}
-                alt={`${title} — photo 1`}
+                alt={`${title} - photo 1`}
                 className="h-full w-full object-cover object-center"
                 loading="lazy"
               />
@@ -1427,7 +1427,7 @@ export function ListingDetailClient({
               <div className="relative min-h-0 overflow-hidden">
               <img
                 src={sizedPhoto(galleryPhotos[0]?.url, 1280)}
-                alt={`${title} — photo 1`}
+                alt={`${title} - photo 1`}
                 className="h-full w-full object-cover object-center"
                 loading="lazy"
               />
@@ -1439,7 +1439,7 @@ export function ListingDetailClient({
                     <img
                       src={sizedPhoto(photo.url, 640)}
                       loading="lazy"
-                      alt={`${title} — photo ${index + 2}`}
+                      alt={`${title} - photo ${index + 2}`}
                       className="h-full w-full object-cover object-center"
                     />
                   </div>
@@ -1479,7 +1479,7 @@ export function ListingDetailClient({
                       <img
                         src={sizedPhoto(photo.url, 1200)}
                         loading="lazy"
-                        alt={`${title} — photo ${index + 1}`}
+                        alt={`${title} - photo ${index + 1}`}
                         className="h-full w-full object-cover object-center"
                       />
                     </div>

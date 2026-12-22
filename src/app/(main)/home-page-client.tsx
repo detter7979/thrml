@@ -52,7 +52,7 @@ export function HomePageClient({ initialListings, preLaunch = false }: HomePageC
   const isHost = viewer.role === "host"
   // Hosts still setting up go to the checklist; active hosts go to their saunas.
   const hostPrimaryCta = viewer.hostSetupDone
-    ? { href: "/dashboard/listings", label: "Manage my saunas" }
+    ? { href: "/dashboard/listings", label: "My listings" }
     : { href: "/dashboard", label: "Finish host setup" }
   const [newsletterEmail, setNewsletterEmail] = useState("")
   const [newsletterStatus, setNewsletterStatus] = useState<"idle" | "loading" | "success">("idle")

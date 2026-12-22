@@ -119,7 +119,7 @@ export function GuestReviewForm({
           className="min-h-[100px] resize-y rounded-xl border-[#E2D8CC] bg-white text-sm text-[#2C231D]"
           onChange={(e) => setComment(e.target.value)}
         />
-        <p className="text-xs text-[#9D8D80]">Only visible to other hosts — not shown on public profiles.</p>
+        <p className="text-xs text-[#9D8D80]">Only visible to other hosts. Not shown on public profiles.</p>
         {comment.length > 0 ? (
           <p className={`text-xs ${comment.length >= 1000 ? "text-rose-700" : "text-[#9D8D80]"}`}>
             {comment.length}/1000

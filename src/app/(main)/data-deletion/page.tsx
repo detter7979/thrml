@@ -17,7 +17,7 @@ export default function DataDeletionPage() {
   return (
     <main className="mx-auto max-w-2xl px-4 py-12 text-[#1A1410] md:px-8">
       <h1 className="font-serif text-4xl">Data Deletion Instructions</h1>
-      <p className="mt-2 text-sm text-[#5F5148]">thrml — usethrml.com</p>
+      <p className="mt-2 text-sm text-[#5F5148]">thrml · usethrml.com</p>
 
       <div className="mt-8 space-y-6 text-sm leading-relaxed text-[#2F241E]">
         <p>

@@ -210,7 +210,7 @@ export function ReferralsClient() {
               {earnings.length === 0 ? (
                 <tr>
                   <td colSpan={5} className="px-4 py-8 text-center text-muted-foreground">
-                    No earnings yet — share your link to get started.
+                    No earnings yet. Share your link to get started.
                   </td>
                 </tr>
               ) : (

@@ -58,9 +58,9 @@ export function ShareButton({ listing, variant = "detail", className }: ShareBut
       content_type: "listing",
       item_id: listing.id,
     })
-    const subject = encodeURIComponent("Check out this wellness space on Thrml")
+    const subject = encodeURIComponent("Check out this wellness space on thrml")
     const body = encodeURIComponent(
-      `I found this on Thrml and thought you might like it:\n\n${listing.title}\n${shareUrl}`
+      `I found this on thrml and thought you might like it:\n\n${listing.title}\n${shareUrl}`
     )
     window.location.href = `mailto:?subject=${subject}&body=${body}`
   }

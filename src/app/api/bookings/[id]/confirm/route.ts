@@ -123,7 +123,7 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<Para
   const listingRecord = listing ?? {
     id: booking.listing_id,
     host_id: session.user.id,
-    title: "Thrml session",
+    title: "thrml session",
     access_type: null,
     access_instructions: null,
     access_code_send_timing: null,
@@ -162,7 +162,7 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<Para
 
       await sendGuestBookingPaymentCaptureFailedEmail({
         booking_id: booking.id,
-        listing_title: listingRecord.title ?? "Thrml session",
+        listing_title: listingRecord.title ?? "thrml session",
         listing_id: booking.listing_id,
         service_type: listingRecord.service_type ?? "sauna",
         session_date: booking.session_date ?? null,

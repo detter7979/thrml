@@ -7,7 +7,7 @@
 export const TERMS_OF_SERVICE_BODY = `Please read these Terms of Service carefully before using the thrml platform. By accessing or using our services, you agree to be bound by these terms.
 
 1. About thrml
-thrml LLC ("we," "us," or "our") operates an online peer-to-peer marketplace that connects independent wellness space owners ("Hosts") with individuals seeking access to private wellness experiences ("Guests"), including but not limited to saunas, cold plunge tubs, infrared light therapy, float tanks, contrast therapy, PEMF therapy, hyperbaric chambers, and halotherapy spaces. thrml is a technology platform and marketing service - we do not own, operate, manage, or control any of the wellness spaces listed on our platform.
+THRML LLC ("thrml," "we," "us," or "our") operates an online peer-to-peer marketplace that connects independent wellness space owners ("Hosts") with individuals seeking access to private wellness experiences ("Guests"), including but not limited to saunas, cold plunge tubs, infrared light therapy, float tanks, contrast therapy, PEMF therapy, hyperbaric chambers, and halotherapy spaces. thrml is a technology platform and marketing service - we do not own, operate, manage, or control any of the wellness spaces listed on our platform.
 
 2. Acceptance of Terms
 By creating an account, listing a space, making a booking, or otherwise using the thrml platform, website, or mobile application, you confirm that you have read, understood, and agree to these Terms of Service, our Privacy Policy, and any additional guidelines or policies posted on the platform. If you do not agree, you must not use the platform.
@@ -87,7 +87,7 @@ Guests are responsible for any damage caused to a Host's space or equipment duri
 7. Disclaimers
 
 7.1 No Medical Advice
-thrml is a marketplace for access to wellness spaces. thrml is not a healthcare provider, medical practice, or wellness practitioner, and nothing on the platform — including listing descriptions, Host communications, or any content provided by thrml — constitutes medical advice, diagnosis, or treatment. The wellness modalities offered through the platform (including sauna, cold plunge, infrared therapy, float tanks, contrast therapy, PEMF therapy, hyperbaric chambers, and halotherapy) are not intended to diagnose, treat, cure, or prevent any disease or medical condition. Always seek the advice of a licensed physician or qualified health provider with any questions regarding a medical condition or before beginning any wellness activity, particularly if you are pregnant, nursing, have a cardiovascular condition, low or high blood pressure, a respiratory condition, are taking medication, or have any other health concern.
+thrml is a marketplace for access to wellness spaces. thrml is not a healthcare provider, medical practice, or wellness practitioner, and nothing on the platform, including listing descriptions, Host communications, or any content provided by thrml, constitutes medical advice, diagnosis, or treatment. The wellness modalities offered through the platform (including sauna, cold plunge, infrared therapy, float tanks, contrast therapy, PEMF therapy, hyperbaric chambers, and halotherapy) are not intended to diagnose, treat, cure, or prevent any disease or medical condition. Always seek the advice of a licensed physician or qualified health provider with any questions regarding a medical condition or before beginning any wellness activity, particularly if you are pregnant, nursing, have a cardiovascular condition, low or high blood pressure, a respiratory condition, are taking medication, or have any other health concern.
 
 7.2 Assumption of Risk
 You understand and acknowledge that wellness activities booked through the platform carry inherent risks, including but not limited to risks associated with extreme heat and cold exposure, dehydration, fainting, slips and falls, drowning or near-drowning in immersion environments, adverse reactions, and aggravation of pre-existing conditions. By booking and participating, you voluntarily assume all such risks, whether known or unknown. This assumption of risk is in addition to, and does not replace, any waiver you agree to at the time of a specific booking.
@@ -116,13 +116,13 @@ Moderate: full refund of the booking subtotal if the Guest cancels at least 48 h
 Strict: full refund of the booking subtotal if the Guest cancels at least 72 hours before the session start time; no refund within 72 hours.
 Under every policy: the service fee is not refunded when a Guest cancels; there is no refund for a no-show or once the session has started; and if the Host cancels, the Guest gets a full refund including the service fee.
 
-In addition, thrml operates a resolution process that may issue full or partial refunds, account credits, or other remedies in cases including access failures, spaces materially not as described, billing errors, documented safety concerns, or Host non-compliance. Where a Guest reports a safety incident or injury, thrml's policy is to prioritize the Guest's wellbeing, which may include an immediate refund pending review. thrml reserves the right to resolve disputes in the Guest's or Host's favor at its reasonable discretion consistent with this policy.
+In addition, thrml operates a resolution process that may issue full or partial refunds, account credits, or other remedies in cases including access failures, spaces materially not as described, billing errors, documented safety concerns, or Host non-compliance. Where a Guest reports a safety incident or injury, thrml's policy is to prioritize the Guest's wellbeing, which may include a full refund issued after a short safety review, usually within one to two days. thrml reserves the right to resolve disputes in the Guest's or Host's favor at its reasonable discretion consistent with this policy.
 
 8.4 Rescheduling
 A Guest may move a confirmed booking to another available time up to 24 hours before the session. For listings that require Host approval, the Host must approve the new time. A rescheduled booking keeps the cancellation terms of the original session time: refunds are measured from the originally booked start time, not the new one.
 
 9. Access Codes and Keyless Entry
-Where a listing uses access codes for entry, thrml provides an automatically generated access code to the Guest upon booking confirmation. Guests must:
+Where a listing uses an access code or keyless entry, thrml sends the Guest the code or entry instructions the Host provides for the booking, before the session. Guests must:
 Keep access codes confidential and not share them with unauthorized individuals
 Use access codes only for the booked session window
 Report any access issues to the Host immediately
@@ -161,15 +161,15 @@ Blocking. You can block another user from a conversation. Once blocked, neither 
 Emergencies. Reporting in thrml is not an emergency service. If anyone is in danger, call 911 first.
 
 14. Limitation of Liability
-TO THE MAXIMUM EXTENT PERMITTED BY APPLICABLE LAW, thrml LLC AND ITS OFFICERS, DIRECTORS, EMPLOYEES, AND AGENTS SHALL NOT BE LIABLE FOR ANY INDIRECT, INCIDENTAL, SPECIAL, CONSEQUENTIAL, OR PUNITIVE DAMAGES ARISING OUT OF OR RELATED TO YOUR USE OF THE PLATFORM, ANY BOOKING, OR ANY WELLNESS ACTIVITY, EVEN IF thrml LLC HAS BEEN ADVISED OF THE POSSIBILITY OF SUCH DAMAGES.
-thrml LLC's total aggregate liability to any user for any claim arising out of or related to these Terms or use of the platform shall not exceed the greater of (a) the total fees paid by you to thrml in the twelve months preceding the claim, or (b) one hundred US dollars ($100).
+TO THE MAXIMUM EXTENT PERMITTED BY APPLICABLE LAW, THRML LLC AND ITS OFFICERS, DIRECTORS, EMPLOYEES, AND AGENTS SHALL NOT BE LIABLE FOR ANY INDIRECT, INCIDENTAL, SPECIAL, CONSEQUENTIAL, OR PUNITIVE DAMAGES ARISING OUT OF OR RELATED TO YOUR USE OF THE PLATFORM, ANY BOOKING, OR ANY WELLNESS ACTIVITY, EVEN IF THRML LLC HAS BEEN ADVISED OF THE POSSIBILITY OF SUCH DAMAGES.
+THRML LLC's total aggregate liability to any user for any claim arising out of or related to these Terms or use of the platform shall not exceed the greater of (a) the total fees paid by you to thrml in the twelve months preceding the claim, or (b) one hundred US dollars ($100).
 Nothing in this section limits or excludes liability that cannot be limited or excluded under applicable law, including liability for gross negligence, willful misconduct, or personal injury caused by a Party's own gross negligence or willful misconduct.
 
 15. Indemnification
-You agree to indemnify, defend, and hold harmless thrml LLC and its officers, directors, employees, and agents from and against any claims, liabilities, damages, losses, and expenses, including reasonable legal fees, arising out of or in any way connected with: (a) your access to or use of the platform; (b) your listing or booking of a wellness space; (c) your violation of these Terms; or (d) your violation of any applicable law or third-party rights.
+You agree to indemnify, defend, and hold harmless THRML LLC and its officers, directors, employees, and agents from and against any claims, liabilities, damages, losses, and expenses, including reasonable legal fees, arising out of or in any way connected with: (a) your access to or use of the platform; (b) your listing or booking of a wellness space; (c) your violation of these Terms; or (d) your violation of any applicable law or third-party rights.
 
 16. Dispute Resolution
-Any disputes arising out of or relating to these Terms or the thrml platform shall first be addressed through good faith negotiation. If unresolved, disputes shall be submitted to binding arbitration under the rules of the American Arbitration Association, conducted in Washington. You waive any right to a jury trial or class action proceeding.
+Any disputes arising out of or relating to these Terms or the thrml platform shall first be addressed through good faith negotiation. If unresolved, disputes shall be submitted to binding arbitration under the rules of the American Arbitration Association, conducted in Washington. Either party may instead bring an individual claim in small claims court if it qualifies. You waive any right to a jury trial or class action proceeding.
 
 17. Governing Law
 These Terms shall be governed by and construed in accordance with the laws of the State of Washington, without regard to conflict of law principles.

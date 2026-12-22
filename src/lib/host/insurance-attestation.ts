@@ -1,12 +1,12 @@
 import type { SupabaseClient } from "@supabase/supabase-js"
 
-export const INSURANCE_ATTESTATION_VERSION = "v1-2026-05"
+export const INSURANCE_ATTESTATION_VERSION = "v2-2026-12"
 
 export const INSURANCE_ATTESTATION_LABEL =
-  "I confirm that I carry liability insurance appropriate for hosting paid guests at this space, and I understand that thrml may request proof of coverage at any time. I will keep my coverage in place while my listing is active."
+  "I confirm that I carry liability insurance covering paying guests at this space, with limits of at least $500,000 per occurrence, and that my insurer knows I host paying guests. I will keep this coverage while my listing is active and send proof if thrml asks."
 
 export const INSURANCE_ATTESTATION_HELPER =
-  "Most standard homeowners or renters policies include some liability coverage. If you're hosting commercially, you may need a separate commercial policy. We recommend consulting an insurance professional."
+  "Many homeowner's policies exclude business use, so check with your insurer. You may need a home business endorsement, a separate policy or an umbrella that covers hosting."
 
 export const INSURANCE_ATTESTATION_BLOCK_MESSAGE =
   "Please complete the host insurance attestation in your account settings"

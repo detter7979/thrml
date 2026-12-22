@@ -446,9 +446,9 @@ export function BecomeAHostClient({
                     <div className="space-y-1">
                       <p className="font-semibold">Liability insurance</p>
                       <p className="text-xs text-neutral-500">
-                        Thrml does not provide insurance coverage for hosts or guests. You warrant that you
-                        maintain liability insurance appropriate for hosting paid guests and will keep coverage
-                        in place while your listing is active. Thrml may request proof of coverage at any time.
+                        thrml does not provide insurance for hosts or guests. You confirm that you carry liability
+                        insurance covering paying guests (at least $500,000 per occurrence) and will keep it while
+                        your listing is active. You don&apos;t need to send proof to list, but thrml may ask for it at any time.
                       </p>
                     </div>
                     <div className="space-y-1">

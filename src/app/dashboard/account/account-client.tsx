@@ -1020,8 +1020,8 @@ export function AccountClient({
         <section id="insurance-attestation" className="space-y-4 rounded-2xl bg-white p-5 shadow-sm">
           <h2 className="text-sm font-medium tracking-wide text-[#7A6A5D]">HOST INSURANCE ATTESTATION</h2>
           <p className="text-sm text-[#6A5848]">
-            Required before you can publish or reactivate a listing. You warrant that liability insurance is in
-            place; thrml may request proof at any time.
+            Required before you can publish or reactivate a listing. No upload needed: you confirm your coverage
+            here, and thrml may ask for proof (such as your declarations page) at any time.
           </p>
           <HostInsuranceAttestation
             attested={insuranceAttested}

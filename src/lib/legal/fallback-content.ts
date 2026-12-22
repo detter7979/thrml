@@ -125,13 +125,15 @@ You agree to meet these standards for every session:
 
 ## 7. Insurance
 
-7.1 While your listing is active you must carry liability insurance appropriate for hosting paid guests, covering bodily injury and property damage to guests at your property. We recommend limits of at least $1,000,000 per occurrence. Most homeowner's policies exclude business use, so you may need a home business endorsement, a separate policy or an umbrella that covers hosting.
+7.1 While your listing is active you must carry liability insurance that covers bodily injury and property damage to paying guests at your property, with limits of at least $500,000 per occurrence. We recommend $1,000,000. Most homeowner's policies exclude business use, so you may need a home business endorsement, a separate policy or an umbrella that covers hosting. If your insurer allows it, we encourage you to name THRML LLC as an additional insured.
 
-7.2 You must give us proof of coverage whenever we ask, and tell us within 2 business days if your coverage lapses, is cancelled or changes materially. We may pause your listing until you provide current proof.
+7.2 You don't need to send proof of insurance to list. When you publish a listing, you confirm that this coverage is in place, that you have told your insurer you host paying guests, and that your policy covers it. thrml relies on that confirmation.
 
-7.3 thrml does not provide insurance for hosts or guests. Any insurance thrml carries for itself does not replace yours and may not cover you. thrml does not currently offer a host protection program or guarantee, so your own insurance is what protects you when you host.
+7.3 thrml may ask for proof of coverage, such as your policy's declarations page, at any time, including through random checks and after any incident, injury or damage report. Send it within 7 days of our request, or within 2 business days after an incident. Tell us within 2 business days if your coverage lapses, is cancelled or changes materially.
 
-7.4 By publishing a listing, you confirm that you have told your insurer you host paying guests and that your policy covers it.
+7.4 If you don't provide proof when we ask, or your coverage lapses, we may pause your listing and hold payouts for affected bookings until you do. Hosting without the coverage this section requires is a breach of this Agreement, and under section 15 you remain responsible for claims your insurance would have covered.
+
+7.5 thrml does not provide insurance for hosts or guests. Any insurance thrml carries for itself does not replace yours and may not cover you. thrml does not currently offer a host protection program or guarantee, so your own insurance is what protects you when you host.
 
 ## 8. Bookings and access
 
@@ -167,13 +169,13 @@ You agree to meet these standards for every session:
 
 11.2 If the law requires thrml to collect and pay sales or other taxes on bookings, we will add them at checkout and pay them, and tell you.
 
-11.3 Our payments partner may issue tax forms (such as a 1099-K) and may ask you for tax information to do so.
+11.3 thrml, through our payments partner, may issue tax forms (such as a 1099-K) and may ask you for tax information to do so.
 
 ## 12. Guests, conduct and damage
 
 12.1 You may refuse entry, or end a session early, if guests exceed the booked number or listed capacity, appear intoxicated, or behave in a way that puts people or property at risk. Tell thrml through the app as soon as you can, and we'll decide any refund under our resolution process.
 
-12.2 If a guest damages your property, report it through thrml within 48 hours of the session with photos and a description. thrml will review it under our resolution process.
+12.2 If a guest damages your property, report it through thrml within 7 days of the session with photos and a description. thrml will review it under our resolution process.
 
 12.3 You may not discriminate against guests on the basis of race, color, religion, national origin, sex, sexual orientation, gender identity, disability, age, marital status or any other characteristic protected by law. You may set house rules that apply equally to everyone.
 

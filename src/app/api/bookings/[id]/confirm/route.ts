@@ -8,6 +8,7 @@ import {
   sendAutomatedBookingConfirmedMessage,
 } from "@/lib/automated-messages"
 import { requireAuth } from "@/lib/auth-check"
+import { recordPaidBooking } from "@/lib/bookings/record-paid-booking"
 import {
   sendGuestBookingConfirmedEmail,
   sendGuestBookingPaymentCaptureFailedEmail,
@@ -44,7 +45,7 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<Para
   const { data: booking, error: bookingError } = await admin
     .from("bookings")
     .select(
-      "id, listing_id, guest_id, host_id, status, stripe_payment_intent_id, confirmation_deadline, host_payout, total_charged, session_date, start_time, end_time, duration_hours, guest_count, access_code, automated_messages_sent"
+      "id, listing_id, guest_id, host_id, status, stripe_payment_intent_id, confirmation_deadline, host_payout, total_charged, session_date, start_time, end_time, duration_hours, guest_count, access_code, automated_messages_sent, referral_credit_applied_cents, user_credit_applied_cents"
     )
     .eq("id", id)
     .maybeSingle()
@@ -213,6 +214,15 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<Para
 
   await admin.from("booked_slots").update({ status: "confirmed" }).eq("booking_id", booking.id)
 
+  // This route confirmed the booking, so the webhook will see it as already confirmed and skip
+  // these. Without this, approved requests never reach the finance ledger, start a founding
+  // host's fee window or spend the guest's credit.
+  await recordPaidBooking(
+    admin,
+    { ...booking, host_id: hostId },
+    { source: "host_approval", paymentIntentId: booking.stripe_payment_intent_id }
+  )
+
   const hostEmail = hostAuthUser.data.user?.email ?? null
   const guestEmail = guestAuthUser.data.user?.email ?? null
   const listingAccessType = (listingRecord as Record<string, unknown>).access_type ?? null
@@ -315,7 +325,7 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<Para
       nextRunAt: nextRemindersRunAt(),
     })
   ) {
-    const accessResult = await sendAccessCode(booking.id)
+    const accessResult = await sendAccessCode(booking.id, { once: true })
     if (!accessResult.sent) {
       console.warn("[bookings/confirm] access details not sent", { bookingId: booking.id, error: accessResult.error })
     }

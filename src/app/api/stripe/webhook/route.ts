@@ -19,12 +19,11 @@ import { sendGA4Event } from "@/lib/analytics/measurement-protocol"
 import { fireServerEvent } from "@/lib/agent/meta-capi"
 import { mergeBookingLegalException, resolveActiveWaiverVersionForServiceType } from "@/lib/waiver-templates"
 import { normalizeNotificationPreferences } from "@/lib/notification-preferences"
-import { recordBookingCapture } from "@/lib/finance/booking-refund"
+import { recordPaidBooking } from "@/lib/bookings/record-paid-booking"
 import {
   handleStripeDisputeEvent,
   handleStripeRefundEvent,
 } from "@/lib/finance/stripe-webhook-handlers"
-import { processReferralConversion } from "@/lib/referral"
 import { stripe } from "@/lib/stripe"
 import { markIdentityVerified } from "@/lib/host/identity"
 import { createAdminClient } from "@/lib/supabase/admin"
@@ -231,89 +230,13 @@ export async function POST(req: NextRequest) {
         })
       }
 
+      // Once per booking. A request-to-book approval confirms the booking itself and runs this there.
       if (!bookingUpdateError && newlyConfirmed && booking?.guest_id) {
-        const totalChargedCents = Math.round(Number(booking.total_charged ?? 0) * 100)
-        const hostPayoutCents = Math.round(Number(booking.host_payout ?? 0) * 100)
-        const promoCreditsCents =
-          Math.max(0, Number(booking.referral_credit_applied_cents ?? 0)) +
-          Math.max(0, Number(booking.user_credit_applied_cents ?? 0))
-        void recordBookingCapture(supabase, {
-          bookingId: booking.id,
-          guestId: booking.guest_id,
-          totalChargedCents,
-          hostPayoutCents,
-          promoCreditsCents,
+        await recordPaidBooking(supabase, booking, {
           source: "stripe_webhook:payment_intent.succeeded",
+          paymentIntentId: pi.id,
           stripeEventId: event.id,
-          stripePaymentIntentId: pi.id,
         })
-
-        // Founding hosts: their reduced-fee window starts at their first paid booking.
-        // No-op for regular hosts and once the window has started.
-        if (typeof booking.host_id === "string" && booking.host_id !== booking.guest_id) {
-          void supabase
-            .rpc("start_founding_fee_window", { p_host: booking.host_id })
-            .then(({ error: windowError }) => {
-              if (windowError) {
-                console.error("[stripe/webhook] start_founding_fee_window failed", {
-                  hostId: booking.host_id,
-                  error: windowError.message,
-                })
-              }
-            })
-        }
-
-        void processReferralConversion(booking.guest_id, booking.id)
-        const appliedCredit = Number(booking.referral_credit_applied_cents ?? 0)
-        if (appliedCredit > 0) {
-          const { error: walletDebitError } = await supabase.rpc("increment_referral_credit", {
-            p_user_id: booking.guest_id,
-            p_amount_cents: -appliedCredit,
-          })
-          if (walletDebitError) {
-            console.error("[stripe/webhook] referral wallet debit failed", {
-              bookingId: booking.id,
-              guestId: booking.guest_id,
-              error: walletDebitError.message,
-            })
-          }
-        }
-        const appliedUserCredit = Number(booking.user_credit_applied_cents ?? 0)
-        if (appliedUserCredit > 0) {
-          const { data: spendResult, error: userCreditSpendError } = await supabase.rpc(
-            "apply_credits_to_booking",
-            {
-              p_user_id: booking.guest_id,
-              p_amount_cents: appliedUserCredit,
-              p_booking_id: booking.id,
-            }
-          )
-          if (userCreditSpendError) {
-            console.error("[stripe/webhook] user credit ledger spend failed", {
-              bookingId: booking.id,
-              guestId: booking.guest_id,
-              error: userCreditSpendError.message,
-            })
-          } else {
-            let payload: { ok?: boolean; error?: string } | null = null
-            if (typeof spendResult === "string") {
-              try {
-                payload = JSON.parse(spendResult) as { ok?: boolean; error?: string }
-              } catch {
-                payload = null
-              }
-            } else if (spendResult && typeof spendResult === "object") {
-              payload = spendResult as { ok?: boolean; error?: string }
-            }
-            if (payload?.ok === false) {
-              console.error("[stripe/webhook] user credit spend rejected", {
-                bookingId: booking.id,
-                guestId: booking.guest_id,
-                error: payload.error ?? null,
-              })
-            }
-          }
-        }
       }
 
       if (!bookingUpdateError && booking?.id && booking.guest_id && booking.host_id && booking.listing_id) {
@@ -530,7 +453,7 @@ export async function POST(req: NextRequest) {
             nextRunAt: nextRemindersRunAt(),
           })
         ) {
-          const accessResult = await sendAccessCode(booking.id)
+          const accessResult = await sendAccessCode(booking.id, { once: true })
           if (!accessResult.sent) {
             console.warn("[stripe/webhook] access details not sent", { bookingId: booking.id, error: accessResult.error })
           }

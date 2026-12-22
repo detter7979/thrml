@@ -375,8 +375,8 @@ export function AdminFinanceClient() {
               {[
                 ["Gross platform take", data?.marketplace.grossTake, "Guest + host fees"],
                 ["Cash platform revenue", data?.marketplace.cashTake, "Before refunds"],
-                ["Refunds & chargebacks", -(Number(data?.marketplace.refunds ?? 0) + Number(data?.marketplace.chargebacks ?? 0)), "Ledger"],
-                ["Net platform revenue", data?.marketplace.netRevenue, "After refunds"],
+                ["Refunds & chargebacks", -(Number(data?.marketplace.refunds ?? 0) + Number(data?.marketplace.chargebacks ?? 0)), "Total returned; part comes from host payouts"],
+                ["Net platform revenue", data?.marketplace.netRevenue, "After thrml's part of refunds"],
                 ["Promo credits", -(data?.marketplace.promoCredits ?? 0), "Platform subsidy"],
                 ["Fixed OpEx", -(data?.expenses.fixedOpEx ?? 0), "Fixed Costs tab"],
                 ["Ad hoc / variable", -(data?.expenses.adHoc ?? 0), "Ad Hoc Costs tab"],

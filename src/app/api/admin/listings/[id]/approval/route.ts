@@ -84,16 +84,25 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
     .eq("id", id)
   if (updateError) return NextResponse.json({ error: updateError.message }, { status: 500 })
 
+  let hostEmail: string | null = null
+  if (listing.host_id) {
+    const { data: hostUser } = await admin.auth.admin.getUserById(listing.host_id)
+    hostEmail = hostUser?.user?.email?.toLowerCase() ?? null
+  }
+
   // A host whose application was accepted as founding gets the founding rate on plain "Approve" too.
+  // Applications are matched by account, or by email if the application was never linked to one.
   let foundingApplicant = false
   if (action === "approve" && listing.host_id) {
-    const { data: application } = await admin
+    const { data: applications } = await admin
       .from("host_applications")
-      .select("id")
-      .eq("user_id", listing.host_id)
+      .select("id, user_id, email")
       .eq("status", "founding")
-      .maybeSingle()
-    foundingApplicant = Boolean(application)
+    foundingApplicant = (applications ?? []).some(
+      (application) =>
+        application.user_id === listing.host_id ||
+        (!application.user_id && hostEmail !== null && String(application.email ?? "").toLowerCase() === hostEmail)
+    )
   }
 
   let founding = false
@@ -104,20 +113,15 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
   }
 
   // Keep the application record in step (matched by the host's email).
-  let hostEmail: string | null = null
-  if (listing.host_id) {
-    const { data: hostUser } = await admin.auth.admin.getUserById(listing.host_id)
-    hostEmail = hostUser?.user?.email?.toLowerCase() ?? null
-    if (hostEmail) {
-      await admin
-        .from("host_applications")
-        .update({
-          status: approved ? (founding ? "founding" : "converted") : "waitlisted",
-          user_id: listing.host_id,
-          updated_at: now,
-        })
-        .eq("email", hostEmail)
-    }
+  if (listing.host_id && hostEmail) {
+    await admin
+      .from("host_applications")
+      .update({
+        status: approved ? (founding ? "founding" : "converted") : "waitlisted",
+        user_id: listing.host_id,
+        updated_at: now,
+      })
+      .eq("email", hostEmail)
   }
 
   if (parsed.data.notify !== false && hostEmail) {
@@ -146,6 +150,6 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
     approval_status: approved ? "approved" : "declined",
     founding,
     awaitingIdVerification: awaitingId,
-    foundingRequestedButFull: action === "approve_founding" && !founding,
+    foundingRequestedButFull: (action === "approve_founding" || foundingApplicant) && !founding,
   })
 }

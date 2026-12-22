@@ -6,6 +6,7 @@ import {
   grossPlatformTakeCents,
   promoCreditsAppliedCents,
 } from "@/lib/finance/booking-economics"
+import { keepPaidBookings, loadRefundTotals, MAYBE_PAID_STATUSES } from "@/lib/finance/paid-bookings"
 import type { BookingEconomicsRow } from "@/lib/finance/types"
 
 type AdminClient = SupabaseClient
@@ -27,23 +28,29 @@ export type DailyFinanceSnapshot = {
 }
 
 const BOOKING_SELECT_TRIES = [
-  "total_charged, host_payout, guest_fee, host_fee, service_fee, subtotal, referral_credit_applied_cents, user_credit_applied_cents, status",
-  "total_charged, host_payout, service_fee, subtotal, referral_credit_applied_cents, user_credit_applied_cents, status",
-  "total_charged, host_payout, service_fee, subtotal, status",
+  "id, refunded_amount, total_charged, host_payout, guest_fee, host_fee, service_fee, subtotal, referral_credit_applied_cents, user_credit_applied_cents, status",
+  "id, refunded_amount, total_charged, host_payout, service_fee, subtotal, referral_credit_applied_cents, user_credit_applied_cents, status",
+  "id, refunded_amount, total_charged, host_payout, service_fee, subtotal, status",
 ]
+
+type SnapshotBookingRow = BookingEconomicsRow & {
+  id: string
+  status: string | null
+  refunded_amount: number | string | null
+}
 
 async function loadBookingsForDay(admin: AdminClient, dayStart: string, dayEnd: string) {
   for (const select of BOOKING_SELECT_TRIES) {
     const { data, error } = await admin
       .from("bookings")
       .select(select)
-      .in("status", ["confirmed", "completed"])
+      .in("status", [...MAYBE_PAID_STATUSES])
       .gte("created_at", dayStart)
       .lte("created_at", dayEnd)
 
-    if (!error) return (data ?? []) as BookingEconomicsRow[]
+    if (!error) return keepPaidBookings(admin, (data ?? []) as unknown as SnapshotBookingRow[])
   }
-  return [] as BookingEconomicsRow[]
+  return [] as SnapshotBookingRow[]
 }
 
 export async function buildDailyFinanceSnapshot(
@@ -56,19 +63,13 @@ export async function buildDailyFinanceSnapshot(
   const rows = await loadBookingsForDay(admin, dayStart, dayEnd)
   const bookingCount = rows.length
   const grossBookingValue = rows.reduce((s, r) => s + Number(r.total_charged ?? 0), 0)
-  const hostPayouts = rows.reduce((s, r) => s + Number(r.host_payout ?? 0), 0)
   const grossPlatformTake = rows.reduce((s, r) => s + dollarsFromCents(grossPlatformTakeCents(r)), 0)
   const platformRevenue = rows.reduce((s, r) => s + dollarsFromCents(cashPlatformTakeCents(r)), 0)
   const creditsApplied = rows.reduce((s, r) => s + dollarsFromCents(promoCreditsAppliedCents(r)), 0)
 
-  const [{ data: refundEvents }, { data: chargebackEvents }, usersResult, listingsResult] =
+  const [refunds, { data: chargebackEvents }, usersResult, listingsResult] =
     await Promise.all([
-      admin
-        .from("financial_events")
-        .select("amount_cents")
-        .eq("event_type", "refund")
-        .gte("occurred_at", dayStart)
-        .lte("occurred_at", dayEnd),
+      loadRefundTotals(admin, dayStart, dayEnd),
       admin
         .from("financial_events")
         .select("amount_cents")
@@ -79,16 +80,16 @@ export async function buildDailyFinanceSnapshot(
       admin.from("listings").select("id", { count: "exact", head: true }).gte("created_at", dayStart).lte("created_at", dayEnd),
     ])
 
-  const refundsIssued = (refundEvents ?? []).reduce(
-    (s, r) => s + Math.abs(Number(r.amount_cents ?? 0)) / 100,
-    0
-  )
+  const refundsIssued = dollarsFromCents(refunds.refundedCents)
+  // Net of what refunds took back, so money in - refunds - host payouts = net revenue.
+  const hostPayouts =
+    rows.reduce((s, r) => s + Number(r.host_payout ?? 0), 0) - dollarsFromCents(refunds.hostCents)
   const chargebacks = (chargebackEvents ?? []).reduce(
     (s, r) => s + Math.abs(Number(r.amount_cents ?? 0)) / 100,
     0
   )
 
-  const netPlatformRevenue = platformRevenue - refundsIssued - chargebacks
+  const netPlatformRevenue = platformRevenue - dollarsFromCents(refunds.platformCents) - chargebacks
   const avgOrderValue = bookingCount > 0 ? grossBookingValue / bookingCount : 0
 
   return {
@@ -115,6 +116,20 @@ export async function upsertDailyFinanceSnapshot(admin: AdminClient, date: strin
   })
   if (error) throw error
   return snapshot
+}
+
+/**
+ * Rebuild the last few days. A request booked on Monday and approved on Tuesday isn't paid when
+ * Monday's snapshot is taken, so one pass per day would never count it.
+ */
+export const SNAPSHOT_REFRESH_DAYS = 14
+
+export async function refreshRecentFinanceSnapshots(admin: AdminClient, lastDate: string) {
+  const last = new Date(`${lastDate}T00:00:00.000Z`).getTime()
+  for (let daysAgo = SNAPSHOT_REFRESH_DAYS - 1; daysAgo >= 1; daysAgo -= 1) {
+    await upsertDailyFinanceSnapshot(admin, new Date(last - daysAgo * 86_400_000).toISOString().slice(0, 10))
+  }
+  return upsertDailyFinanceSnapshot(admin, lastDate)
 }
 
 /** Collect YYYY-MM-DD dates that have booking or ledger activity. */

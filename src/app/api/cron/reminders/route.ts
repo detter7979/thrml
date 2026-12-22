@@ -34,6 +34,7 @@ type BookingRow = {
   access_code_sent_at: string | null
   reminder_24h_sent: boolean | null
   post_session_email_sent: boolean | null
+  review_submitted: boolean | null
   host_payout: number | null
   host_review_submitted?: boolean | null
   host_review_requested_at?: string | null
@@ -57,6 +58,9 @@ type ProfileRow = {
   id: string
   full_name: string | null
 }
+
+const BOOKING_COLUMNS =
+  "id, guest_id, host_id, listing_id, session_date, start_time, end_time, status, access_code_sent, access_code_sent_at, reminder_24h_sent, post_session_email_sent, review_submitted, host_payout, host_review_submitted, host_review_requested_at"
 
 type PendingHostBookingRow = {
   id: string
@@ -141,9 +145,7 @@ export async function GET(request: NextRequest) {
 
   const { data: bookingsRaw, error: bookingError } = await supabase
     .from("bookings")
-    .select(
-      "id, guest_id, host_id, listing_id, session_date, start_time, end_time, status, access_code_sent, access_code_sent_at, reminder_24h_sent, post_session_email_sent, host_payout, host_review_submitted, host_review_requested_at"
-    )
+    .select(BOOKING_COLUMNS)
     .eq("status", "confirmed")
 
   if (bookingError) {
@@ -152,15 +154,22 @@ export async function GET(request: NextRequest) {
   }
 
   const bookings = (bookingsRaw ?? []) as BookingRow[]
-  if (!bookings.length) {
-    return NextResponse.json({
-      ok: true,
-      processed: { reminders_24h: 0, access_codes: 0, post_session: 0 },
-    })
-  }
 
-  const listingIds = Array.from(new Set(bookings.map((item) => item.listing_id).filter(Boolean))) as string[]
-  const profileIds = Array.from(new Set(bookings.flatMap((item) => [item.guest_id, item.host_id]))) as string[]
+  // Opening the review page (guest or host) marks a finished booking "completed", which can happen
+  // before this run. Those still need their post-session emails, so they're picked up here.
+  const { data: finishedRaw, error: finishedError } = await supabase
+    .from("bookings")
+    .select(BOOKING_COLUMNS)
+    .eq("status", "completed")
+    .eq("post_session_email_sent", false)
+    .gte("session_date", marketDateString(new Date(now.getTime() - 48 * 60 * 60 * 1000)))
+  if (finishedError) {
+    reportError(new Error(`Reminders cron: finished booking query failed: ${finishedError.message}`), "reminders")
+  }
+  const postSessionBookings = [...bookings, ...((finishedRaw ?? []) as BookingRow[])]
+
+  const listingIds = Array.from(new Set(postSessionBookings.map((item) => item.listing_id).filter(Boolean))) as string[]
+  const profileIds = Array.from(new Set(postSessionBookings.flatMap((item) => [item.guest_id, item.host_id]))) as string[]
   const [{ data: listingsRaw }, { data: profilesRaw }, emailMap] = await Promise.all([
     listingIds.length
       ? supabase
@@ -249,7 +258,7 @@ export async function GET(request: NextRequest) {
 
     try {
       if (isCodeBased) {
-        const sent = await sendAccessCode(booking.id)
+        const sent = await sendAccessCode(booking.id, { once: true })
         if (!sent.sent) continue
       } else if (accessType === "host_onsite") {
         await Promise.all([
@@ -302,7 +311,7 @@ export async function GET(request: NextRequest) {
   }
 
   let postSession = 0
-  for (const booking of bookings) {
+  for (const booking of postSessionBookings) {
     if (booking.post_session_email_sent) continue
     const endsAt = parseSessionEnd(booking)
     if (!endsAt || endsAt < yesterday || endsAt > now) continue
@@ -317,6 +326,7 @@ export async function GET(request: NextRequest) {
       host_payout: booking.host_payout,
       session_date: booking.session_date ?? null,
       post_session_email_sent: booking.post_session_email_sent,
+      review_submitted: booking.review_submitted,
       host_review_submitted: booking.host_review_submitted,
       host_review_requested_at: booking.host_review_requested_at,
       listings: {
@@ -333,7 +343,11 @@ export async function GET(request: NextRequest) {
         email: emailMap.get(booking.host_id) ?? null,
       },
     })
-    if (result.sent) postSession += 1
+    if (result.sent) {
+      postSession += 1
+      // The session is over. "Book again" emails only go to completed bookings.
+      await supabase.from("bookings").update({ status: "completed" }).eq("id", booking.id).eq("status", "confirmed")
+    }
   }
 
   const { data: pendingHostRaw, error: pendingHostError } = await supabase

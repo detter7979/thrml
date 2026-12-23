@@ -128,7 +128,7 @@ const GROUND_RULES = [
   {
     icon: "💬",
     title: "Respond promptly",
-    body: "Reply to booking requests and messages within 24 hours where possible.",
+    body: "Answer booking requests within 24 hours, or an hour before the session if that's sooner. After that they expire.",
   },
   {
     icon: "📋",

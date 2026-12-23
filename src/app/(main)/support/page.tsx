@@ -102,17 +102,17 @@ const GUIDE_CATEGORIES: GuideCategory[] = [
       {
         question: "I can't get into the space",
         answer:
-          "Entry methods vary by host - some use a digital access code sent through the thrml platform, others use a lockbox combination, a door code, a key handoff, or another arrangement described in their listing.\n\nStart by checking your booking confirmation email and the listing's entry instructions for the specific method your host uses. If your host uses a digital code, try copying and pasting it directly from your confirmation rather than typing it manually, and confirm you are at the correct address.\n\nIf you still cannot get in, message the host immediately through your thrml dashboard - hosts are notified right away and most respond within minutes. If you cannot reach the host within 10 minutes of your session start time, email us at hello@usethrml.com with your booking ID and we will step in.",
+          "Check the \"How to get in\" email and your booking in the dashboard for the code or instructions your host uses, and confirm you're at the right address. If you have a door code, try copying it from the email rather than typing it from memory.\n\nIf you still can't get in, message your host from the booking. If you haven't reached them within 10 minutes of your start time, send us a request below under Access & Entry, or email hello@usethrml.com with the listing name and session time.",
       },
       {
         question: "I can't find the entrance to the space",
         answer:
-          "Check the listing detail page and your booking confirmation email for entry instructions provided by the host. Hosts are responsible for including clear directions and access details for their space. If the instructions are unclear or missing, message the host directly through your dashboard before you leave home - it's always easier to sort out before you're standing outside.",
+          "Your booking shows the full address once it's confirmed, and the \"How to get in\" email has the host's directions. If anything is unclear, message your host before you leave home.",
       },
       {
         question: "I arrived late and can no longer access the space",
         answer:
-          "Your booked session window is fixed regardless of entry method. If you arrive after your session end time, a digital access code will have expired and other entry arrangements may no longer be available as another guest could be booked immediately after you.\n\nFor future bookings we recommend arriving a few minutes early. If you believe there was a technical error with your access window - for example your code expired before your session was due to end - contact support with your booking ID and we will look into it.",
+          "Your session ends at the booked time even if you start late, because another guest may be booked after you. If you're running behind, message your host. There's no refund for a missed session.\n\nIf you were on time and the code or instructions didn't work, contact us and we'll look into it.",
       },
     ],
   },
@@ -123,27 +123,27 @@ const GUIDE_CATEGORIES: GuideCategory[] = [
       {
         question: "How do I cancel my booking?",
         answer:
-          "Go to your dashboard -> My Bookings, find the booking you want to cancel, and click Cancel Booking. Your refund depends on the cancellation policy shown on the listing: Flexible gives a full refund (minus the service fee) up to 24 hours before, Moderate up to 48 hours, and Strict up to 72 hours. Cancelling later than that gets a 50% refund on Flexible and Moderate, and no refund on Strict. If the host cancels, you get everything back, including the service fee.",
+          "Open Bookings in your dashboard, find the booking and choose Cancel booking. You'll see exactly what you'll get back before you confirm.\n\nFlexible gives a full refund up to 24 hours before the session, Moderate up to 48 hours and Strict up to 72 hours. Cancelling later than that gets 50% back on Flexible and Moderate, and nothing on Strict. The service fee isn't refunded when you cancel.",
       },
       {
         question: "I cancelled but haven't received my refund",
         answer:
-          "Refunds are processed immediately on our end but can take 5-10 business days to appear on your statement depending on your bank. If it has been more than 10 business days, email hello@usethrml.com with your booking ID and we will check the status with Stripe.",
+          "We send refunds right away, but your bank can take 5 to 10 business days to show them. If it's been longer than that, contact us with the listing name and session date and we'll check with Stripe.",
       },
       {
         question: "I was charged but my booking didn't confirm",
         answer:
-          "This occasionally happens if there was a network issue during checkout. Check your dashboard - if the booking does not appear within 15 minutes of payment, email hello@usethrml.com with your booking ID or the last 4 digits of your card and the charge amount. We will resolve it same day.",
+          "If the host approves bookings by request, you're seeing a hold, not a charge. It's released if they decline or don't answer in time.\n\nIf you booked an instant-book listing and it isn't confirmed after 15 minutes, contact us with the listing name, session time and the last 4 digits of your card.",
       },
       {
-        question: "The host cancelled my booking - what happens?",
+        question: "The host cancelled my booking. What happens?",
         answer:
-          "If a host cancels your confirmed booking you receive a full refund including the platform service fee. The refund is processed automatically and should appear within 5-10 business days. You will also receive an email confirmation of the refund.",
+          "You get a full refund, including the service fee. It's sent automatically and usually takes 5 to 10 business days to reach your card. We'll email you to confirm.",
       },
       {
         question: "Can I reschedule instead of cancelling?",
         answer:
-          "Yes. From My Bookings (guest) or your listing dashboard (host), open an upcoming confirmed booking and choose Reschedule. Pick a new available time, same session length and price, no extra charge. Guests must reschedule at least 24 hours before the session.",
+          "Yes. Open the booking in your dashboard and choose Reschedule, then pick a new time. The length and price stay the same. Guests can reschedule up to 24 hours before the session.\n\nIf the host approves bookings by request, they also approve your new time. Refunds are still based on your original session time.",
       },
     ],
   },
@@ -154,17 +154,17 @@ const GUIDE_CATEGORIES: GuideCategory[] = [
       {
         question: "I haven't received my payout",
         answer:
-          "Payouts are processed by Stripe Connect after a booking is completed. Stripe's standard payout schedule is 2 business days after the session date for most accounts, though new accounts may have a longer initial hold period.\n\nFirst check your Stripe dashboard at dashboard.stripe.com for payout status. If Stripe shows the payout as sent but it hasn't arrived, contact your bank. If the issue is on Stripe's side contact Stripe support directly as they have access to the transfer details we do not.",
+          "We release your payout about 24 hours after the session ends, in a once-a-day run, so it can take up to two days. Stripe then sends it to your bank. A new Stripe account's first payout can take a week or more.\n\nTo check on it, go to Account, then Payout settings, and choose View payout history. If a guest has an open support request about the booking, the payout is held until it's resolved.",
       },
       {
         question: "My Stripe account is showing as not connected",
         answer:
-          "Go to your host dashboard -> Account -> Payouts and click Reconnect Stripe. You may need to complete additional identity verification if Stripe has flagged your account. If the issue persists after reconnecting email us at hello@usethrml.com with your host account email.",
+          "Go to Account, then Payout settings, and choose Continue setup. Stripe may need a few more details. If it says your payouts are still being verified, there's nothing more to do until Stripe finishes. If you're stuck, contact us from the email on your host account.",
       },
       {
         question: "How do I update my payout bank account?",
         answer:
-          "Log into your Stripe Express dashboard directly at dashboard.stripe.com to update your bank account details. This is managed entirely by Stripe - thrml does not store or have access to your banking information.",
+          "Go to Account, then Payout settings, and choose Manage payout settings. This opens Stripe, where you can change your bank details. thrml never sees or stores them.",
       },
     ],
   },
@@ -175,17 +175,22 @@ const GUIDE_CATEGORIES: GuideCategory[] = [
       {
         question: "The space was not as described in the listing",
         answer:
-          "We take listing accuracy seriously. If what you experienced was materially different from what was described - for example amenities that were listed but not present, or a space that was unclean - email hello@usethrml.com within 24 hours of your session with photos if possible and your booking ID. We review all complaints and take action on hosts who misrepresent their listings, up to and including removal.",
+          "Contact us within 24 hours of your session, with photos if you have them. Tell us what was different, such as a missing amenity or a space that wasn't clean. We review every report, and you may be due a full or partial refund.",
       },
       {
         question: "The equipment wasn't working when I arrived",
         answer:
-          "Message the host immediately through your dashboard. If you had trouble accessing the space itself due to an entry issue on the host's side - a lockbox that wouldn't open, a code that was never provided, a key that wasn't where it was supposed to be - that also qualifies for a refund review.\n\nIf the issue cannot be resolved and you were unable to use the space, contact hello@usethrml.com within 24 hours with your booking ID and a description of what happened. Photos help if you have them.",
+          "Message your host right away, since they may be able to fix it. If you couldn't use the space, contact us within 24 hours of your session and tell us what happened. Photos help. The same goes if you couldn't get in because of a problem on the host's side.",
       },
       {
         question: "The space was not clean",
         answer:
-          "Message the host to flag it, then email support with your booking ID and photos. Cleanliness is a core expectation on thrml and we take these reports seriously in our host review process.",
+          "Message your host so they know, then contact us with photos within 24 hours of your session.",
+      },
+      {
+        question: "I'm a host and a guest caused damage or broke the rules",
+        answer:
+          "Open your listing in the dashboard, find the booking and choose Report a problem within 7 days of the session. Add photos if you can. We review every report. thrml doesn't provide property damage cover or take deposits, so contact your insurer too.",
       },
     ],
   },
@@ -196,17 +201,17 @@ const GUIDE_CATEGORIES: GuideCategory[] = [
       {
         question: "I feel unsafe or experienced a threatening situation",
         answer:
-          "Your safety is the priority. If you are in immediate danger call 911. Once you are safe, report the incident to us immediately at hello@usethrml.com with your booking ID and a description of what happened. We take all safety reports seriously and will investigate promptly. The host's access may be suspended pending review.",
+          "If you're in immediate danger, call 911. Once you're safe, send us a request below under Safety Concern and tell us what happened. A person reviews every safety report, and we may suspend an account while we look into it.",
       },
       {
         question: "I want to report a host or guest for misconduct",
         answer:
-          "Email hello@usethrml.com with your booking ID, the nature of the concern, and any supporting information. All reports are handled confidentially. We do not share your identity with the person being reported during an investigation.",
+          "Use the ⋯ menu on a listing, review or conversation and choose Report, or contact us below. We review reports within 24 hours, and we don't tell the person who reported them.",
       },
       {
         question: "I had a medical issue during a session",
         answer:
-          "We hope you are okay. If you required medical attention please prioritize your health first. Once you are well, email us with your booking ID so we can document the incident. This helps us work with the host to prevent similar issues and review the listing's safety information.",
+          "Look after your health first, and call 911 in an emergency. When you're able to, send us a request below under Safety Concern so a person can review what happened.",
       },
     ],
   },
@@ -222,7 +227,7 @@ const GUIDE_CATEGORIES: GuideCategory[] = [
       {
         question: "I want to delete my account",
         answer:
-          "Email hello@usethrml.com with your account email and request for deletion. We will process it within 30 days per our Privacy Policy. Note that booking and transaction records may be retained for legal and financial compliance purposes as described in our Privacy Policy.",
+          "Sign in and go to usethrml.com/settings/delete-account. Deletion takes 30 days, and you can change your mind during that time. We keep booking and payment records where the law requires it. You can also email hello@usethrml.com from the address on your account.",
       },
       {
         question: "I think my account has been compromised",
@@ -232,7 +237,7 @@ const GUIDE_CATEGORIES: GuideCategory[] = [
       {
         question: "How do I update my email address?",
         answer:
-          "Go to your dashboard -> Account -> Settings. If the option is not available there, email hello@usethrml.com and we can update it manually after verifying your identity.",
+          "Go to Account and choose Change email. We'll send a confirmation link before your login email changes.",
       },
     ],
   },

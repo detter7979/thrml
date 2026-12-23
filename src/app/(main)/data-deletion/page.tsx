@@ -11,7 +11,7 @@ export const metadata: Metadata = {
   robots: { index: true, follow: true },
 }
 
-const DELETION_EMAIL = "support@usethrml.com"
+const DELETION_EMAIL = "hello@usethrml.com"
 
 export default function DataDeletionPage() {
   return (
@@ -28,6 +28,13 @@ export default function DataDeletionPage() {
 
         <section className="space-y-3">
           <h2 className="font-serif text-xl text-[#1A1410]">How to request deletion</h2>
+          <p>
+            If you have a thrml account, the quickest way is to{" "}
+            <Link href="/settings/delete-account" className="text-[#C4623A] underline hover:text-[#b05530]">
+              delete it yourself
+            </Link>
+            . You can change your mind for 30 days. You can also ask us by email:
+          </p>
           <ol className="list-decimal space-y-2 pl-5">
             <li>
               Email{" "}

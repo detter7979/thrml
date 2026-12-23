@@ -1,9 +1,9 @@
 import { NextResponse } from "next/server"
 
+import { closeAccount } from "@/lib/account/closure"
 import { sendAccountDeletionRequestedEmail } from "@/lib/emails/account-deletion"
+import { createAdminClient } from "@/lib/supabase/admin"
 import { createClient } from "@/lib/supabase/server"
-
-const GRACE_DAYS = 30
 
 export async function POST() {
   const supabase = await createClient()
@@ -14,36 +14,24 @@ export async function POST() {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 })
   }
 
-  const { data: profile } = await supabase
-    .from("profiles")
-    .select("full_name, deletion_requested_at")
-    .eq("id", user.id)
-    .maybeSingle()
-
-  if (profile?.deletion_requested_at) {
-    return NextResponse.json({ success: true, alreadyRequested: true })
+  try {
+    const result = await closeAccount(createAdminClient(), user.id)
+    if (!result.alreadyRequested) {
+      await sendAccountDeletionRequestedEmail({
+        userId: user.id,
+        email: user.email,
+        firstName: result.fullName?.split(/\s+/)[0] ?? null,
+        graceEndsAt: result.endsAt,
+        listingsPaused: result.listingsPaused,
+      }).catch((error) => console.error("[account/close] email failed", error))
+    }
+    return NextResponse.json({
+      success: true,
+      alreadyRequested: result.alreadyRequested,
+      graceEndsAt: result.endsAt.toISOString(),
+    })
+  } catch (error) {
+    console.error("[account/close] failed", user.id, error)
+    return NextResponse.json({ error: "We couldn't close your account. Please try again." }, { status: 500 })
   }
-
-  const now = new Date()
-  const { error } = await supabase
-    .from("profiles")
-    .update({ deletion_requested_at: now.toISOString() })
-    .eq("id", user.id)
-
-  if (error) {
-    return NextResponse.json({ error: error.message }, { status: 500 })
-  }
-
-  const graceEndsAt = new Date(now.getTime() + GRACE_DAYS * 24 * 60 * 60 * 1000)
-  const firstName =
-    typeof profile?.full_name === "string" ? profile.full_name.split(/\s+/)[0] ?? null : null
-
-  void sendAccountDeletionRequestedEmail({
-    userId: user.id,
-    email: user.email,
-    firstName,
-    graceEndsAt,
-  })
-
-  return NextResponse.json({ success: true, graceEndsAt: graceEndsAt.toISOString() })
 }

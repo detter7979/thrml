@@ -21,6 +21,9 @@ type AdminUserRow = {
   is_banned: boolean
   ban_reason: string | null
   banned_at: string | null
+  /** When a closing account is erased; null unless the owner asked to close it. */
+  closes_at: string | null
+  is_deleted: boolean
 }
 
 function formatDate(value: string | null) {
@@ -37,20 +40,23 @@ export function AdminUsersClient({ initialRows }: { initialRows: AdminUserRow[] 
   const [error, setError] = useState<string | null>(null)
   const [notice, setNotice] = useState<string | null>(null)
   const [query, setQuery] = useState("")
+  const [closingOnly, setClosingOnly] = useState(false)
   const [page, setPage] = useState(1)
   const pageSize = 10
   const [messagingId, setMessagingId] = useState<string | null>(null)
   const dialog = useAdminDialog()
 
+  const closingCount = rows.filter((row) => row.closes_at).length
   const filteredRows = useMemo(() => {
     const normalized = query.trim().toLowerCase()
-    if (!normalized) return rows
-    return rows.filter((row) =>
+    const pool = closingOnly ? rows.filter((row) => row.closes_at) : rows
+    if (!normalized) return pool
+    return pool.filter((row) =>
       [row.id, row.full_name ?? "", row.email ?? "", row.intent].some((value) =>
         value.toLowerCase().includes(normalized)
       )
     )
-  }, [rows, query])
+  }, [rows, query, closingOnly])
   const pageCount = Math.max(1, Math.ceil(filteredRows.length / pageSize))
   const pageRows = filteredRows.slice((page - 1) * pageSize, page * pageSize)
 
@@ -130,6 +136,37 @@ export function AdminUsersClient({ initialRows }: { initialRows: AdminUserRow[] 
     }
   }
 
+  async function restoreAccount(user: AdminUserRow) {
+    const label = user.full_name ?? user.email ?? user.id
+    const ok = await dialog.confirm({
+      title: `Restore ${label}?`,
+      message: "Their account stops closing, the listings it took offline go live again, and they get an email.",
+      confirmLabel: "Restore",
+    })
+    if (!ok) return
+    setBusyId(user.id)
+    setError(null)
+    setNotice(null)
+    try {
+      const response = await fetch(`/api/admin/users/${user.id}/restore-account`, { method: "POST" })
+      const payload = (await response.json().catch(() => ({}))) as {
+        error?: string
+        listingsRestored?: number
+        userNotified?: boolean
+      }
+      if (!response.ok) {
+        setError(payload.error ?? "Unable to restore account.")
+        return
+      }
+      setRows((current) => current.map((row) => (row.id === user.id ? { ...row, closes_at: null } : row)))
+      setNotice(
+        `${label} restored. ${payload.listingsRestored ?? 0} listing(s) back online. ${payload.userNotified ? "User emailed." : "User was not emailed."}`
+      )
+    } finally {
+      setBusyId(null)
+    }
+  }
+
   async function toggleAdmin(userId: string) {
     setBusyId(userId)
     setError(null)
@@ -191,6 +228,19 @@ export function AdminUsersClient({ initialRows }: { initialRows: AdminUserRow[] 
           />
         </label>
         <div className="flex items-center gap-2 text-xs text-[#6E5B49]">
+          {closingCount > 0 || closingOnly ? (
+            <Button
+              size="sm"
+              variant="outline"
+              className="border-[#CDBCA8] bg-[#FCF8F3] text-[#2A2118] hover:bg-[#E6D8C6]"
+              onClick={() => {
+                setClosingOnly((current) => !current)
+                setPage(1)
+              }}
+            >
+              {closingOnly ? "Show all users" : `Closing accounts (${closingCount})`}
+            </Button>
+          ) : null}
           <Button
             size="sm"
             variant="outline"
@@ -260,7 +310,18 @@ export function AdminUsersClient({ initialRows }: { initialRows: AdminUserRow[] 
                 >
                   {row.id.slice(0, 8)}
                 </td>
-                <td className="px-3 py-2 text-[#2A2118]">{row.full_name ?? "—"}</td>
+                <td className="px-3 py-2 text-[#2A2118]">
+                  {row.full_name ?? "—"}
+                  {row.closes_at ? (
+                    <p className="mt-0.5 text-[11px] font-medium text-rose-700">
+                      {new Date(row.closes_at) > new Date()
+                        ? `Closes ${formatDate(row.closes_at)}`
+                        : "Closing · waiting on a booking or payout"}
+                    </p>
+                  ) : row.is_deleted ? (
+                    <p className="mt-0.5 text-[11px] text-[#6E5B49]">Erased, can&apos;t be restored</p>
+                  ) : null}
+                </td>
                 <td className="px-3 py-2 text-[#6E5B49]">{row.email ?? "—"}</td>
                 <td className="px-3 py-2 text-[#6E5B49]">{formatDate(row.created_at)}</td>
                 <td className="px-3 py-2 text-[#6E5B49] capitalize">{row.intent}</td>
@@ -281,6 +342,16 @@ export function AdminUsersClient({ initialRows }: { initialRows: AdminUserRow[] 
                 </td>
                 <td className="px-3 py-2">
                   <div className="flex flex-wrap gap-2">
+                    {row.closes_at ? (
+                      <Button
+                        size="sm"
+                        className="h-7 border border-[#B15538] bg-[#C75B3A] text-xs text-white hover:bg-[#AF4D31]"
+                        disabled={busyId === row.id}
+                        onClick={() => void restoreAccount(row)}
+                      >
+                        Restore account
+                      </Button>
+                    ) : null}
                     <Button
                       asChild
                       size="sm"

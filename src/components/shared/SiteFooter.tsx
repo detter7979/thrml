@@ -71,6 +71,11 @@ export function SiteFooter() {
                 </Link>
               </li>
               <li>
+                <Link href="/legal/host-terms" className="transition-colors hover:text-white">
+                  Host Agreement
+                </Link>
+              </li>
+              <li>
                 <Link href="/copyright" className="transition-colors hover:text-white">
                   Copyright &amp; DMCA
                 </Link>

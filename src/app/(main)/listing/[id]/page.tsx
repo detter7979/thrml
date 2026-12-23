@@ -1,3 +1,4 @@
+import { resolveHouseRules } from "@/lib/constants/default-house-rules"
 import type { Metadata } from "next"
 import { notFound } from "next/navigation"
 
@@ -651,7 +652,7 @@ export default async function ListingDetailPage({
         }
         serviceDurationUnit={listing.service_duration_unit === "hours" ? "hours" : "minutes"}
         amenities={toStringArray(listing.amenities, [])}
-        houseRules={toStringArray(listing.house_rules, ["No smoking", "Respect quiet hours", "Leave on time"])}
+        houseRules={resolveHouseRules(listing.house_rules).rules}
         host={
           hostProfile
             ? {

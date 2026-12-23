@@ -1,6 +1,7 @@
 import { redirect } from "next/navigation"
 
 import { normalizeNotificationPreferences } from "@/lib/notification-preferences"
+import { closureEndsAt } from "@/lib/account/closure"
 import { getHostInsuranceAttestationStatus } from "@/lib/host/insurance-attestation"
 import { createClient } from "@/lib/supabase/server"
 
@@ -16,7 +17,7 @@ export default async function DashboardAccountPage() {
   const normalizeAvatarUrl = (value: unknown) => (typeof value === "string" && value.trim().length > 0 ? value : null)
   const normalizeName = (value: unknown) => (typeof value === "string" && value.trim().length > 0 ? value.trim() : null)
   const profileColumns =
-    "full_name, first_name, last_name, avatar_url, phone, bio, house_rules, ui_intent, stripe_account_id, stripe_onboarding_complete, stripe_payouts_enabled, stripe_charges_enabled, newsletter_opted_in, notification_preferences, id_verified, id_verified_at, id_verification_status"
+    "full_name, first_name, last_name, avatar_url, phone, bio, house_rules, ui_intent, stripe_account_id, stripe_onboarding_complete, stripe_payouts_enabled, stripe_charges_enabled, newsletter_opted_in, notification_preferences, id_verified, id_verified_at, id_verification_status, deletion_requested_at"
   const [{ count: activeListingCount }, { data: profileById }, insuranceAttestation] = await Promise.all([
     supabase
       .from("listings")
@@ -78,6 +79,15 @@ export default async function DashboardAccountPage() {
       stripeChargesEnabled={Boolean(isMockHost || profile?.stripe_charges_enabled)}
       hostingEnabled={hostingEnabled}
       hostTools={hostTools}
+      closingOn={
+        typeof profile?.deletion_requested_at === "string"
+          ? closureEndsAt(profile.deletion_requested_at).toLocaleDateString("en-US", {
+              month: "long",
+              day: "numeric",
+              timeZone: "America/Los_Angeles",
+            })
+          : null
+      }
       notificationPreferences={notificationPreferences}
       idVerificationStatus={
         typeof profile?.id_verification_status === "string" ? profile.id_verification_status : null

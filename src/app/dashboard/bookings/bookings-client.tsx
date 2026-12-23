@@ -87,6 +87,8 @@ type BookingRecord = {
     access_code_send_timing?: string | null
     onsite_contact_name?: string | null
     onsite_contact_phone?: string | null
+    house_rules?: string[]
+    house_rules_note?: string | null
   } | null
   host: {
     id: string
@@ -1223,9 +1225,16 @@ export function DashboardBookingsClient({ userRole = "guest" }: { userRole?: "gu
                                 )}
                               </button>
                               {houseRulesExpandedByBooking[booking.id] ? (
-                                <p className="mt-2 text-sm leading-relaxed text-[#6D5E51]">
-                                  House rules are not currently available in this booking payload.
-                                </p>
+                                <div className="mt-2 space-y-3 text-sm leading-relaxed text-[#6D5E51]">
+                                  <ul className="list-disc space-y-1.5 pl-5 marker:text-[#C75B3A]">
+                                    {(booking.listings?.house_rules ?? []).map((rule, ruleIndex) => (
+                                      <li key={ruleIndex}>{rule}</li>
+                                    ))}
+                                  </ul>
+                                  {booking.listings?.house_rules_note ? (
+                                    <p className="whitespace-pre-line">{booking.listings.house_rules_note}</p>
+                                  ) : null}
+                                </div>
                               ) : null}
                             </section>
                             <div className="my-4 border-t border-[#F0E8E0]" />

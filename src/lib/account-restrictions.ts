@@ -26,3 +26,17 @@ export async function restrictedResponseIfBanned(userId: string | null | undefin
   if (!(await isUserBanned(userId))) return null
   return NextResponse.json({ error: ACCOUNT_RESTRICTED_MESSAGE, code: "account_restricted" }, { status: 403 })
 }
+
+/** Stops a host putting a listing live while their account is closing. Null to continue. */
+export async function closingResponse(userId: string): Promise<NextResponse | null> {
+  const { data } = await createAdminClient()
+    .from("profiles")
+    .select("deletion_requested_at")
+    .eq("id", userId)
+    .maybeSingle()
+  if (!data?.deletion_requested_at) return null
+  return NextResponse.json(
+    { error: "Your account is closing. Reopen it from your Profile to publish a listing.", code: "account_closing" },
+    { status: 409 }
+  )
+}

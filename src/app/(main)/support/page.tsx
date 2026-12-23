@@ -227,7 +227,7 @@ const GUIDE_CATEGORIES: GuideCategory[] = [
       {
         question: "I want to delete my account",
         answer:
-          "Sign in and go to usethrml.com/settings/delete-account. Deletion takes 30 days, and you can change your mind during that time. We keep booking and payment records where the law requires it. You can also email hello@usethrml.com from the address on your account.",
+          "Sign in, open your Profile and choose Close account at the bottom. You have 30 days to change your mind and reopen it. After that, your personal details are erased. We keep booking and payment records where the law requires it. You can also email hello@usethrml.com from the address on your account.",
       },
       {
         question: "I think my account has been compromised",

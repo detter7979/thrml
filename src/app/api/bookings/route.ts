@@ -1,3 +1,4 @@
+import { resolveHouseRules } from "@/lib/constants/default-house-rules"
 import { NextRequest, NextResponse } from "next/server"
 
 import { shouldMarkBookingCompleted } from "@/lib/booking-session"
@@ -12,7 +13,7 @@ import {
 
 type BookingRow = Record<string, unknown>
 const LISTING_SAFE_FIELDS =
-  "id, title, service_type, sauna_type, location, location_address, city, state, location_city, location_state, country, lat, lng, access_type, access_instructions, access_code_send_timing, onsite_contact_name, onsite_contact_phone"
+  "id, title, service_type, sauna_type, location, location_address, city, state, location_city, location_state, country, lat, lng, access_type, access_instructions, access_code_send_timing, onsite_contact_name, onsite_contact_phone, house_rules, house_rules_custom"
 const LISTING_SAFE_FIELDS_FALLBACK =
   "id, title, service_type, sauna_type, location, location_address, city, state, location_city, location_state, country, lat, lng"
 const BOOKING_SELECT_CANDIDATES = [
@@ -178,6 +179,10 @@ export async function GET(req: NextRequest) {
           : [row.city ?? row.location_city, row.state ?? row.location_state]
               .filter((part): part is string => typeof part === "string" && part.length > 0)
               .join(", ")
+      const houseRules = resolveHouseRules(
+        row.house_rules,
+        typeof row.house_rules_custom === "string" ? row.house_rules_custom : null
+      )
       return [
         listingId,
         {
@@ -202,6 +207,8 @@ export async function GET(req: NextRequest) {
             typeof row.onsite_contact_name === "string" ? row.onsite_contact_name : null,
           onsite_contact_phone:
             typeof row.onsite_contact_phone === "string" ? row.onsite_contact_phone : null,
+          house_rules: houseRules.rules,
+          house_rules_note: houseRules.custom,
         },
       ]
     })

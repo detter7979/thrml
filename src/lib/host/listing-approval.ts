@@ -54,6 +54,7 @@ export function hostListingStatusLabel(listing: {
   if (approval === "declined") return "Not approved"
   if (listing.is_active) return "Live"
   if (listing.deactivated_reason === "awaiting_id_verification") return "Approved · verify your ID to go live"
+  if (listing.deactivated_reason === "account_closing") return "Offline · account closing"
   return "Draft"
 }
 

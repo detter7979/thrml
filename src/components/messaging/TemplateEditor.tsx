@@ -7,6 +7,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Switch } from "@/components/ui/switch"
+import { MessageBody } from "./MessageBody"
 import { DASHBOARD_PAGE } from "@/components/dashboard/page-width"
 
 type TemplateType =
@@ -39,6 +40,21 @@ const VARIABLES = [
   "{host_name}",
   "{address}",
 ]
+
+const SAMPLE_VALUES: Record<string, string> = {
+  "{guest_name}": "Alex",
+  "{listing_title}": "Cedar Barrel Sauna",
+  "{date}": "Sat, Jan 16",
+  "{time}": "4:00 PM",
+  "{duration}": "1h",
+  "{access_code}": "4821",
+  "{host_name}": "Sam",
+  "{address}": "123 Example St, Seattle",
+}
+
+function previewTemplate(content: string) {
+  return content.replace(/\{[a-z_]+\}/g, (token) => SAMPLE_VALUES[token] ?? token)
+}
 
 const ICONS: Record<TemplateType, string> = {
   booking_confirmed: "🎉",
@@ -142,7 +158,7 @@ export function TemplateEditor() {
                     {ICONS[template.template_type]} {template.label}
                   </CardTitle>
                   <p className="mt-1 text-sm text-[#7A6A5D]">{template.description}</p>
-                  <p className="mt-2 text-sm text-[#5A4B40] line-clamp-1">&quot;{template.content}&quot;</p>
+                  <p className="mt-2 text-sm text-[#5A4B40] line-clamp-2">{template.content}</p>
                   <p className="mt-2 text-xs text-[#7E6F63]">
                     Auto-send: {template.is_automated ? "ON ●" : "OFF ○"}
                   </p>
@@ -174,7 +190,7 @@ export function TemplateEditor() {
                         content: event.target.value,
                       }))
                     }
-                    rows={5}
+                    rows={8}
                     className="w-full rounded-md border border-[#E5DCCF] bg-white px-3 py-2 text-sm outline-none focus:border-[#C75B3A]"
                   />
                   <div className="flex flex-wrap gap-2">
@@ -213,6 +229,16 @@ export function TemplateEditor() {
                       </button>
                     ))}
                   </div>
+                </div>
+
+                <div className="space-y-2">
+                  <p className="text-sm font-medium text-[#1A1410]">What guests see</p>
+                  <div className="rounded-2xl border border-[#E5DCCF] bg-[#FCF8F3] px-4 py-3 text-sm leading-relaxed text-[#4A3C30]">
+                    <MessageBody text={previewTemplate(byType[template.template_type]?.content ?? "")} />
+                  </div>
+                  <p className="text-xs text-[#7A6A5D]">
+                    Sample details. Leave a blank line between paragraphs, and start a line with a dash for a list.
+                  </p>
                 </div>
 
                 <div className="flex items-center justify-between rounded-lg border border-[#E9E0D5] bg-[#FCF8F4] px-3 py-2">

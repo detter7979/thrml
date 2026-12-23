@@ -1,3 +1,4 @@
+import { closureEndsAt } from "@/lib/account/closure"
 import { requireAdmin } from "@/lib/admin-guard"
 
 import { AdminUsersClient } from "./users-client"
@@ -50,6 +51,11 @@ export default async function AdminUsersPage() {
       is_admin: Boolean(profile.is_admin),
       is_banned: Boolean(profile.is_banned),
       ban_reason: typeof profile.ban_reason === "string" ? profile.ban_reason : null,
+      closes_at:
+        typeof profile.deletion_requested_at === "string"
+          ? closureEndsAt(profile.deletion_requested_at).toISOString()
+          : null,
+      is_deleted: Boolean(profile.is_deleted),
       banned_at: typeof profile.banned_at === "string" ? profile.banned_at : null,
     }
   })

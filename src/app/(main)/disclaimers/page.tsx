@@ -5,10 +5,10 @@ export default function DisclaimersPage() {
     <main className="mx-auto max-w-4xl px-4 py-12 text-[#1A1410] md:px-8">
       <h1 className="font-serif text-4xl">Health, Safety &amp; Liability Disclaimers</h1>
       <p className="mt-2 text-sm text-[#5F5148]">thrml Wellness Marketplace - usethrml.com</p>
-      <p className="mt-1 text-sm text-[#5F5148]">Last updated: December 18, 2026</p>
+      <p className="mt-1 text-sm text-[#5F5148]">Last updated: December 23, 2026</p>
 
       <div className="mt-8 whitespace-pre-line text-sm leading-relaxed text-[#2F241E]">
-        {`These disclaimers form part of thrml LLC's Terms of Service and apply to all users. Please read carefully before booking or hosting any wellness experience.
+        {`These disclaimers form part of THRML LLC's Terms of Service and apply to all users. Please read carefully before booking or hosting any wellness experience.
 
 1. Marketplace Disclaimer
 thrml is a technology platform that facilitates connections between independent wellness space owners and individuals seeking access to those spaces. thrml is not a wellness provider, healthcare company, medical service, or spa operator.
@@ -41,11 +41,11 @@ By using the thrml platform to book a wellness experience, you voluntarily assum
 The appearance of a listing on the thrml platform does not constitute an endorsement, certification, or recommendation by thrml. thrml does not independently verify Hosts' professional qualifications, regulatory compliance, or insurance documentation; thrml relies on Host warranties and may request proof at its discretion. thrml does not guarantee the adequacy, scope, or continued validity of any Host's coverage. Guests are encouraged to review listings carefully and communicate with Hosts directly before booking.
 
 5. Insurance Disclaimer
-thrml does not provide insurance coverage for Hosts, Guests, wellness spaces, or equipment. Hosts are responsible for maintaining their own property, liability, and business insurance appropriate for hosting guests. thrml requires Hosts to warrant that they maintain liability insurance appropriate for hosting paid guests. Hosts remain solely responsible for ensuring their coverage is adequate for their specific space and activities. thrml does not currently offer a host protection program or guarantee. thrml reserves the right to request proof of coverage at any time and to suspend listings for false warranties, lapses, or refusal to provide requested proof.
+thrml does not provide insurance coverage for Hosts, Guests, wellness spaces, or equipment. Hosts are responsible for maintaining their own property, liability, and business insurance appropriate for hosting guests. thrml requires Hosts to confirm that they carry liability insurance covering bodily injury and property damage to paying guests, with limits of at least $500,000 per occurrence. Hosts remain solely responsible for ensuring their coverage is adequate for their specific space and activities. thrml does not currently offer a host protection program or guarantee. thrml reserves the right to request proof of coverage at any time and to suspend listings for false warranties, lapses, or refusal to provide requested proof.
 Guests are responsible for their own health, travel, or personal liability insurance. thrml accepts no liability for injuries, illness, property damage, or loss sustained during a booked session.
 
 6. Access Code Disclaimer
-thrml generates automated access codes to facilitate keyless entry for confirmed bookings. These codes are intended for use by the confirmed Guest only within the booked session window. thrml is not responsible for:
+thrml sends Guests the access code or entry instructions the Host provides for a confirmed booking. Access codes are intended for use by the confirmed Guest only within the booked session window. thrml is not responsible for:
 Unauthorized entry resulting from access code sharing by Guests or Hosts
 Technical failures of third-party lock systems or smart entry hardware
 Loss, theft, or damages resulting from access code compromise
@@ -68,7 +68,7 @@ Listing prices, availability, and amenities are set and managed by Hosts. thrml 
 Hosts are solely responsible for ensuring their wellness spaces comply with all applicable local, state, and federal regulations, including health codes, business licensing, zoning, ADA requirements, and any permits required for specific modalities (such as hyperbaric oxygen therapy). thrml does not provide legal, compliance, or regulatory advice.
 
 
-thrml LLC
+THRML LLC
 usethrml.com  |  hello@usethrml.com`}
       </div>
     </main>

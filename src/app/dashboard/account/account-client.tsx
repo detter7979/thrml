@@ -1240,6 +1240,11 @@ export function AccountClient({
           <div>
             <CookieSettingsLink className="text-[#8B4513] underline-offset-2 hover:underline" />
           </div>
+          <div>
+            <Link href="/settings/delete-account" className="text-[#8B4513] underline-offset-2 hover:underline">
+              Delete account
+            </Link>
+          </div>
         </div>
       </section>
 

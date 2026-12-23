@@ -14,6 +14,7 @@ import {
   SERVICE_CANONICAL_SLUG,
   type LocalListingRow,
 } from "@/lib/seo/local-service-landing"
+import { isLaunchVisibleServiceType } from "@/lib/launch-config"
 import { getServiceType, type ServiceType } from "@/lib/constants/service-types"
 
 type PageParams = { service: string; city: string }
@@ -170,6 +171,9 @@ export default async function LocalServiceCityPage({ params }: { params: Promise
   if (resolved.needsRedirect) {
     redirect(`/${resolved.canonicalSlug}/${citySlug}`)
   }
+
+  // Guests can't book, and hosts can't list, other space types during the saunas-only launch.
+  if (!isLaunchVisibleServiceType(resolved.serviceType)) redirect(`/saunas/${citySlug}`)
 
   const cityDisplay = citySlugToDisplayName(citySlug)
   const copy = getLocalSeoCopy(resolved.serviceType, citySlug)

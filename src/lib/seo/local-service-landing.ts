@@ -98,7 +98,7 @@ function defaultCopy(serviceType: ServiceType, city: string, serviceLabel: strin
     faq: [
       {
         question: `How do I book a private ${serviceLabel.toLowerCase()} in ${city}?`,
-        answer: `Choose a listing on thrml, pick a time, and complete checkout. You will receive booking details from your host.`,
+        answer: `Choose a listing on thrml, pick a time, and complete checkout. You will get a confirmation by email, then entry details before your session.`,
       },
       {
         question: `Can I rent by the hour?`,
@@ -120,10 +120,10 @@ const SEATTLE_COPY: Partial<Record<ServiceType, Omit<LocalSeoCopy, "title" | "de
   sauna: {
     title: "Private Sauna Rentals in Seattle | Book Hourly on thrml",
     description:
-      "Discover and book private saunas in Seattle. Hourly rentals, flexible cancellation, and top-rated wellness spaces hosted by locals — book a private sauna in minutes.",
+      "Discover and book private saunas in Seattle. Hourly rentals hosted by locals, with the price and cancellation policy shown before you book.",
     h1: "Book a private sauna in Seattle",
     subtitle:
-      "Private sauna rental Seattle guests love: real photos, transparent pricing, and simple booking for hourly sauna sessions.",
+      "Private home saunas hosted by locals. Real photos, clear pricing and simple booking by the hour.",
     ctaLabel: "See available saunas",
     ctaHref:
       "/explore?location=Seattle%2C%20WA&lat=47.60620&lng=-122.33210&distance=50&service=sauna",
@@ -137,7 +137,7 @@ const SEATTLE_COPY: Partial<Record<ServiceType, Omit<LocalSeoCopy, "title" | "de
       {
         question: "Where can I book a private sauna in Seattle?",
         answer:
-          "thrml lists private sauna spaces hosted by individuals across Seattle and nearby neighborhoods. Use filters on each listing to confirm session length and amenities.",
+          "thrml lists private sauna spaces hosted by individuals across Seattle and nearby neighborhoods. Each listing shows its session length, amenities and price.",
       },
       {
         question: "Is private sauna rental in Seattle hourly?",

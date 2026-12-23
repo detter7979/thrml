@@ -102,7 +102,7 @@ function buildFaqs(input: {
     {
       question: "Do I need insurance?",
       answer:
-        "Yes. thrml doesn't provide insurance for hosts or guests. Before your listing goes live, you'll confirm that you carry liability coverage appropriate for hosting paid guests. Standard homeowners insurance often doesn't cover this kind of use, so check with your insurance provider about the right coverage.",
+        "Yes. thrml doesn't provide insurance for hosts or guests. Before your listing goes live, you'll confirm that you carry liability insurance covering paying guests, with a limit of at least $500,000 per occurrence. You don't need to send proof to list, but we may ask for it at any time. Most homeowner's policies exclude business use, so check with your insurer.",
     },
     {
       question: "What does it cost?",
@@ -137,7 +137,7 @@ function buildFaqs(input: {
     {
       question: "What if a guest damages my sauna or property?",
       answer:
-        "Guests are responsible for damage they cause during a booking. Contact us through Support as soon as possible and document the damage with photos. We'll review the report, follow up with the guest, and can restrict guests who break the rules. thrml doesn't currently provide property damage coverage or collect deposits, so keep appropriate insurance in place.",
+        "Guests are responsible for damage they cause during a booking. Report it from the booking within 7 days of the session, with photos. We'll review the report, follow up with the guest, and can restrict guests who break the rules. thrml doesn't currently provide property damage coverage or collect deposits, so keep appropriate insurance in place.",
     },
     {
       question: "When will I get bookings?",

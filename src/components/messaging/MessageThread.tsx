@@ -9,6 +9,7 @@ import { DashboardSkeletonBlock } from "@/components/dashboard/dashboard-loading
 import { ConversationSafetyMenu } from "@/components/moderation/ConversationSafetyMenu"
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
 import { createClient } from "@/lib/supabase/client"
+import { MessageBody } from "./MessageBody"
 import { MessageInput } from "./MessageInput"
 
 type MessageRow = {
@@ -281,17 +282,18 @@ export function MessageThread({
                 <div className="my-2 text-center text-[11px] text-[#8E7E71]">{dayLabel(message.created_at)}</div>
               ) : null}
               {automated ? (
-                <div className="mx-auto max-w-lg rounded-xl bg-[#ECEAE6] px-3 py-2 text-center text-xs text-[#6D6056] italic">
-                  Automated message: {message.body}
-                  <div className="mt-1 text-[10px] not-italic text-[#97897D]">
-                    {formatMessageTime(message.created_at)}
+                <div className="mx-auto max-w-lg rounded-2xl border border-[#E5DCCF] bg-[#FCF8F3] px-4 py-3 text-sm leading-relaxed text-[#4A3C30]">
+                  <div className="mb-2 flex items-center justify-between gap-3 text-[11px] text-[#7A6A5D]">
+                    <span>Automated message</span>
+                    <span>{formatMessageTime(message.created_at)}</span>
                   </div>
+                  <MessageBody text={message.body} />
                 </div>
               ) : (
                 <div className={`flex ${own ? "justify-end" : "justify-start"}`}>
                   <div className={`max-w-[75%]`}>
                     <div
-                      className={`rounded-2xl px-3 py-2 text-sm ${
+                      className={`rounded-2xl px-3 py-2 text-sm break-words whitespace-pre-line ${
                         own
                           ? "bg-[#C75B3A] text-white"
                           : "border border-[#E5DCCF] bg-white text-[#1A1410]"

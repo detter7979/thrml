@@ -1,3 +1,4 @@
+import { parseHouseRules } from "@/lib/constants/default-house-rules"
 import { redirect } from "next/navigation"
 
 import { getCancellationPolicy } from "@/lib/constants/cancellation-policies"
@@ -121,9 +122,7 @@ export default async function EditListingPage({
             : "",
         accessCodeSendTiming:
           typeof listing.access_code_send_timing === "string" ? listing.access_code_send_timing : "24h_before",
-        houseRules: Array.isArray(listing.house_rules)
-          ? listing.house_rules.filter((rule: unknown): rule is string => typeof rule === "string")
-          : [],
+        houseRules: parseHouseRules(listing.house_rules),
         houseRulesCustom:
           typeof (listing as Record<string, unknown>).house_rules_custom === "string"
             ? ((listing as Record<string, unknown>).house_rules_custom as string)

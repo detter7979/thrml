@@ -1,8 +1,8 @@
 import { NextRequest, NextResponse } from "next/server"
 
+import { CLOSURE_GRACE_DAYS, hasOpenBusiness } from "@/lib/account/closure"
 import { createAdminClient } from "@/lib/supabase/admin"
 
-const GRACE_MS = 30 * 24 * 60 * 60 * 1000
 const ANONYMIZED_EMAIL_DOMAIN = "deleted.usethrml.com"
 
 export async function GET(req: NextRequest) {
@@ -17,7 +17,7 @@ export async function GET(req: NextRequest) {
   }
 
   const admin = createAdminClient()
-  const cutoff = new Date(Date.now() - GRACE_MS).toISOString()
+  const cutoff = new Date(Date.now() - CLOSURE_GRACE_DAYS * 24 * 60 * 60 * 1000).toISOString()
 
   const { data: profiles, error } = await admin
     .from("profiles")
@@ -30,11 +30,24 @@ export async function GET(req: NextRequest) {
   }
 
   let anonymized = 0
+  let waiting = 0
   for (const row of profiles ?? []) {
     const userId = row.id as string
+
+    // Erasing now would strand a booked guest or an unpaid host, so try again tomorrow.
+    try {
+      if (await hasOpenBusiness(admin, userId)) {
+        waiting += 1
+        continue
+      }
+    } catch (e) {
+      console.error("[cron/anonymize-deleted-accounts] booking check failed", userId, e)
+      continue
+    }
+
     const placeholderEmail = `deleted+${userId.slice(0, 8)}@${ANONYMIZED_EMAIL_DOMAIN}`
 
-    const { error: profileError } = await admin
+    const { data: erased, error: profileError } = await admin
       .from("profiles")
       .update({
         full_name: "Deleted User",
@@ -46,11 +59,15 @@ export async function GET(req: NextRequest) {
         deletion_requested_at: null,
       })
       .eq("id", userId)
+      // Skips anyone who reopened their account since the list was read.
+      .lte("deletion_requested_at", cutoff)
+      .select("id")
 
     if (profileError) {
       console.error("[cron/anonymize-deleted-accounts] profile update failed", userId, profileError.message)
       continue
     }
+    if (!erased?.length) continue
 
     const { error: authError } = await admin.auth.admin.updateUserById(userId, {
       email: placeholderEmail,
@@ -64,5 +81,5 @@ export async function GET(req: NextRequest) {
     anonymized += 1
   }
 
-  return NextResponse.json({ ok: true, anonymized })
+  return NextResponse.json({ ok: true, anonymized, waiting })
 }

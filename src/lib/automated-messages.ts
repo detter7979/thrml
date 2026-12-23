@@ -96,15 +96,15 @@ export const TEMPLATE_TYPES: Array<{
 
 export const DEFAULT_TEMPLATE_CONTENT: Record<TemplateType, string> = {
   booking_confirmed:
-    "Hi {guest_name}! Thanks for booking {listing_title}. I'm looking forward to hosting you on {date} at {time}. Feel free to message me here if you have any questions before your session.",
+    "Hi {guest_name}! Thanks for booking {listing_title}. I'm looking forward to hosting you on {date} at {time}.\n\nFeel free to message me here if you have any questions before your session.",
   pre_arrival:
-    "Hi {guest_name}! Your session at {listing_title} is coming up on {date} at {time}. Reach out if you need anything before arrival.",
+    "Hi {guest_name}! Your session at {listing_title} is coming up on {date} at {time}.\n\nReach out if you need anything before arrival.",
   check_in:
-    "Hi {guest_name}, your session starts in about an hour. {address}. Your access code is {access_code}.",
+    "Hi {guest_name}, your session is on {date} at {time}.\n\nAddress: {address}\nAccess code: {access_code}",
   access_instructions:
-    "Access details for {listing_title}: {address}. Use code {access_code} when you arrive.",
+    "Here's how to get in to {listing_title}.\n\nAddress: {address}\nAccess code: {access_code}",
   check_out:
-    "Thanks for visiting {listing_title}, {guest_name}. Hope your session was restorative. Safe travels home.",
+    "Thanks for visiting {listing_title}, {guest_name}.\n\nHope your session was restorative. Safe travels home.",
 }
 
 function firstName(fullName: string | null | undefined) {
@@ -540,7 +540,7 @@ export async function processScheduledMessages() {
             title: "New message from your host.",
             paragraphs: [
               `${hostName} sent you an automated update about ${listingTitle}.`,
-              body,
+              ...body.split(/\n+/).filter((line) => line.trim()),
             ],
             cta: { label: "View message thread", href: `${THRML_APP_URL}/dashboard/messages` },
           },

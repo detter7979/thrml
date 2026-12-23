@@ -7,7 +7,7 @@ import { assertHostInsuranceAttested } from "@/lib/host/insurance-attestation"
 import { assertPublishableListingCopy } from "@/lib/listings/host-claim-policy"
 import { createAdminClient } from "@/lib/supabase/admin"
 import { createClient } from "@/lib/supabase/server"
-import { restrictedResponseIfBanned } from "@/lib/account-restrictions"
+import { restrictedResponseIfBanned, closingResponse } from "@/lib/account-restrictions"
 
 export async function POST(
   req: NextRequest,
@@ -21,6 +21,8 @@ export async function POST(
   if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 })
   const restricted = await restrictedResponseIfBanned(user.id)
   if (restricted) return restricted
+  const closing = await closingResponse(user.id)
+  if (closing) return closing
 
   const body = (await req.json().catch(() => ({}))) as { deactivateOriginal?: boolean }
 

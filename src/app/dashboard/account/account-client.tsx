@@ -5,6 +5,7 @@ import Link from "next/link"
 import { useRouter, useSearchParams } from "next/navigation"
 import { CheckCircle2, Loader2 } from "lucide-react"
 
+import { SignOutButton } from "@/components/auth/sign-out-button"
 import { ProfileHome } from "@/components/dashboard/ProfileHome"
 import { HostInsuranceAttestation } from "@/components/host/HostInsuranceAttestation"
 import { IdentityVerificationCTA, type IdentityUiStatus } from "@/components/profile/IdentityVerificationCTA"
@@ -103,6 +104,7 @@ export function AccountClient({
   stripeChargesEnabled,
   hostingEnabled,
   hostTools,
+  closingOn,
   notificationPreferences,
   idVerificationStatus,
   idVerified,
@@ -126,6 +128,8 @@ export function AccountClient({
   stripeChargesEnabled: boolean
   hostingEnabled: boolean
   hostTools: boolean
+  /** Date the account closes, when the owner has asked to close it. */
+  closingOn: string | null
   notificationPreferences: NotificationPreferences
   idVerificationStatus: string | null
   idVerified: boolean
@@ -807,8 +811,15 @@ export function AccountClient({
 
   return (
     <div className={`${DASHBOARD_PAGE.wide} space-y-6`}>
-      <ProfileHome fullName={fullName} hostTools={hostTools} hostingEnabled={hostingEnabled} />
-
+      <ProfileHome fullName={fullName} hostTools={hostTools} />
+      {closingOn ? (
+        <div className="rounded-2xl border border-[#E5DCCF] bg-[#FCF8F3] px-5 py-4 text-sm text-[#4A3C30]">
+          Your account closes on {closingOn}.{" "}
+          <Link href="/settings/delete-account" className="font-medium text-[#8B4513] underline underline-offset-2">
+            Keep my account
+          </Link>
+        </div>
+      ) : null}
 
       <section id="profile" className="scroll-mt-24 space-y-4 rounded-2xl bg-white p-5 shadow-sm">
         <h2 className="text-sm font-medium tracking-wide text-[#7A6A5D]">PROFILE</h2>
@@ -1196,56 +1207,18 @@ export function AccountClient({
         </div>
       </section>
 
-      {/* Legal references */}
-      <section className="space-y-4">
-        <h2 className="font-serif text-lg text-[#1A1410]">Legal</h2>
-        <div className="space-y-2 text-sm">
-          <div>
-            <Link href="/legal/terms" className="text-[#8B4513] underline-offset-2 hover:underline">
-              Terms of Service
+      <section className="space-y-4 pt-2 pb-4">
+        <SignOutButton />
+        {closingOn ? null : (
+          <p className="text-center">
+            <Link
+              href="/settings/delete-account"
+              className="inline-block px-3 py-2 text-xs text-[#7A6A5D] underline underline-offset-2 hover:text-[#1A1410]"
+            >
+              Close account
             </Link>
-          </div>
-          <div>
-            <Link href="/privacy" className="text-[#8B4513] underline-offset-2 hover:underline">
-              Privacy Policy
-            </Link>
-          </div>
-          <div>
-            <Link href="/legal/consumer-health-data" className="text-[#8B4513] underline-offset-2 hover:underline">
-              Consumer Health Data Privacy Policy
-            </Link>
-          </div>
-          {hostingEnabled ? (
-            <div>
-              <Link href="/legal/host-terms" className="text-[#8B4513] underline-offset-2 hover:underline">
-                Host Agreement
-              </Link>
-            </div>
-          ) : null}
-          <div>
-            <Link href="/faq" className="text-[#8B4513] underline-offset-2 hover:underline">
-              FAQ
-            </Link>
-          </div>
-          <div>
-            <Link href="/disclaimers" className="text-[#8B4513] underline-offset-2 hover:underline">
-              Disclaimers
-            </Link>
-          </div>
-          <div>
-            <Link href="/copyright" className="text-[#8B4513] underline-offset-2 hover:underline">
-              Copyright &amp; DMCA
-            </Link>
-          </div>
-          <div>
-            <CookieSettingsLink className="text-[#8B4513] underline-offset-2 hover:underline" />
-          </div>
-          <div>
-            <Link href="/settings/delete-account" className="text-[#8B4513] underline-offset-2 hover:underline">
-              Delete account
-            </Link>
-          </div>
-        </div>
+          </p>
+        )}
       </section>
 
       {toastMessage ? (

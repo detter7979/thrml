@@ -28,7 +28,8 @@ type ListingForAccess = {
   access_code_template: string | null
   access_instructions: string | null
   access_code_send_timing: string | null
-  house_rules?: string[] | null
+  /** JSON list stored as text; read it with resolveHouseRules. */
+  house_rules?: unknown
   house_rules_custom?: string | null
 }
 
@@ -224,7 +225,7 @@ async function deliverAccessCode(
       duration: durationLabel,
     })
     const { rules, custom, isDefault } = resolveHouseRules(
-      Array.isArray(listing.house_rules) ? listing.house_rules : null,
+      listing.house_rules,
       listing.house_rules_custom ?? null
     )
     const bookingUrl = `${process.env.NEXT_PUBLIC_APP_URL ?? "http://localhost:3000"}/dashboard/bookings`
@@ -285,8 +286,6 @@ async function deliverAccessCode(
         hostId: booking.host_id,
       })
 
-      const messageRules = rules.slice(0, 5)
-      const hasOverflowRules = rules.length > 5
       // The instructions only carry the code when the host wrote {code} in them, so state it
       // on its own line unless it already appears.
       const codeLine =
@@ -301,10 +300,9 @@ async function deliverAccessCode(
         resolvedInstructions,
         "",
         "House rules:",
-        ...messageRules.map((rule) => `• ${rule}`),
+        ...rules.map((rule) => `• ${rule}`),
         custom ? "" : null,
-        custom ?? null,
-        hasOverflowRules ? `View all rules on your booking page: ${bookingUrl}` : null,
+        custom ? `A note from your host: ${custom}` : null,
       ]
         .filter((value): value is string => value !== null)
         .join("\n")

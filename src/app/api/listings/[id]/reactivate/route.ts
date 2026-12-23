@@ -6,7 +6,7 @@ import { assertHostInsuranceAttested } from "@/lib/host/insurance-attestation"
 import { assertPublishableListingCopy } from "@/lib/listings/host-claim-policy"
 import { createAdminClient } from "@/lib/supabase/admin"
 import { createClient } from "@/lib/supabase/server"
-import { restrictedResponseIfBanned } from "@/lib/account-restrictions"
+import { restrictedResponseIfBanned, closingResponse } from "@/lib/account-restrictions"
 
 export async function PATCH(
   _: Request,
@@ -20,6 +20,8 @@ export async function PATCH(
   if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 })
   const restricted = await restrictedResponseIfBanned(user.id)
   if (restricted) return restricted
+  const closing = await closingResponse(user.id)
+  if (closing) return closing
 
   const { data: listing, error: listingError } = await supabase
     .from("listings")

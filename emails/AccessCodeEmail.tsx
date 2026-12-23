@@ -1,4 +1,4 @@
-import { Section, Text } from "@react-email/components"
+import { Column, Row, Section, Text } from "@react-email/components"
 import * as React from "react"
 
 import ThrmlEmailLayout, { THRML_EMAIL_COLORS } from "./ThrmlEmailLayout"
@@ -21,9 +21,14 @@ export type AccessCodeEmailProps = {
 
 export function AccessCodeEmail(props: AccessCodeEmailProps) {
   const rulesBlock = props.houseRules.map((rule, index) => (
-    <Text key={`rule-${index}`} className="t-text" style={ruleRow}>
-      <span className="t-kicker" style={ruleBullet}>●</span> {rule}
-    </Text>
+    <Row key={`rule-${index}`} style={ruleRow}>
+      <Column style={ruleBulletCell}>
+        <Text className="t-kicker" style={ruleBullet}>•</Text>
+      </Column>
+      <Column style={ruleTextCell}>
+        <Text className="t-text" style={ruleText}>{rule}</Text>
+      </Column>
+    </Row>
   ))
 
   return (
@@ -104,6 +109,7 @@ const instructionsBody = {
   margin: 0,
   fontSize: "16px",
   lineHeight: "1.6",
+  whiteSpace: "pre-line" as const,
   color: THRML_EMAIL_COLORS.text,
 }
 
@@ -112,13 +118,29 @@ const rulesSection = {
 }
 
 const ruleRow = {
-  margin: "0 0 8px",
-  fontSize: "14px",
-  lineHeight: "1.55",
+  marginBottom: "8px",
+}
+
+const ruleBulletCell = {
+  width: "18px",
+  verticalAlign: "top" as const,
+}
+
+const ruleTextCell = {
+  verticalAlign: "top" as const,
+}
+
+const ruleText = {
+  margin: 0,
+  fontSize: "16px",
+  lineHeight: "1.5",
   color: THRML_EMAIL_COLORS.text,
 }
 
 const ruleBullet = {
+  margin: 0,
+  fontSize: "16px",
+  lineHeight: "1.5",
   color: THRML_EMAIL_COLORS.orange,
 }
 
